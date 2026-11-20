@@ -316,7 +316,8 @@ covers it has a recording, since replay skips scenarios without one. It also
 shows how many have a scenario that is not recorded yet. Every method of
 `TradingClient`, of `BrokerClient`, of the market-data REST clients (stock,
 crypto, options, news, screener, corporate actions), and of the market-data
-stream clients (stock, crypto, options, news) has a scenario. REST market-data
+stream clients (stock, crypto, options, news) has a scenario, except the
+methods with explicit reasons in `coverage_allowlist.txt`. REST market-data
 scenarios are read only and use the feeds every paper account has: IEX for
 stocks and `indicative` for options. Fixed past dates keep requests identical
 on replay. Stream scenarios use the same default feeds and fixed frames.
@@ -332,6 +333,12 @@ from an earlier response, such as the option chain, which replay serves back.
 - OAuth (`oauth_token`) and `url_override` clients are not exercised.
 - `TradingStream` has no scenario yet. It is a trading socket (JSON, not the
   market-data msgpack stream) and is not part of the coverage gate.
+- `CorporateActionsClient.get_corporate_action_events` is a long-lived SSE
+  stream. The recorder buffers complete responses, so it needs bounded stream
+  recording and replay support before this method can have a scenario.
+- Fixed-income latest prices and quotes, and company logos, require subscriptions
+  the consumer account does not have (the API returns 403). Record scenarios with
+  entitled keys before removing their method-specific coverage allowlist entries.
 - `BrokerClient` has a scenario for every public method. The event streams and
   `get_all_accounts_positions` are stubbed and recorded. The rest call the
   sandbox and are recorded with `make consumer-record` once

@@ -45,6 +45,7 @@ from alpaca.broker.requests import (
     CreateBankTransferRequest,
     BatchJournalRequestEntry,
     CreateOptionExerciseRequest,
+    MarketOrderRequest,
     TransferIRA,
 )
 from alpaca.broker.enums import (
@@ -64,7 +65,10 @@ from alpaca.trading.enums import (
     AssetClass,
     AssetStatus,
     CalendarDateType,
+    OrderSide,
+    TimeInForce,
 )
+from alpaca.common.enums import SupportedCurrencies
 from alpaca.trading.requests import GetCalendarRequest
 from tests.broker.factories import (
     create_dummy_agreements,
@@ -784,6 +788,17 @@ def test_option_exercise_qty_is_optional():
         "commission": 0.25
     }
     assert CreateOptionExerciseRequest(qty="1").to_request_fields()["qty"] == "1"
+
+
+def test_market_order_request_sends_currency():
+    order = MarketOrderRequest(
+        symbol="AAPL",
+        notional=1000,
+        side=OrderSide.BUY,
+        time_in_force=TimeInForce.DAY,
+        currency=SupportedCurrencies.JPY,
+    )
+    assert order.to_request_fields()["currency"] == SupportedCurrencies.JPY
 
 
 def test_create_account_request_sends_minor_identity():

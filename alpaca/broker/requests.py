@@ -842,9 +842,11 @@ class MarketOrderRequest(BaseMarketOrderRequest):
         take_profit (Optional[TakeProfitRequest]): For orders with multiple legs, an order to exit a profitable trade.
         stop_loss (Optional[StopLossRequest]): For orders with multiple legs, an order to exit a losing trade.
         commission (Optional[float]): The dollar value commission you want to charge the end user.
+        currency (Optional[SupportedCurrencies]): The local currency of the order. Defaults to USD.
     """
 
     commission: Optional[float] = None
+    currency: Optional[SupportedCurrencies] = None  # None = USD
 
 
 class LimitOrderRequest(BaseLimitOrderRequest):

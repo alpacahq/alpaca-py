@@ -165,3 +165,47 @@ def test_get_is_retried_after_504(monkeypatch):
 
     # One initial attempt plus one successful retry.
     assert calls == ["GET", "GET"]
+
+
+def test_custom_retry_codes_are_preserved(monkeypatch):
+    """A custom retry_exception_codes list must still drive retries."""
+    client = RESTClient(
+        BaseURL.TRADING_PAPER, "key", "secret", retry_attempts=3,
+        retry_exception_codes=[503],
+    )
+    calls = []
+
+    class _Response:
+        def __init__(self, status):
+            self.status_code = status
+            self.text = '{"message": "unavailable"}'
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise __import__("requests").HTTPError()
+
+        def json(self):
+            return {}
+
+    def fake_request(method, url, **kwargs):
+        calls.append(method)
+        return _Response(503 if len(calls) == 1 else 200)
+
+    client._session.request = fake_request
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+
+    client.get("/v2/clock")
+    assert calls == ["GET", "GET"]
+
+    # An excluded code must not be retried even on an idempotent method.
+    calls.clear()
+    client._retry_codes = [504]
+
+    def fake_429(method, url, **kwargs):
+        calls.append(method)
+        return _Response(429 if len(calls) == 1 else 200)
+
+    client._session.request = fake_429
+    with pytest.raises(APIError):
+        client.get("/v2/clock")
+    assert calls == ["GET"]

@@ -142,12 +142,18 @@ You can convert the response to a multi-index pandas dataframe using the ``.df``
 Paging Through Large Historical Queries
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-By default the bars, quotes and trades methods fetch every page of the response and return
-one merged ``BarSet``, ``QuoteSet`` or ``TradeSet``. For large queries (for example a day of
-trades or quotes for a liquid symbol) you can pass ``handle_pagination=PaginationType.ITERATOR``
-to get a lazy iterator instead. It requests one API page at a time and yields it as its own set,
-so only one page is held in memory and you can start processing (or writing to disk) right away.
-A ``limit`` on the request still caps the total number of items across pages.
+**Breaking change in 0.50.0.** List methods return one page by default
+(``PaginationType.NONE``). Callers that need every page pass
+``handle_pagination=PaginationType.FULL``. The same default applies to broker list
+methods such as ``get_runs`` and ``get_account_activities``.
+
+``PaginationType.FULL`` fetches every page and returns one merged ``BarSet``,
+``QuoteSet`` or ``TradeSet``. For large queries (for example a day of trades or
+quotes for a liquid symbol) pass ``handle_pagination=PaginationType.ITERATOR``
+to get a lazy iterator instead. It requests one API page at a time and yields it
+as its own set, so only one page is held in memory and you can start processing
+(or writing to disk) right away. A ``limit`` on the request still caps the total
+number of items across pages.
 
 .. code-block:: python
 

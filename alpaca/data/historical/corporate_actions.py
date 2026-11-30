@@ -1,6 +1,6 @@
-from typing import Optional, Union
+from typing import Iterator, Optional, Union
 
-from alpaca.common.enums import BaseURL
+from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData
 from alpaca.data.models.corporate_actions import CorporateActionsSet
@@ -45,12 +45,19 @@ class CorporateActionsClient(RESTClient):
         )
 
     def get_corporate_actions(
-        self, request_params: CorporateActionsRequest
-    ) -> Union[RawData, CorporateActionsSet]:
-        """Returns corporate actions data
+        self,
+        request_params: CorporateActionsRequest,
+        handle_pagination: Optional[PaginationType] = None,
+    ) -> Union[
+        RawData, CorporateActionsSet, Iterator[Union[RawData, CorporateActionsSet]]
+    ]:
+        """Returns corporate actions data.
 
         Args:
-            request_params (CorporateActionsRequest): The request params to filter the corporate actions data
+            request_params (CorporateActionsRequest): The request params to filter the corporate actions data.
+            handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
+              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns
+              one merged set. ``PaginationType.ITERATOR`` yields one page at a time.
         """
         params = request_params.to_request_fields()
 
@@ -63,13 +70,10 @@ class CorporateActionsClient(RESTClient):
         if request_params.ids:
             params["ids"] = ",".join(request_params.ids)
 
-        response = self._get_marketdata(
+        return self._get_paginated_marketdata(
             path="/corporate-actions",
             params=params,
-            page_limit=1000,
             page_size=1000,
+            set_type=CorporateActionsSet,
+            handle_pagination=handle_pagination,
         )
-        if self._use_raw_data:
-            return response
-
-        return CorporateActionsSet(response)

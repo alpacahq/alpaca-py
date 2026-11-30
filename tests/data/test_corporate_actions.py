@@ -3,6 +3,7 @@ from datetime import date
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID
 
+from alpaca.common.enums import PaginationType
 from alpaca.data.enums import CorporateActionsType
 from alpaca.data.historical.corporate_actions import CorporateActionsClient
 from alpaca.data.models import CapitalGainsDistribution, PartialCall, Reorganization
@@ -252,7 +253,9 @@ def test_get_corporate_actions(
         ids=ids,
     )
 
-    res = corporate_actions_client.get_corporate_actions(request_params=req)
+    res = corporate_actions_client.get_corporate_actions(
+        request_params=req, handle_pagination=PaginationType.FULL
+    )
 
     assert isinstance(res, CorporateActionsSet)
 

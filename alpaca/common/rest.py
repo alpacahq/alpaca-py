@@ -324,7 +324,7 @@ class RESTClient(ABC):
         PaginationType.
         """
         if handle_pagination is None:
-            handle_pagination = PaginationType.FULL
+            handle_pagination = PaginationType.NONE
 
         if handle_pagination != PaginationType.FULL and max_items_limit is not None:
             raise ValueError(
@@ -469,17 +469,17 @@ class RESTClient(ABC):
     ) -> Union["BaseDataSet", RawData, Iterator[Union["BaseDataSet", RawData]]]:
         """Fetches a paginated time series (bars, quotes or trades) according to ``handle_pagination``.
 
-        * ``PaginationType.FULL`` (default): every page is fetched and merged into one set,
+        * ``PaginationType.NONE`` (default): requests only the first page and returns it
+          (with ``next_page_token`` set), or the raw JSON page with ``raw_data=True``.
+          Pass that token back through the request's ``page_token`` to fetch the next page.
+        * ``PaginationType.FULL``: every page is fetched and merged into one set,
           or one symbol-keyed dict with ``raw_data=True``.
         * ``PaginationType.ITERATOR``: returns a lazy iterator that requests one API page at
           a time and yields it as its own set (with ``next_page_token`` set), or as the raw
           JSON page with ``raw_data=True``.
-        * ``PaginationType.NONE``: requests only the first page and returns it like an
-          ``ITERATOR`` page. Pass its ``next_page_token`` back through the request's
-          ``page_token`` to fetch the following page.
         """
         if handle_pagination is None:
-            handle_pagination = PaginationType.FULL
+            handle_pagination = PaginationType.NONE
 
         if handle_pagination == PaginationType.FULL:
             raw = self._get_marketdata(path=path, params=params, page_size=page_size)

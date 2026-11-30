@@ -1,19 +1,18 @@
 from datetime import date
 from urllib.parse import parse_qs, urlparse
 
-from alpaca.common.enums import Sort, SupportedCurrencies
+from alpaca.common.enums import PaginationType, Sort, SupportedCurrencies
+from alpaca.data import Bar, Quote, Snapshot, Trade
 from alpaca.data._generated.models import (
     StockAuctionsResp,
     StockAuctionsRespSingle,
-    StockBarsRespSingle,
-    StockLatestBarsRespSingle,
-    StockLatestQuotesRespSingle,
-    StockLatestTradesRespSingle,
-    StockQuotesRespSingle,
-    StockSnapshotsRespSingle,
-    StockTradesRespSingle,
 )
-from alpaca.data.enums import Adjustment, DataFeed
+from alpaca.data.models import BarSet, QuoteSet, TradeSet
+from alpaca.data.enums import (
+    Adjustment,
+    DataFeed,
+    StockMetaConditionsTapeParameter,
+)
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.requests import (
     StockAuctionsForSymbolRequest,
@@ -100,11 +99,10 @@ def test_get_stock_bars_for_symbol(reqmock, stock_client: StockHistoricalDataCli
         )
     )
 
-    assert isinstance(page, StockBarsRespSingle)
-    assert page.symbol == "AAPL"
-    assert page.currency == "USD"
+    assert isinstance(page, BarSet)
     assert page.next_page_token == "token-2"
-    assert page.bars[0].c == 178.21
+    assert page["AAPL"][0].symbol == "AAPL"
+    assert page["AAPL"][0].close == 178.21
     assert _path(reqmock) == "/v2/stocks/AAPL/bars"
     query = _query(reqmock)
     assert "symbols" not in query
@@ -112,6 +110,88 @@ def test_get_stock_bars_for_symbol(reqmock, stock_client: StockHistoricalDataCli
     assert query["adjustment"] == ["split"]
     assert query["page_token"] == ["token-1"]
     assert reqmock.called_once
+
+
+def test_get_stock_bars_for_symbol_can_merge_or_iterate_pages(
+    reqmock, stock_client: StockHistoricalDataClient
+):
+    pages = [
+        {
+            "bars": [_BAR],
+            "currency": "USD",
+            "next_page_token": "p1",
+            "symbol": "AAPL",
+        },
+        {
+            "bars": [dict(_BAR, c=179.0)],
+            "currency": "USD",
+            "next_page_token": None,
+            "symbol": "AAPL",
+        },
+    ]
+
+    def callback(request, context):
+        token = request.qs.get("page_token", [None])[0]
+        return pages[0 if token is None else 1]
+
+    reqmock.get("https://data.alpaca.markets/v2/stocks/AAPL/bars", json=callback)
+    request = StockBarsForSymbolRequest(symbol="AAPL", timeframe=TimeFrame.Day)
+
+    # The default is one page, even when the server offers another.
+    first = stock_client.get_stock_bars_for_symbol(request)
+    assert reqmock.call_count == 1
+    assert len(first["AAPL"]) == 1
+    assert first.next_page_token == "p1"
+
+    merged = stock_client.get_stock_bars_for_symbol(
+        request, handle_pagination=PaginationType.FULL
+    )
+    assert len(merged["AAPL"]) == 2
+    assert merged["AAPL"][1].close == 179.0
+    assert merged.next_page_token is None
+    assert merged["AAPL"][0].symbol == "AAPL"
+    assert reqmock.call_count == 3
+
+    pages_iter = stock_client.get_stock_bars_for_symbol(
+        request, handle_pagination=PaginationType.ITERATOR
+    )
+    assert reqmock.call_count == 3
+    yielded = list(pages_iter)
+    assert reqmock.call_count == 5
+    assert [page.next_page_token for page in yielded] == ["p1", None]
+    assert len(yielded[1]["AAPL"]) == 1
+
+
+def test_get_stock_auctions_full_merges_symbols(
+    reqmock, stock_client: StockHistoricalDataClient
+):
+    pages = [
+        {
+            "auctions": {"AAPL": [_AUCTION]},
+            "currency": "USD",
+            "next_page_token": "p1",
+        },
+        {
+            "auctions": {"MSFT": [_AUCTION]},
+            "currency": "USD",
+            "next_page_token": None,
+        },
+    ]
+
+    def callback(request, context):
+        token = request.qs.get("page_token", [None])[0]
+        return pages[0 if token is None else 1]
+
+    reqmock.get("https://data.alpaca.markets/v2/stocks/auctions", json=callback)
+
+    merged = stock_client.get_stock_auctions(
+        StockAuctionsRequest(symbol_or_symbols=["AAPL", "MSFT"]),
+        handle_pagination=PaginationType.FULL,
+    )
+
+    assert set(merged.auctions) == {"AAPL", "MSFT"}
+    assert merged.next_page_token is None
+    assert reqmock.call_count == 2
 
 
 def test_get_stock_bars_for_symbol_raw_data_keeps_symbol(
@@ -153,9 +233,9 @@ def test_get_stock_quotes_for_symbol(reqmock, stock_client: StockHistoricalDataC
         StockQuotesForSymbolRequest(symbol="AAPL", feed=DataFeed.IEX)
     )
 
-    assert isinstance(page, StockQuotesRespSingle)
-    assert page.symbol == "AAPL"
-    assert page.quotes[0].ap == 178.8
+    assert isinstance(page, QuoteSet)
+    assert page["AAPL"][0].symbol == "AAPL"
+    assert page["AAPL"][0].ask_price == 178.8
     assert _path(reqmock) == "/v2/stocks/AAPL/quotes"
     query = _query(reqmock)
     assert "symbols" not in query
@@ -177,9 +257,9 @@ def test_get_stock_trades_for_symbol(reqmock, stock_client: StockHistoricalDataC
         StockTradesForSymbolRequest(symbol="AAPL")
     )
 
-    assert isinstance(page, StockTradesRespSingle)
-    assert page.symbol == "AAPL"
-    assert page.trades[0].p == 172.6
+    assert isinstance(page, TradeSet)
+    assert page["AAPL"][0].symbol == "AAPL"
+    assert page["AAPL"][0].price == 172.6
     assert _path(reqmock) == "/v2/stocks/AAPL/trades"
     assert "symbols" not in reqmock.request_history[0].qs
 
@@ -196,10 +276,9 @@ def test_get_stock_latest_bar_for_symbol(
         StockLatestBarForSymbolRequest(symbol="AAPL", currency=SupportedCurrencies.USD)
     )
 
-    assert isinstance(page, StockLatestBarsRespSingle)
+    assert isinstance(page, Bar)
     assert page.symbol == "AAPL"
-    assert page.bar.c == 178.21
-    assert "bars" not in StockLatestBarsRespSingle.model_fields
+    assert page.close == 178.21
     assert _path(reqmock) == "/v2/stocks/AAPL/bars/latest"
     query = _query(reqmock)
     assert "symbols" not in query
@@ -218,9 +297,9 @@ def test_get_stock_latest_quote_for_symbol(
         StockLatestQuoteForSymbolRequest(symbol="AAPL")
     )
 
-    assert isinstance(page, StockLatestQuotesRespSingle)
+    assert isinstance(page, Quote)
     assert page.symbol == "AAPL"
-    assert page.quote.bp == 177.92
+    assert page.bid_price == 177.92
     assert _path(reqmock) == "/v2/stocks/AAPL/quotes/latest"
     assert "symbols" not in reqmock.request_history[0].qs
 
@@ -237,9 +316,9 @@ def test_get_stock_latest_trade_for_symbol(
         StockLatestTradeForSymbolRequest(symbol="AAPL")
     )
 
-    assert isinstance(page, StockLatestTradesRespSingle)
+    assert isinstance(page, Trade)
     assert page.symbol == "AAPL"
-    assert page.trade.s == 100
+    assert page.size == 100
     assert _path(reqmock) == "/v2/stocks/AAPL/trades/latest"
     assert "symbols" not in reqmock.request_history[0].qs
 
@@ -256,9 +335,9 @@ def test_get_stock_snapshot_for_symbol(
         StockSnapshotForSymbolRequest(symbol="AAPL")
     )
 
-    assert isinstance(page, StockSnapshotsRespSingle)
+    assert isinstance(page, Snapshot)
     assert page.symbol == "AAPL"
-    assert page.daily_bar.c == 178.21
+    assert page.daily_bar.close == 178.21
     assert _path(reqmock) == "/v2/stocks/AAPL/snapshot"
     assert "symbols" not in reqmock.request_history[0].qs
 
@@ -319,6 +398,13 @@ def test_get_stock_condition_codes(reqmock, stock_client: StockHistoricalDataCli
     assert codes == {"@": "Regular Sale"}
     assert _path(reqmock) == "/v2/stocks/meta/conditions/trade"
     assert _query(reqmock)["tape"] == ["A"]
+
+    enum_codes = stock_client.get_stock_condition_codes(
+        "trade", StockMetaConditionsTapeParameter.A
+    )
+
+    assert enum_codes == {"@": "Regular Sale"}
+    assert parse_qs(urlparse(reqmock.request_history[1].url).query)["tape"] == ["A"]
 
 
 def test_get_stock_exchange_codes(reqmock, stock_client: StockHistoricalDataClient):

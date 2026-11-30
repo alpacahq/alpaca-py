@@ -1,6 +1,6 @@
-from typing import Optional, Union
+from typing import Iterator, Optional, Union
 
-from alpaca.common.enums import BaseURL
+from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData
 from alpaca.data.models.news import NewsSet
@@ -45,18 +45,23 @@ class NewsClient(RESTClient):
             raw_data=raw_data,
         )
 
-    def get_news(self, request_params: NewsRequest) -> Union[RawData, NewsSet]:
-        """Returns news data
+    def get_news(
+        self,
+        request_params: NewsRequest,
+        handle_pagination: Optional[PaginationType] = None,
+    ) -> Union[RawData, NewsSet, Iterator[Union[RawData, NewsSet]]]:
+        """Returns news data.
 
         Args:
-            request_params (NewsRequest): The request params to filter the news data"""
-        raw_news = self._get_marketdata(
-            path=f"/news",
+            request_params (NewsRequest): The request params to filter the news data.
+            handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
+              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns
+              one merged NewsSet. ``PaginationType.ITERATOR`` yields one page at a time.
+        """
+        return self._get_paginated_marketdata(
+            path="/news",
             params=request_params.to_request_fields(),
-            page_limit=50,
             page_size=50,
+            set_type=NewsSet,
+            handle_pagination=handle_pagination,
         )
-        if self._use_raw_data:
-            return raw_news
-
-        return NewsSet(raw_news)

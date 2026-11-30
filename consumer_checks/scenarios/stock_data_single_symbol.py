@@ -3,13 +3,15 @@
 These methods are not released yet, so every scenario sets ``since="0.50.0"``:
 they are recorded with this checkout's SDK until BASELINE reaches 0.50.0.
 
-The new names (requests, response envelopes, ``StockHistoricalFeed``) are imported
-inside each scenario: every module is imported with the BASELINE release too
-(where they do not exist yet), and a module-level import would stop collection.
+The new request names are imported inside each scenario: every module is
+imported with the BASELINE release too (where they do not exist yet), and a
+module-level import would stop collection.
 
-The single-symbol routes (``/stocks/{symbol}/...``) put the symbol in the path
-and return the API's envelope as it is: the symbol, the currency and, for
-time series, the ``next_page_token`` the user passes back as ``page_token``.
+The single-symbol routes (``/stocks/{symbol}/...``) put the symbol in the path.
+Bars, quotes, trades and snapshots come back as ``Bar``, ``Quote``, ``Trade``
+and ``Snapshot``, the same models as the multi-symbol methods. A time-series
+page is a ``BarSet``, ``QuoteSet`` or ``TradeSet`` whose ``next_page_token``
+is passed back as ``page_token``.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ WEEK_END = datetime(2024, 3, 9, tzinfo=timezone.utc)
 
 @scenario(covers=["StockHistoricalDataClient.get_stock_bars_for_symbol"], since=SINCE)
 def bars_for_symbol_page_by_page(ctx: Context) -> Dict[str, Any]:
-    from alpaca.data import StockBarsRespSingle
+    from alpaca.data.models import BarSet
     from alpaca.data.requests import StockBarsForSymbolRequest
 
     first_request = StockBarsForSymbolRequest(
@@ -50,25 +52,23 @@ def bars_for_symbol_page_by_page(ctx: Context) -> Dict[str, Any]:
     )
     first = ctx.stock_data.get_stock_bars_for_symbol(first_request)
 
-    assert isinstance(first, StockBarsRespSingle)
-    assert first.symbol == "AAPL"
-    assert len(first.bars) == 2
+    assert isinstance(first, BarSet)
+    assert len(first["AAPL"]) == 2
     assert first.next_page_token is not None
-    assert first.bars[0].l <= first.bars[0].o <= first.bars[0].h
+    assert first["AAPL"][0].low <= first["AAPL"][0].open <= first["AAPL"][0].high
 
     second = ctx.stock_data.get_stock_bars_for_symbol(
         first_request.model_copy(update={"page_token": first.next_page_token})
     )
 
-    assert isinstance(second, StockBarsRespSingle)
-    assert second.symbol == "AAPL"
-    assert second.bars[0].t > first.bars[-1].t
+    assert isinstance(second, BarSet)
+    assert second["AAPL"][0].timestamp > first["AAPL"][-1].timestamp
     return {"first": first, "second": second}
 
 
 @scenario(covers=["StockHistoricalDataClient.get_stock_quotes_for_symbol"], since=SINCE)
 def quotes_for_symbol_newest_first(ctx: Context) -> Dict[str, Any]:
-    from alpaca.data import StockQuotesRespSingle
+    from alpaca.data.models import QuoteSet
     from alpaca.data.requests import StockQuotesForSymbolRequest
 
     first_request = StockQuotesForSymbolRequest(
@@ -83,10 +83,9 @@ def quotes_for_symbol_newest_first(ctx: Context) -> Dict[str, Any]:
     )
     first = ctx.stock_data.get_stock_quotes_for_symbol(first_request)
 
-    assert isinstance(first, StockQuotesRespSingle)
-    assert first.symbol == "AAPL"
-    assert len(first.quotes) == 3
-    stamps = [quote.t for quote in first.quotes]
+    assert isinstance(first, QuoteSet)
+    assert len(first["AAPL"]) == 3
+    stamps = [quote.timestamp for quote in first["AAPL"]]
     assert stamps == sorted(stamps, reverse=True)
     assert first.next_page_token is not None
 
@@ -94,14 +93,14 @@ def quotes_for_symbol_newest_first(ctx: Context) -> Dict[str, Any]:
         first_request.model_copy(update={"page_token": first.next_page_token})
     )
 
-    assert isinstance(second, StockQuotesRespSingle)
-    assert second.quotes[0].t <= first.quotes[-1].t
+    assert isinstance(second, QuoteSet)
+    assert second["AAPL"][0].timestamp <= first["AAPL"][-1].timestamp
     return {"first": first, "second": second}
 
 
 @scenario(covers=["StockHistoricalDataClient.get_stock_trades_for_symbol"], since=SINCE)
 def trades_for_symbol_page_by_page(ctx: Context) -> Dict[str, Any]:
-    from alpaca.data import StockTradesRespSingle
+    from alpaca.data.models import TradeSet
     from alpaca.data.requests import StockTradesForSymbolRequest
 
     first_request = StockTradesForSymbolRequest(
@@ -116,18 +115,17 @@ def trades_for_symbol_page_by_page(ctx: Context) -> Dict[str, Any]:
     )
     first = ctx.stock_data.get_stock_trades_for_symbol(first_request)
 
-    assert isinstance(first, StockTradesRespSingle)
-    assert first.symbol == "AAPL"
-    assert len(first.trades) == 3
-    assert all(trade.p > 0 and trade.s > 0 for trade in first.trades)
+    assert isinstance(first, TradeSet)
+    assert len(first["AAPL"]) == 3
+    assert all(trade.price > 0 and trade.size > 0 for trade in first["AAPL"])
     assert first.next_page_token is not None
 
     second = ctx.stock_data.get_stock_trades_for_symbol(
         first_request.model_copy(update={"page_token": first.next_page_token})
     )
 
-    assert isinstance(second, StockTradesRespSingle)
-    assert second.trades[0].t >= first.trades[-1].t
+    assert isinstance(second, TradeSet)
+    assert second["AAPL"][0].timestamp >= first["AAPL"][-1].timestamp
     return {"first": first, "second": second}
 
 
@@ -140,11 +138,7 @@ def trades_for_symbol_page_by_page(ctx: Context) -> Dict[str, Any]:
     since=SINCE,
 )
 def latest_bar_quote_and_trade_for_symbol(ctx: Context) -> Dict[str, Any]:
-    from alpaca.data import (
-        StockLatestBarsRespSingle,
-        StockLatestQuotesRespSingle,
-        StockLatestTradesRespSingle,
-    )
+    from alpaca.data import Bar, Quote, Trade
     from alpaca.data.requests import (
         StockLatestBarForSymbolRequest,
         StockLatestQuoteForSymbolRequest,
@@ -167,12 +161,12 @@ def latest_bar_quote_and_trade_for_symbol(ctx: Context) -> Dict[str, Any]:
         )
     )
 
-    assert isinstance(bar, StockLatestBarsRespSingle)
-    assert isinstance(quote, StockLatestQuotesRespSingle)
-    assert isinstance(trade, StockLatestTradesRespSingle)
+    assert isinstance(bar, Bar)
+    assert isinstance(quote, Quote)
+    assert isinstance(trade, Trade)
     assert bar.symbol == quote.symbol == trade.symbol == "AAPL"
-    assert bar.bar.l <= bar.bar.h
-    assert trade.trade.p > 0
+    assert bar.low <= bar.high
+    assert trade.price > 0
     return {"bar": bar, "quote": quote, "trade": trade}
 
 
@@ -180,7 +174,7 @@ def latest_bar_quote_and_trade_for_symbol(ctx: Context) -> Dict[str, Any]:
     covers=["StockHistoricalDataClient.get_stock_snapshot_for_symbol"], since=SINCE
 )
 def snapshot_for_symbol(ctx: Context) -> Dict[str, Any]:
-    from alpaca.data import StockSnapshotsRespSingle
+    from alpaca.data import Snapshot
     from alpaca.data.requests import StockSnapshotForSymbolRequest
 
     snapshot = ctx.stock_data.get_stock_snapshot_for_symbol(
@@ -189,7 +183,7 @@ def snapshot_for_symbol(ctx: Context) -> Dict[str, Any]:
         )
     )
 
-    assert isinstance(snapshot, StockSnapshotsRespSingle)
+    assert isinstance(snapshot, Snapshot)
     assert snapshot.symbol == "AAPL"
     assert snapshot.daily_bar is not None
     assert snapshot.latest_trade is not None

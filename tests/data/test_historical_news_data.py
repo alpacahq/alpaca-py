@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from alpaca.common.enums import PaginationType
 from alpaca.data.historical import NewsClient
 from alpaca.data.models.news import NewsSet
 from alpaca.data.requests import NewsRequest
@@ -107,7 +108,9 @@ def test_get_news(reqmock, news_client: NewsClient):
         start=start,
         page_token=next_page_token,
     )
-    newsset = news_client.get_news(request_params=request)
+    newsset = news_client.get_news(
+        request_params=request, handle_pagination=PaginationType.FULL
+    )
 
     assert isinstance(newsset, NewsSet)
 

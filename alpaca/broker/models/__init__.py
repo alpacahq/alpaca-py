@@ -208,6 +208,7 @@ from alpaca.broker._generated.models import (
     TokenizationMintCallback,
     TokenizationMintResponse,
     TokenizationRedeemResponse,
+    TokenizationRequest,
     TradeActivity,
     TradeUpdateEventV2,
     TradeUpdateEventV2Leg,

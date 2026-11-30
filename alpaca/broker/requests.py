@@ -55,7 +55,6 @@ from alpaca.broker._generated.requests import (
     ReverseBatchJournalRequestEntriesInner,
     TokenizationMintRequest,
     TokenizationRedeemRequest,
-    TokenizationRequest,
     TravelRuleInfo,
     TravelRuleManualEntry,
     UpdateOrderRequest,

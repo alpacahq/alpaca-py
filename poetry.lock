@@ -2164,14 +2164,14 @@ testing = ["bs4", "coverage", "pygments", "pytest (>=7.1,<8)", "pytest-cov", "py
 
 [[package]]
 name = "sphinx-toolbox"
-version = "4.3.1"
+version = "4.4.0"
 description = "Box of handy tools for Sphinx 🧰 📔"
 optional = false
 python-versions = ">=3.7"
 groups = ["dev"]
 files = [
-    {file = "sphinx_toolbox-4.3.1-py3-none-any.whl", hash = "sha256:f4ee0ff79f2c1b4dbe2d5e118dbbd32e146f3ca6a2a9d0ea27933ced2042d921"},
-    {file = "sphinx_toolbox-4.3.1.tar.gz", hash = "sha256:05c5fd3add7e60ef0626e52ad57439d695bde89518a85cb5a88bd8fac71be28b"},
+    {file = "sphinx_toolbox-4.4.0-py3-none-any.whl", hash = "sha256:2efafbce188e6db87425ea89632690217c6560caf5583c5ac0234d6bef807f6f"},
+    {file = "sphinx_toolbox-4.4.0.tar.gz", hash = "sha256:ec9d80dc4b670ebed49394cc0e051b3676772234437554b3c36eb2aedadecacb"},
 ]
 
 [package.dependencies]

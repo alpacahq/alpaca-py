@@ -45,9 +45,9 @@ generate-openapi: ## Generate SDK code from pinned OpenAPI specifications
 check-openapi: ## Verify generated OpenAPI artifacts are current
 	npm ci --ignore-scripts
 	poetry install
-	poetry run python tools/scripts/openapi/check_generated.py trading
-	poetry run python tools/scripts/openapi/check_generated.py market-data
-	poetry run python tools/scripts/openapi/check_generated.py broker
+	poetry run python -m tools.scripts.openapi.check_generated trading
+	poetry run python -m tools.scripts.openapi.check_generated market-data
+	poetry run python -m tools.scripts.openapi.check_generated broker
 
 # Compare the current tree's public API against a published PyPI release, or
 # against a git ref (e.g. origin/master) with BASELINE_REF.
@@ -62,9 +62,16 @@ check-api-breakage: ## Compare public API vs a release (AGAINST=version) or ref 
 		--fail-on-breaking
 
 # Consumer checks (consumer_checks/README.md): SDK code written like user code,
-# replayed from recordings of the paper API made with the BASELINE release.
+# replayed from recordings made with the BASELINE release (paper trading API
+# and the Broker sandbox).
+# The coverage and surface gates are the same checks CI runs: a public client
+# method with no recorded scenario fails, unless coverage_allowlist.txt explains
+# why; new parameters and fields since BASELINE must be exercised, or allowlisted
+# in surface_allowlist.txt.
 .PHONY: consumer-check
-consumer-check: consumer-typecheck consumer-replay ## Type-check and replay the consumer scenarios (offline)
+consumer-check: consumer-typecheck consumer-replay ## Type-check, replay, and require recorded scenarios for public methods and new surface
+	poetry run python consumer_checks/check_coverage.py --strict
+	poetry run python consumer_checks/check_surface.py --strict
 
 .PHONY: consumer-typecheck
 consumer-typecheck: ## Type-check the consumer scenarios against the current SDK
@@ -75,11 +82,11 @@ consumer-replay: ## Replay recorded scenarios: requests and outputs must match
 	poetry run pytest consumer_checks $(ARGS)
 
 .PHONY: consumer-live
-consumer-live: ## Run scenarios against the paper API (keys from env or .env)
+consumer-live: ## Run scenarios against the paper API and Broker sandbox (keys from env or .env)
 	poetry run pytest consumer_checks --consumer-mode=live $(ARGS)
 
 .PHONY: consumer-record
-consumer-record: ## Record scenarios that have no recording yet, with the BASELINE release on the paper API (ARGS="--consumer-rerecord -k name" to redo)
+consumer-record: ## Record scenarios that have no recording yet, with the BASELINE release (ARGS="--consumer-rerecord -k name" to redo)
 	consumer_checks/record_baseline.sh $(ARGS)
 
 .PHONY: consumer-migrate

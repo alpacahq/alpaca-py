@@ -14,14 +14,17 @@ Modes:
   responses, re-captures the requests the baseline sends, and re-takes the
   snapshot. Only for scenarios unchanged since they were recorded.
 
-HTTP is intercepted at ``requests.adapters.HTTPAdapter.send``. Replay also
-blocks real network connections, so if the SDK stops sending HTTP through
-``requests`` the run fails loudly instead of reaching a real server. Update
-this module, not the scenarios, when that happens.
+HTTP is intercepted at ``requests.adapters.HTTPAdapter.send``. Market-data
+websockets are intercepted at ``alpaca.data.live.websocket.websockets.connect``.
+Replay also blocks real network connections, so if the SDK stops sending HTTP
+through ``requests`` or opens a socket some other way, the run fails loudly
+instead of reaching a real server. Update this module, not the scenarios, when
+that happens.
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import difflib
 import hashlib
@@ -33,7 +36,7 @@ import re
 import socket
 import time
 import warnings
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from datetime import time as dt_time
@@ -45,12 +48,17 @@ from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Set
 from urllib.parse import parse_qsl, urlsplit
 from uuid import UUID
 
+import msgpack
 import pytest
 import requests
+from msgpack.ext import Timestamp
 from packaging.version import Version
 from requests.adapters import HTTPAdapter
 from requests.structures import CaseInsensitiveDict
 
+from alpaca.broker.client import BrokerClient
+from alpaca.common.exceptions import APIError
+from alpaca.trading.client import TradingClient
 from scenarios import Context, Scenario, new_unique_id
 
 # 2: request and response headers recorded, snapshots keyed by attribute name,
@@ -59,10 +67,35 @@ FORMAT_VERSION = 2
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
 
-# Paper-account identifiers replaced in recorded response bodies. Request
+# Identifiers and personal data replaced in recorded response bodies. Request
 # headers (API keys) are never recorded. Replacements keep the value's shape
-# (a UUID stays a UUID) so the SDK models still validate on replay.
-SCRUBBED_RESPONSE_KEYS = frozenset({"account_number", "account_id"})
+# (a UUID stays a UUID) so the SDK models still validate on replay. Request
+# bodies are not scrubbed: replay compares them to what the scenario sends, so
+# scenarios put synthetic values there (example.com, 666-xx-xxxx, 192.0.2.1).
+# A broker account's own ``id`` is kept (``account_id`` fields elsewhere are
+# scrubbed). Scenarios pass that id back in the next request's URL, and
+# scrubbing it would make the URL differ on replay.
+SCRUBBED_RESPONSE_KEYS = frozenset(
+    {
+        "account_id",
+        "account_number",
+        "account_owner_name",
+        "bank_account_number",
+        "bank_routing_number",
+        "date_of_birth",
+        "email_address",
+        "family_name",
+        "given_name",
+        "ip_address",
+        "middle_name",
+        "phone_number",
+        "street_address",
+        "tax_id",
+        "transmitter_account_number",
+        "transmitter_address",
+        "transmitter_name",
+    }
+)
 # Endpoints whose top-level "id" is the paper account's own id.
 SCRUBBED_ID_PATHS = frozenset({"/v2/account"})
 SCRUBBED_VALUE = "SCRUBBED"
@@ -119,6 +152,8 @@ class Settings:
     # Left out of repr: pytest prints fixture values when a test fails.
     api_key: Optional[str] = field(default=None, repr=False)
     secret_key: Optional[str] = field(default=None, repr=False)
+    broker_api_key: Optional[str] = field(default=None, repr=False)
+    broker_secret_key: Optional[str] = field(default=None, repr=False)
 
 
 # --------------------------------------------------------------------------
@@ -197,10 +232,23 @@ def _scrubbed(value: Any) -> Any:
     return SCRUBBED_UUID
 
 
+def _redact(value: Any) -> Any:
+    """Replace a personal-data field, including when the value is a list or object."""
+    if isinstance(value, str):
+        return _scrubbed(value)
+    if isinstance(value, list):
+        return [_redact(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _redact(item) for key, item in value.items()}
+    if value is None:
+        return None
+    return SCRUBBED_VALUE
+
+
 def _scrub(value: Any) -> Any:
     if isinstance(value, dict):
         return {
-            key: _scrubbed(item) if key in SCRUBBED_RESPONSE_KEYS else _scrub(item)
+            key: _redact(item) if key in SCRUBBED_RESPONSE_KEYS else _scrub(item)
             for key, item in value.items()
         }
     if isinstance(value, list):
@@ -462,13 +510,194 @@ def _without_headers(request: Dict[str, Any]) -> Dict[str, Any]:
     return {key: value for key, value in request.items() if key != "headers"}
 
 
+# DataStream's run loop catches Exception and reconnects. A replay mismatch has
+# to leave that loop, or a wrong subscribe frame turns into a retry storm.
+class _StreamReplayAbort(BaseException):
+    """Replay mismatch raised on the market-data websocket thread."""
+
+
+def _ws_payload(message: Any) -> bytes:
+    """Bytes the SDK passed to ``WebSocket.send``, including a chunked frame."""
+    if isinstance(message, (bytes, bytearray, memoryview)):
+        return bytes(message)
+    if isinstance(message, str):
+        return message.encode("utf-8")
+    return b"".join(_ws_payload(chunk) for chunk in message)
+
+
+def _pack_ws(value: Any) -> Any:
+    if isinstance(value, dict):
+        if set(value) == {"$timestamp"}:
+            seconds, nanoseconds = value["$timestamp"]
+            return Timestamp(int(seconds), int(nanoseconds))
+        return {key: _pack_ws(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_pack_ws(item) for item in value]
+    return value
+
+
+def _pack_frame(frame: Any) -> bytes:
+    packed = msgpack.packb(_pack_ws(list(frame)), datetime=True)
+    if not isinstance(packed, bytes):
+        raise TypeError("msgpack.packb did not return bytes")
+    return packed
+
+
+def _redact_ws(value: Any) -> Any:
+    if isinstance(value, Timestamp):
+        return {"$timestamp": [value.seconds, value.nanoseconds]}
+    if isinstance(value, dict):
+        redacted = {str(key): _redact_ws(item) for key, item in value.items()}
+        if redacted.get("action") == "auth":
+            for secret in ("key", "secret"):
+                if secret in redacted:
+                    redacted[secret] = "<redacted>"
+        return redacted
+    if isinstance(value, list):
+        return [_redact_ws(item) for item in value]
+    if isinstance(value, (bytes, bytearray)):
+        return {"$base64": base64.b64encode(bytes(value)).decode("ascii")}
+    return value
+
+
+def _decode_client_frame(message: Any) -> Any:
+    return _redact_ws(msgpack.unpackb(_ws_payload(message)))
+
+
+def _normalize_ws_connect(uri: str, kwargs: Mapping[str, Any]) -> Dict[str, Any]:
+    """URL, headers and connect options, with secrets and versions masked."""
+    headers: Any = {}
+    options: Dict[str, Any] = {}
+    for key, value in kwargs.items():
+        if key in ("additional_headers", "extra_headers"):
+            headers = value
+        else:
+            options[key] = value
+    return {
+        "url": uri,
+        "headers": _request_headers(headers or {}),
+        "options": json.loads(json.dumps(options, sort_keys=True, default=str)),
+    }
+
+
+@contextmanager
+def _patched_data_connect(connect: Callable[..., Any]) -> Iterator[None]:
+    import alpaca.data.live.websocket as ws_mod
+
+    original = ws_mod.websockets.connect
+    ws_mod.websockets.connect = connect
+    try:
+        yield
+    finally:
+        ws_mod.websockets.connect = original
+
+
+class _RecordingSocket:
+    def __init__(self, session: Dict[str, Any], frames: List[Any]) -> None:
+        self._session = session
+        self._frames = frames
+
+    async def recv(self) -> bytes:
+        if not self._frames:
+            await asyncio.sleep(0)
+            raise asyncio.TimeoutError
+        frame = self._frames.pop(0)
+        self._session["events"].append({"recv": frame})
+        return _pack_frame(frame)
+
+    async def send(self, message: Any) -> None:
+        self._session["events"].append({"send": _decode_client_frame(message)})
+
+    async def close(self) -> None:
+        return None
+
+
+class _WebsocketRecorder:
+    """Serve ``stub_websocket`` frames and store what the SDK sends."""
+
+    def __init__(self, frames: Any) -> None:
+        # JSON-shaped copies: the scenario's tuples must stay intact for the digest.
+        self.frames = json.loads(json.dumps(list(frames)))
+        self.sessions: List[Dict[str, Any]] = []
+
+    @contextmanager
+    def active(self) -> Iterator[None]:
+        recorder = self
+
+        async def connect(uri: str, **kwargs: Any) -> _RecordingSocket:
+            session: Dict[str, Any] = {
+                "connect": _normalize_ws_connect(uri, kwargs),
+                "events": [],
+            }
+            recorder.sessions.append(session)
+            return _RecordingSocket(session, recorder.frames)
+
+        with _patched_data_connect(connect):
+            yield
+
+    @property
+    def remaining(self) -> int:
+        return len(self.frames)
+
+
+class _ReplaySocket:
+    def __init__(self, events: List[Dict[str, Any]], replayer: "Replayer") -> None:
+        self._events = events
+        self._replayer = replayer
+        self._cursor = 0
+
+    def unfinished(self) -> Optional[Dict[str, Any]]:
+        if self._cursor >= len(self._events):
+            return None
+        return self._events[self._cursor]
+
+    def _fail(self, message: str) -> None:
+        error = ReplayMismatch(message)
+        self._replayer.errors.append(error)
+        raise _StreamReplayAbort(message)
+
+    async def recv(self) -> bytes:
+        event = self.unfinished()
+        if event is None or "recv" not in event:
+            # The SDK polls while it waits for the scenario to stop or to send.
+            await asyncio.sleep(0)
+            raise asyncio.TimeoutError
+        self._cursor += 1
+        return _pack_frame(event["recv"])
+
+    async def send(self, message: Any) -> None:
+        actual = _decode_client_frame(message)
+        event = self.unfinished()
+        if event is None or "send" not in event:
+            self._fail(
+                "the SDK sent a websocket message the recording does not have "
+                f"next:\n{_pretty(actual)}"
+            )
+        if not _same(actual, event["send"]):
+            self._fail(
+                "websocket message differs from the recording:\n"
+                + _diff(event["send"], actual, "recorded", "sent now")
+            )
+        self._cursor += 1
+
+    async def close(self) -> None:
+        return None
+
+
 class Replayer:
     def __init__(
-        self, interactions: List[Dict[str, Any]], *, compare_headers: bool = True
+        self,
+        interactions: List[Dict[str, Any]],
+        *,
+        compare_headers: bool = True,
+        websockets: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         self.interactions = interactions
         self.compare_headers = compare_headers
+        self.websockets = list(websockets or [])
         self.cursor = 0
+        self.websocket_cursor = 0
+        self._sockets: List[_ReplaySocket] = []
         # What the SDK sent, as normalized now. Migration stores these.
         self.sent: List[Dict[str, Any]] = []
         # Kept even if the SDK or the scenario swallows the exception.
@@ -504,8 +733,39 @@ class Replayer:
             self.sent.append(actual)
             return build_response(recorded["response"], request)
 
-        with _network_blocked(), _no_sleep(), _patched_send(handle):
+        replayer = self
+
+        async def connect(uri: str, **kwargs: Any) -> _ReplaySocket:
+            number = replayer.websocket_cursor + 1
+            if replayer.websocket_cursor >= len(replayer.websockets):
+                replayer._ws_fail(
+                    f"the SDK opened websocket #{number}, but the recording has "
+                    f"only {len(replayer.websockets)}"
+                )
+            session = replayer.websockets[replayer.websocket_cursor]
+            replayer.websocket_cursor += 1
+            actual = _normalize_ws_connect(uri, kwargs)
+            if not _same(actual, session["connect"]):
+                replayer._ws_fail(
+                    f"websocket #{number} connection differs from the recording:\n"
+                    + _diff(session["connect"], actual, "recorded", "opened now")
+                )
+            sock = _ReplaySocket(session["events"], replayer)
+            replayer._sockets.append(sock)
+            return sock
+
+        with (
+            _network_blocked(),
+            _no_sleep(),
+            _patched_send(handle),
+            _patched_data_connect(connect),
+        ):
             yield
+
+    def _ws_fail(self, message: str) -> None:
+        error = ReplayMismatch(message)
+        self.errors.append(error)
+        raise _StreamReplayAbort(message)
 
     def check_complete(self) -> None:
         if self.errors:
@@ -516,6 +776,18 @@ class Replayer:
                 f"the SDK sent {self.cursor} of {len(self.interactions)} recorded "
                 f"requests. First one not sent:\n{_pretty(missing)}"
             )
+        if self.websocket_cursor != len(self.websockets):
+            raise ReplayMismatch(
+                f"the SDK opened {self.websocket_cursor} of {len(self.websockets)} "
+                "recorded websockets"
+            )
+        for number, sock in enumerate(self._sockets, start=1):
+            pending = sock.unfinished()
+            if pending is not None:
+                raise ReplayMismatch(
+                    f"websocket #{number}: the SDK stopped before this recorded "
+                    f"message:\n{_pretty(pending)}"
+                )
 
 
 # --------------------------------------------------------------------------
@@ -735,6 +1007,8 @@ def source_digest(scenario: Scenario) -> str:
     visit(scenario.fn)
     if scenario.stub_responses:
         parts.append(json.dumps(list(scenario.stub_responses), sort_keys=True))
+    if scenario.stub_websocket:
+        parts.append(json.dumps(scenario.stub_websocket, sort_keys=True))
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 
@@ -783,6 +1057,17 @@ def orphan_recordings(settings: Settings, scenario_names: Any) -> List[str]:
     return sorted(recorded - set(scenario_names))
 
 
+def recording_allowlist() -> Set[str]:
+    """Scenarios that may have no recording yet. See recording_allowlist.txt."""
+    path = Path(__file__).resolve().parent / "recording_allowlist.txt"
+    names = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        name = line.partition("#")[0].strip()
+        if name:
+            names.add(name)
+    return names
+
+
 def sdk_location() -> Path:
     import alpaca
 
@@ -800,6 +1085,17 @@ def _require_keys(settings: Settings) -> None:
             "CONSUMER_TRADING_API_SECRET_KEY, in the environment or the repo's "
             ".env, for a paper account used only by these checks (see "
             ".env.example)",
+            pytrace=False,
+        )
+
+
+def _require_broker_keys(settings: Settings) -> None:
+    if not (settings.broker_api_key and settings.broker_secret_key):
+        pytest.fail(
+            f"{settings.mode} mode needs CONSUMER_BROKER_API_KEY and "
+            "CONSUMER_BROKER_API_SECRET, in the environment or the repo's .env, "
+            "for a Broker sandbox used only by these checks (see .env.example). "
+            "Scenarios always pass sandbox=True.",
             pytrace=False,
         )
 
@@ -904,7 +1200,11 @@ def _replay(
             pytrace=False,
         )
 
-    replayer = Replayer(recording["interactions"], compare_headers=not migrate)
+    replayer = Replayer(
+        recording["interactions"],
+        compare_headers=not migrate,
+        websockets=recording.get("websockets", []),
+    )
     ctx = Context(
         "replay-key-id",
         "replay-secret-key",
@@ -915,9 +1215,11 @@ def _replay(
     with replayer.active(), collecting:
         try:
             result = _run(scenario, ctx)
-        except Exception:
+        except BaseException as exc:
             # The SDK may wrap the mismatch, or the scenario may catch it.
-            if replayer.errors:
+            # Stream mismatches abort with BaseException so DataStream does not
+            # treat them as a dropped socket and reconnect.
+            if replayer.errors and not isinstance(exc, (KeyboardInterrupt, SystemExit)):
                 pytest.fail(f"{scenario.name}: {replayer.errors[0]}", pytrace=False)
             raise
     try:
@@ -992,19 +1294,42 @@ def _replay(
 
 
 @contextmanager
-def _transport(scenario: Scenario) -> Iterator[None]:
-    """Stubbed scenarios never reach the API; the rest call it for real."""
-    if scenario.stub_responses:
-        with _stubbed(scenario.stub_responses):
-            yield
-    else:
+def _transport(
+    scenario: Scenario, sockets: Optional[_WebsocketRecorder] = None
+) -> Iterator[None]:
+    """Stubbed scenarios never reach the API; the rest call it for real.
+
+    Shared by record and live, so both serve the same fixed websocket frames.
+    ``sockets`` lets record read back what the SDK sent.
+    """
+    with ExitStack() as stack:
+        if scenario.stub_responses:
+            stack.enter_context(_stubbed(scenario.stub_responses))
+        if scenario.stub_websocket:
+            sockets = sockets or _WebsocketRecorder(scenario.stub_websocket)
+            stack.enter_context(sockets.active())
         yield
+        # Only reached when the scenario succeeded, so this never hides its error.
+        if sockets is not None and scenario.stub_websocket and sockets.remaining:
+            raise AssertionError(
+                f"{sockets.remaining} of {len(scenario.stub_websocket)} stubbed "
+                "websocket frames were never received: the stub no longer "
+                "matches what the SDK reads"
+            )
 
 
 def _keys(settings: Settings, scenario: Scenario) -> tuple:
-    if scenario.stub_responses:
+    if scenario.stub_responses or scenario.stub_websocket:
         return "stub-key-id", "stub-secret-key"
-    _require_keys(settings)
+    if scenario.credentials == "broker":
+        # requires_credentials is false when the scenario sends its own keys.
+        # Those recordings are not allowlisted, so the weekday live job must
+        # not fail them for missing consumer secrets.
+        if scenario.requires_credentials:
+            _require_broker_keys(settings)
+        return settings.broker_api_key or "", settings.broker_secret_key or ""
+    if scenario.requires_credentials:
+        _require_keys(settings)
     return settings.api_key or "", settings.secret_key or ""
 
 
@@ -1017,8 +1342,9 @@ def _record(settings: Settings, scenario: Scenario, path: Path) -> None:
         return variables.setdefault(label, new_unique_id())
 
     recorder = Recorder()
+    sockets = _WebsocketRecorder(scenario.stub_websocket)
     ctx = Context(api_key, secret_key, sleep=time.sleep, unique_id=unique_id)
-    with _transport(scenario), recorder.active():
+    with _transport(scenario, sockets), recorder.active():
         _run(scenario, ctx)
 
     recording: Dict[str, Any] = {
@@ -1031,9 +1357,61 @@ def _record(settings: Settings, scenario: Scenario, path: Path) -> None:
         "vars": variables,
         "interactions": recorder.interactions,
     }
+    if scenario.stub_websocket:
+        recording["websockets"] = sockets.sessions
     # Take the snapshot by replaying the scrubbed recording, so the stored
     # output is exactly what later replays reproduce.
     _replay(settings, scenario, path, recording, update=True)
+
+
+@contextmanager
+def _unrecorded_until_keys_work(
+    settings: Settings, scenario: Scenario
+) -> Iterator[None]:
+    """Record and live: skip a recording_allowlist.txt scenario whose keys do not work.
+
+    Replay already skips these. Without this, the weekday live job and the
+    baseline re-record fail on scenarios that cannot be recorded yet. An
+    uncaught 401 or 403 only skips when a separate ``get_clock`` with the same
+    keys is rejected too: the broker API also answers 401 for an unknown
+    account, and that must still fail the scenario. Scenarios with a
+    recording are not listed, so they still fail on missing or rejected keys.
+    """
+    if scenario.name not in recording_allowlist():
+        yield
+        return
+    reason = (
+        f"{scenario.name} is listed in recording_allowlist.txt and the "
+        f"{scenario.credentials} keys"
+    )
+    if scenario.credentials == "broker" and not (
+        settings.broker_api_key and settings.broker_secret_key
+    ):
+        pytest.skip(f"{reason} are not set")
+    if scenario.credentials == "trading" and not (
+        settings.api_key and settings.secret_key
+    ):
+        pytest.skip(f"{reason} are not set")
+    try:
+        yield
+    except APIError as error:
+        if error.status_code in (401, 403) and _keys_rejected(settings, scenario):
+            pytest.skip(f"{reason} were rejected ({error.status_code})")
+        raise
+
+
+def _keys_rejected(settings: Settings, scenario: Scenario) -> bool:
+    """Whether the API refuses this scenario's keys on a call that needs nothing else."""
+    try:
+        if scenario.credentials == "broker":
+            BrokerClient(
+                settings.broker_api_key, settings.broker_secret_key, sandbox=True
+            ).get_clock()
+        else:
+            TradingClient(settings.api_key, settings.secret_key, paper=True).get_clock()
+    except APIError as error:
+        return error.status_code in (401, 403)
+    return False
 
 
 def _live(settings: Settings, scenario: Scenario) -> None:
@@ -1056,10 +1434,12 @@ def check_scenario(scenario: Scenario, settings: Settings) -> None:
                 f"{scenario.name} is already recorded. Pass --consumer-rerecord to "
                 "record it again (that changes its recording: sdk-breaking label)."
             )
-        _record(settings, scenario, path)
+        with _unrecorded_until_keys_work(settings, scenario):
+            _record(settings, scenario, path)
         return
     if settings.mode == "live":
-        _live(settings, scenario)
+        with _unrecorded_until_keys_work(settings, scenario):
+            _live(settings, scenario)
         return
 
     recording = load_recording(path)
@@ -1072,6 +1452,13 @@ def check_scenario(scenario: Scenario, settings: Settings) -> None:
         _replay(settings, scenario, path, recording, update=True, migrate=True)
         return
     if recording is None:
+        if scenario.name in recording_allowlist():
+            pytest.skip(
+                f"no recording for {scenario.name}. Listed in "
+                "recording_allowlist.txt until the broker sandbox accepts "
+                "the consumer broker keys. Record it with `make consumer-record` "
+                "and remove the line."
+            )
         message = (
             f"no recording for {scenario.name} at {path}. Record it with "
             "`make consumer-record`."

@@ -214,8 +214,17 @@ class RESTClient(ABC):
         try:
             response.raise_for_status()
         except HTTPError as http_error:
-            # retry if we hit Rate Limit
-            if response.status_code in self._retry_codes and retry > 0:
+            # A 429 (rate limit) means the request was rejected before any
+            # write, so it is always safe to retry. A 504 (gateway timeout),
+            # however, can be returned after the server has already committed
+            # a non-idempotent operation; replaying a POST such as a transfer
+            # would create a duplicate. Only retry 504 for methods that are
+            # safe to repeat.
+            idempotent = method.upper() in ("GET", "HEAD", "OPTIONS", "PUT", "DELETE")
+            retryable_status = response.status_code == 429 or (
+                response.status_code == 504 and idempotent
+            )
+            if retryable_status and retry > 0:
                 raise RetryException()
 
             # raise API error for all other errors

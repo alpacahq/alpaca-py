@@ -43,6 +43,12 @@ check-doc-links: generate ## Check links and anchors in the generated documentat
 test: ## Run the unit tests
 	poetry run pytest
 
+.PHONY: fetch-openapi
+fetch-openapi: ## Fetch official Alpaca OpenAPI specifications
+	poetry run python tools/scripts/openapi/fetch_specs.py trading
+	poetry run python tools/scripts/openapi/fetch_specs.py market-data
+	poetry run python tools/scripts/openapi/fetch_specs.py broker
+
 # Compare the current tree's public API against a published PyPI release, or
 # against a git ref (e.g. origin/master) with BASELINE_REF.
 # Optional: AGAINST=0.43.5 BASELINE_REF=origin/master WORKDIR=/tmp/aexpy-alpaca

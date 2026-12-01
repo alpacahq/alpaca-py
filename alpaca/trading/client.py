@@ -7,6 +7,7 @@ from typing_extensions import deprecated as _deprecated
 
 from alpaca.common import RawData
 from alpaca.common.enums import BaseURL
+from alpaca.common.exceptions import APIError
 from alpaca.common.rest import RESTClient
 from alpaca.common.utils import (
     validate_symbol_or_asset_id,
@@ -20,6 +21,7 @@ from alpaca.trading.models import (
     Clock,
     ClosePositionResponse,
     CorporateActionAnnouncement,
+    FailedClosePositionDetails,
     OptionContract,
     OptionContractsResponse,
     Order,
@@ -27,6 +29,7 @@ from alpaca.trading.models import (
     Position,
     TradeAccount,
     Watchlist,
+    _failed_close_position_details,
 )
 from alpaca.trading.requests import (
     CancelOrderResponse,
@@ -297,26 +300,41 @@ class TradingClient(RESTClient):
         self,
         symbol_or_asset_id: Union[UUID, str],
         close_options: Optional[ClosePositionRequest] = None,
-    ) -> Union[Order, RawData]:
+    ) -> Union[Order, FailedClosePositionDetails, RawData]:
         """
         Liquidates the position for a single asset.
 
         Places a single order to close the position for the asset.
 
-        **This method will throw an error if the position does not exist!**
+        If the position does not exist, the API responds with a 404 error and
+        this method returns a FailedClosePositionDetails describing the failure
+        instead of raising an APIError. All other errors still raise APIError.
+        When ``raw_data`` is enabled, errors are not converted and APIError is
+        raised as usual.
 
         Args:
             symbol_or_asset_id (Union[UUID, str]): The symbol name of asset id of the position to close.
             close_options: The various close position request parameters.
 
         Returns:
-            alpaca.trading.models.Order: The order that was placed to close the position.
+            Union[Order, FailedClosePositionDetails, RawData]: The order that was placed to close the position,
+              or the failure details when the position does not exist.
         """
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
-        response = self.delete(
-            f"/positions/{symbol_or_asset_id}",
-            close_options.to_request_fields() if close_options else {},
-        )
+        try:
+            response = self.delete(
+                f"/positions/{symbol_or_asset_id}",
+                close_options.to_request_fields() if close_options else {},
+            )
+        except APIError as error:
+            details = (
+                _failed_close_position_details(error, symbol_or_asset_id)
+                if not self._use_raw_data and error.status_code == 404
+                else None
+            )
+            if details is None:
+                raise
+            return details
 
         if self._use_raw_data:
             return response

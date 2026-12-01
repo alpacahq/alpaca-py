@@ -1,11 +1,18 @@
 from typing import Iterator
 from uuid import UUID
 
+import pytest
 from requests_mock import Mocker
 
 from alpaca.common.enums import BaseURL
+from alpaca.common.exceptions import APIError
 from alpaca.trading.client import TradingClient
-from alpaca.trading.models import ClosePositionResponse, Order, Position
+from alpaca.trading.models import (
+    ClosePositionResponse,
+    FailedClosePositionDetails,
+    Order,
+    Position,
+)
 from alpaca.trading.requests import ClosePositionRequest
 
 
@@ -469,3 +476,80 @@ def test_exercise_options_position_with_id(
     assert reqmock.called_once
     assert reqmock.request_history[0].qs == {}
     assert res is None
+
+
+def test_close_position_nonexistent_position_returns_failed_details(
+    reqmock: Mocker, trading_client: TradingClient
+) -> None:
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions/DOESNOTEXIST",
+        status_code=404,
+        text='{"code": 40410000, "message": "position does not exist"}',
+    )
+
+    result = trading_client.close_position("DOESNOTEXIST")
+
+    assert reqmock.called_once
+    assert isinstance(result, FailedClosePositionDetails)
+    assert result.code == 40410000
+    assert result.message == "position does not exist"
+    assert result.symbol == "DOESNOTEXIST"
+
+
+def test_close_position_nonexistent_position_with_asset_id_returns_failed_details(
+    reqmock: Mocker, trading_client: TradingClient
+) -> None:
+    asset_id = UUID("904837e3-3b76-47ec-b432-046db621571b")
+
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{asset_id}",
+        status_code=404,
+        text='{"code": 40410000, "message": "position does not exist"}',
+    )
+
+    result = trading_client.close_position(asset_id)
+
+    assert reqmock.called_once
+    assert isinstance(result, FailedClosePositionDetails)
+    assert result.code == 40410000
+    assert result.symbol == str(asset_id)
+
+
+def test_close_position_non_404_error_still_raises(
+    reqmock: Mocker, trading_client: TradingClient
+) -> None:
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions/AAPL",
+        status_code=500,
+        text='{"code": 50010000, "message": "internal server error"}',
+    )
+
+    with pytest.raises(APIError):
+        trading_client.close_position("AAPL")
+
+
+def test_close_position_404_with_unexpected_body_still_raises(
+    reqmock: Mocker, trading_client: TradingClient
+) -> None:
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions/AAPL",
+        status_code=404,
+        text="not json",
+    )
+
+    with pytest.raises(APIError):
+        trading_client.close_position("AAPL")
+
+
+def test_close_position_raw_data_client_still_raises_on_404(
+    reqmock: Mocker,
+) -> None:
+    raw_trading_client = TradingClient("key-id", "secret-key", raw_data=True)
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions/AAPL",
+        status_code=404,
+        text='{"code": 40410000, "message": "position does not exist"}',
+    )
+
+    with pytest.raises(APIError):
+        raw_trading_client.close_position("AAPL")

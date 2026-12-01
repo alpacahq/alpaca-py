@@ -13,6 +13,17 @@
 request:alpaca.broker.*  # as above
 response:alpaca.broker.*  # as above
 
+# List methods now take handle_pagination and return one page by default. The
+# recorded scenarios use the defaults; none opts in to PaginationType.FULL or
+# passes the parameter yet. Remove each entry once a scenario passes it.
+param:CorporateActionsClient.get_corporate_actions(handle_pagination)  # needs a recorded scenario that passes it
+param:NewsClient.get_news(handle_pagination)  # as above
+param:StockHistoricalDataClient.get_stock_auctions(handle_pagination)  # as above
+param:StockHistoricalDataClient.get_stock_auctions_for_symbol(handle_pagination)  # as above
+param:StockHistoricalDataClient.get_stock_bars_for_symbol(handle_pagination)  # as above
+param:StockHistoricalDataClient.get_stock_quotes_for_symbol(handle_pagination)  # as above
+param:StockHistoricalDataClient.get_stock_trades_for_symbol(handle_pagination)  # as above
+
 response:alpaca.data.CorporateActionsSet.next_page_token  # inherited from BaseDataSet (#877); get_corporate_actions merges all pages and never sets it, so users only ever see None
 
 # Generated Trading types (alpaca.trading._generated) served through the public

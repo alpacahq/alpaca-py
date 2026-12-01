@@ -211,87 +211,91 @@
   },
   "result": {
     "first": {
-      "__type__": "StockBarsRespSingle",
+      "__type__": "BarSet",
       "fields": {
-        "bars": [
-          {
-            "__type__": "StockBar",
-            "fields": {
-              "c": 175.09,
-              "h": 176.85,
-              "l": 173.79,
-              "n": 21331,
-              "o": 176.3,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-04T05:00:00+00:00"
-              },
-              "v": 1705811,
-              "vw": 174.759337
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Bar",
+              "fields": {
+                "close": 175.09,
+                "high": 176.85,
+                "low": 173.79,
+                "open": 176.3,
+                "symbol": "AAPL",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-04T05:00:00+00:00"
+                },
+                "trade_count": 21331.0,
+                "volume": 1705811.0,
+                "vwap": 174.759337
+              }
+            },
+            {
+              "__type__": "Bar",
+              "fields": {
+                "close": 170.13,
+                "high": 172.02,
+                "low": 169.64,
+                "open": 170.8,
+                "symbol": "AAPL",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-05T05:00:00+00:00"
+                },
+                "trade_count": 14852.0,
+                "volume": 1462313.0,
+                "vwap": 170.367208
+              }
             }
-          },
-          {
-            "__type__": "StockBar",
-            "fields": {
-              "c": 170.13,
-              "h": 172.02,
-              "l": 169.64,
-              "n": 14852,
-              "o": 170.8,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-05T05:00:00+00:00"
-              },
-              "v": 1462313,
-              "vw": 170.367208
-            }
-          }
-        ],
-        "currency": null,
-        "next_page_token": "QUFQTHxEfDE3MDk3MDEyMDAwMDAwMDAwMDA=",
-        "symbol": "AAPL"
+          ]
+        },
+        "next_page_token": "QUFQTHxEfDE3MDk3MDEyMDAwMDAwMDAwMDA="
       }
     },
     "second": {
-      "__type__": "StockBarsRespSingle",
+      "__type__": "BarSet",
       "fields": {
-        "bars": [
-          {
-            "__type__": "StockBar",
-            "fields": {
-              "c": 169.11,
-              "h": 171.21,
-              "l": 168.71,
-              "n": 11875,
-              "o": 171.115,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-06T05:00:00+00:00"
-              },
-              "v": 909179,
-              "vw": 169.541027
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Bar",
+              "fields": {
+                "close": 169.11,
+                "high": 171.21,
+                "low": 168.71,
+                "open": 171.115,
+                "symbol": "AAPL",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-06T05:00:00+00:00"
+                },
+                "trade_count": 11875.0,
+                "volume": 909179.0,
+                "vwap": 169.541027
+              }
+            },
+            {
+              "__type__": "Bar",
+              "fields": {
+                "close": 168.97,
+                "high": 170.685,
+                "low": 168.5,
+                "open": 169.15,
+                "symbol": "AAPL",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-07T05:00:00+00:00"
+                },
+                "trade_count": 13510.0,
+                "volume": 1216615.0,
+                "vwap": 169.345488
+              }
             }
-          },
-          {
-            "__type__": "StockBar",
-            "fields": {
-              "c": 168.97,
-              "h": 170.685,
-              "l": 168.5,
-              "n": 13510,
-              "o": 169.15,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-07T05:00:00+00:00"
-              },
-              "v": 1216615,
-              "vw": 169.345488
-            }
-          }
-        ],
-        "currency": null,
-        "next_page_token": "QUFQTHxEfDE3MDk4NzQwMDAwMDAwMDAwMDA=",
-        "symbol": "AAPL"
+          ]
+        },
+        "next_page_token": "QUFQTHxEfDE3MDk4NzQwMDAwMDAwMDAwMDA="
       }
     }
   },
@@ -299,11 +303,11 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "stock_data_single_symbol.bars_for_symbol_page_by_page",
-  "scenario_sha256": "5c6ed83ba9fbff61a6beede4f73c52e3d59c1eb53558957044e911bf2bc725a9",
+  "scenario_sha256": "21364a0d174ea918a1302367f7e3dcd314740369dd7059aef573f7b045eee1ca",
   "vars": {}
 }

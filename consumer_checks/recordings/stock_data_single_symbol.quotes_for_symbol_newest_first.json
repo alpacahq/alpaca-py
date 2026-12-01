@@ -233,161 +233,143 @@
   },
   "result": {
     "first": {
-      "__type__": "StockQuotesRespSingle",
+      "__type__": "QuoteSet",
       "fields": {
-        "currency": null,
-        "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDU5MTg1MDUzfFZ8MTcwLjk2fDJ8VnwxNzAuOTh8MnxS",
-        "quotes": [
-          {
-            "__type__": "StockQuote",
-            "fields": {
-              "ap": 170.98,
-              "ax": "V",
-              "bp": 168.5,
-              "bs": 5,
-              "bx": "V",
-              "c": [
-                "R"
-              ],
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-08T20:59:57.639622+00:00"
-              },
-              "var_as": 2,
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 168.5,
+                "bid_size": 5.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.639622+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 170.96,
+                "bid_size": 2.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.639425+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.97,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 170.95,
+                "bid_size": 4.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.601677+00:00"
+                }
               }
             }
-          },
-          {
-            "__type__": "StockQuote",
-            "fields": {
-              "ap": 170.98,
-              "ax": "V",
-              "bp": 170.96,
-              "bs": 2,
-              "bx": "V",
-              "c": [
-                "R"
-              ],
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-08T20:59:57.639425+00:00"
-              },
-              "var_as": 2,
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          },
-          {
-            "__type__": "StockQuote",
-            "fields": {
-              "ap": 170.97,
-              "ax": "V",
-              "bp": 170.95,
-              "bs": 4,
-              "bx": "V",
-              "c": [
-                "R"
-              ],
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-08T20:59:57.601677+00:00"
-              },
-              "var_as": 2,
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          }
-        ],
-        "symbol": "AAPL"
+          ]
+        },
+        "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDU5MTg1MDUzfFZ8MTcwLjk2fDJ8VnwxNzAuOTh8MnxS"
       }
     },
     "second": {
-      "__type__": "StockQuotesRespSingle",
+      "__type__": "QuoteSet",
       "fields": {
-        "currency": null,
-        "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDI3Mzk4MTE2fFZ8MTcwLjk2fDR8VnwxNzAuOTh8MnxS",
-        "quotes": [
-          {
-            "__type__": "StockQuote",
-            "fields": {
-              "ap": 170.98,
-              "ax": "V",
-              "bp": 170.96,
-              "bs": 2,
-              "bx": "V",
-              "c": [
-                "R"
-              ],
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-08T20:59:57.459185+00:00"
-              },
-              "var_as": 2,
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 170.96,
+                "bid_size": 2.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.459185+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 168.5,
+                "bid_size": 5.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.459148+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 168.5,
+                "bid_size": 5.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.449399+00:00"
+                }
               }
             }
-          },
-          {
-            "__type__": "StockQuote",
-            "fields": {
-              "ap": 170.98,
-              "ax": "V",
-              "bp": 168.5,
-              "bs": 5,
-              "bx": "V",
-              "c": [
-                "R"
-              ],
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-08T20:59:57.459148+00:00"
-              },
-              "var_as": 2,
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          },
-          {
-            "__type__": "StockQuote",
-            "fields": {
-              "ap": 170.98,
-              "ax": "V",
-              "bp": 168.5,
-              "bs": 5,
-              "bx": "V",
-              "c": [
-                "R"
-              ],
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-08T20:59:57.449399+00:00"
-              },
-              "var_as": 2,
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          }
-        ],
-        "symbol": "AAPL"
+          ]
+        },
+        "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDI3Mzk4MTE2fFZ8MTcwLjk2fDR8VnwxNzAuOTh8MnxS"
       }
     }
   },
@@ -395,11 +377,11 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "stock_data_single_symbol.quotes_for_symbol_newest_first",
-  "scenario_sha256": "71192e653a08f136cc3160ecb99242357141f899122c1f5a285a785fde8f6528",
+  "scenario_sha256": "581170443d822389337dc3ef2e5b2bb4089de64ae4b8df1d67c5ea7a9e32ed30",
   "vars": {}
 }

@@ -182,84 +182,57 @@
   },
   "result": {
     "bar": {
-      "__type__": "StockLatestBarsRespSingle",
+      "__type__": "Bar",
       "fields": {
-        "bar": {
-          "__type__": "StockBar",
-          "fields": {
-            "c": 351.13,
-            "h": 351.17,
-            "l": 350.775,
-            "n": 33,
-            "o": 350.775,
-            "t": {
-              "__type__": "datetime",
-              "value": "2026-11-17T16:44:00+00:00"
-            },
-            "v": 959,
-            "vw": 351.009456
-          }
+        "close": 351.13,
+        "high": 351.17,
+        "low": 350.775,
+        "open": 350.775,
+        "symbol": "AAPL",
+        "timestamp": {
+          "__type__": "datetime",
+          "value": "2026-11-17T16:44:00+00:00"
         },
-        "currency": null,
-        "symbol": "AAPL"
+        "trade_count": 33.0,
+        "volume": 959.0,
+        "vwap": 351.009456
       }
     },
     "quote": {
-      "__type__": "StockLatestQuotesRespSingle",
+      "__type__": "Quote",
       "fields": {
-        "currency": null,
-        "quote": {
-          "__type__": "StockQuote",
-          "fields": {
-            "ap": 351.43,
-            "ax": "V",
-            "bp": 350.91,
-            "bs": 40,
-            "bx": "V",
-            "c": [
-              "R"
-            ],
-            "t": {
-              "__type__": "datetime",
-              "value": "2026-11-17T16:45:58.950873+00:00"
-            },
-            "var_as": 80,
-            "z": {
-              "__type__": "StockTape",
-              "name": "C",
-              "value": "C"
-            }
-          }
-        },
-        "symbol": "AAPL"
+        "ask_exchange": "V",
+        "ask_price": 351.43,
+        "ask_size": 80.0,
+        "bid_exchange": "V",
+        "bid_price": 350.91,
+        "bid_size": 40.0,
+        "conditions": [
+          "R"
+        ],
+        "symbol": "AAPL",
+        "tape": "C",
+        "timestamp": {
+          "__type__": "datetime",
+          "value": "2026-11-17T16:45:58.950873+00:00"
+        }
       }
     },
     "trade": {
-      "__type__": "StockLatestTradesRespSingle",
+      "__type__": "Trade",
       "fields": {
-        "currency": null,
+        "conditions": [
+          "@"
+        ],
+        "exchange": "V",
+        "id": 10998,
+        "price": 350.93,
+        "size": 40.0,
         "symbol": "AAPL",
-        "trade": {
-          "__type__": "StockTrade",
-          "fields": {
-            "c": [
-              "@"
-            ],
-            "i": 10998,
-            "p": 350.93,
-            "s": 40,
-            "t": {
-              "__type__": "datetime",
-              "value": "2026-11-17T16:45:55.135041+00:00"
-            },
-            "u": null,
-            "x": "V",
-            "z": {
-              "__type__": "StockTape",
-              "name": "C",
-              "value": "C"
-            }
-          }
+        "tape": "C",
+        "timestamp": {
+          "__type__": "datetime",
+          "value": "2026-11-17T16:45:55.135041+00:00"
         }
       }
     }
@@ -268,11 +241,11 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "stock_data_single_symbol.latest_bar_quote_and_trade_for_symbol",
-  "scenario_sha256": "b550b257ff4672c80019c993e3aacb4bbec5addd87213c821d7c85cd9213feb3",
+  "scenario_sha256": "a7dbddac28cce9f472ab584b0569243895e67082b39ae3020c5a9119756fc4d2",
   "vars": {}
 }

@@ -233,167 +233,143 @@
   },
   "result": {
     "first": {
-      "__type__": "StockTradesRespSingle",
+      "__type__": "TradeSet",
       "fields": {
-        "currency": null,
-        "next_page_token": "QUFQTHwxNzA5NTU3NDk1OTQzMDE1ODMwfFZ8NA==",
-        "symbol": "AAPL",
-        "trades": [
-          {
-            "__type__": "StockTrade",
-            "fields": {
-              "c": [
-                "@",
-                "T",
-                "I"
-              ],
-              "i": 1,
-              "p": 176.69,
-              "s": 50,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-04T13:00:10.399108+00:00"
-              },
-              "u": null,
-              "x": "V",
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Trade",
+              "fields": {
+                "conditions": [
+                  "@",
+                  "T",
+                  "I"
+                ],
+                "exchange": "V",
+                "id": 1,
+                "price": 176.69,
+                "size": 50.0,
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-04T13:00:10.399108+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Trade",
+              "fields": {
+                "conditions": [
+                  "@",
+                  "T",
+                  "I"
+                ],
+                "exchange": "V",
+                "id": 2,
+                "price": 176.69,
+                "size": 50.0,
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-04T13:00:10.399210+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Trade",
+              "fields": {
+                "conditions": [
+                  "@",
+                  "T",
+                  "I"
+                ],
+                "exchange": "V",
+                "id": 3,
+                "price": 176.73,
+                "size": 50.0,
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-04T13:04:55.942982+00:00"
+                }
               }
             }
-          },
-          {
-            "__type__": "StockTrade",
-            "fields": {
-              "c": [
-                "@",
-                "T",
-                "I"
-              ],
-              "i": 2,
-              "p": 176.69,
-              "s": 50,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-04T13:00:10.399210+00:00"
-              },
-              "u": null,
-              "x": "V",
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          },
-          {
-            "__type__": "StockTrade",
-            "fields": {
-              "c": [
-                "@",
-                "T",
-                "I"
-              ],
-              "i": 3,
-              "p": 176.73,
-              "s": 50,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-04T13:04:55.942982+00:00"
-              },
-              "u": null,
-              "x": "V",
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          }
-        ]
+          ]
+        },
+        "next_page_token": "QUFQTHwxNzA5NTU3NDk1OTQzMDE1ODMwfFZ8NA=="
       }
     },
     "second": {
-      "__type__": "StockTradesRespSingle",
+      "__type__": "TradeSet",
       "fields": {
-        "currency": null,
-        "next_page_token": "QUFQTHwxNzA5NTU3NjI3MTM3ODAyOTAwfFZ8Nw==",
-        "symbol": "AAPL",
-        "trades": [
-          {
-            "__type__": "StockTrade",
-            "fields": {
-              "c": [
-                "@",
-                "T",
-                "I"
-              ],
-              "i": 4,
-              "p": 176.73,
-              "s": 50,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-04T13:04:55.943015+00:00"
-              },
-              "u": null,
-              "x": "V",
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Trade",
+              "fields": {
+                "conditions": [
+                  "@",
+                  "T",
+                  "I"
+                ],
+                "exchange": "V",
+                "id": 4,
+                "price": 176.73,
+                "size": 50.0,
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-04T13:04:55.943015+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Trade",
+              "fields": {
+                "conditions": [
+                  "@",
+                  "T",
+                  "I"
+                ],
+                "exchange": "V",
+                "id": 5,
+                "price": 176.73,
+                "size": 50.0,
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-04T13:04:55.943893+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Trade",
+              "fields": {
+                "conditions": [
+                  "@",
+                  "T",
+                  "I"
+                ],
+                "exchange": "V",
+                "id": 6,
+                "price": 177.09,
+                "size": 50.0,
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-04T13:06:14.691178+00:00"
+                }
               }
             }
-          },
-          {
-            "__type__": "StockTrade",
-            "fields": {
-              "c": [
-                "@",
-                "T",
-                "I"
-              ],
-              "i": 5,
-              "p": 176.73,
-              "s": 50,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-04T13:04:55.943893+00:00"
-              },
-              "u": null,
-              "x": "V",
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          },
-          {
-            "__type__": "StockTrade",
-            "fields": {
-              "c": [
-                "@",
-                "T",
-                "I"
-              ],
-              "i": 6,
-              "p": 177.09,
-              "s": 50,
-              "t": {
-                "__type__": "datetime",
-                "value": "2024-03-04T13:06:14.691178+00:00"
-              },
-              "u": null,
-              "x": "V",
-              "z": {
-                "__type__": "StockTape",
-                "name": "C",
-                "value": "C"
-              }
-            }
-          }
-        ]
+          ]
+        },
+        "next_page_token": "QUFQTHwxNzA5NTU3NjI3MTM3ODAyOTAwfFZ8Nw=="
       }
     }
   },
@@ -401,11 +377,11 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "stock_data_single_symbol.trades_for_symbol_page_by_page",
-  "scenario_sha256": "959710301e9f803895b9324a1faa9a9bedb1773ef5a4ea5037369d99e5e0551e",
+  "scenario_sha256": "f859f2c5bcf35934c5f8612e28f6622bb8827440098aa0692f70c3c33739e3f1",
   "vars": {}
 }

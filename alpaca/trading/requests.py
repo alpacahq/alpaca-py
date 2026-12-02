@@ -959,11 +959,48 @@ class GetTokenizationRequestsRequest(NonEmptyRequest):
 class GetCryptoWalletsRequest(NonEmptyRequest):
     """
     Filters for ``GET /v2/wallets``.
+
+    Passing ``asset`` returns that asset's wallet and creates one when the
+    account does not already have it. Omitting ``asset`` lists wallets that
+    already exist.
+
+    For a multi-chain asset, pass ``chain``. If both ``chain`` and ``network``
+    are omitted, the API uses the ethereum network, which can provision an
+    Ethereum deposit address.
+
+    Attributes:
+        asset (Optional[str]): Crypto asset symbol. Setting it creates a wallet when none exists.
+        chain (Optional[CryptoChain]): Chain for a multi-chain asset. Takes precedence over ``network``.
+        network (Optional[V2WalletsNetworkParameter]): Deprecated network filter.
+
+          .. deprecated:: 0.50.0
+              Use ``chain``. When both ``chain`` and ``network`` are omitted, the API defaults to ethereum.
     """
 
     asset: Optional[str] = None
     chain: Optional[CryptoChain] = None
     network: Optional[V2WalletsNetworkParameter] = None
+
+    @field_validator("network", mode="before")
+    @classmethod
+    def deprecate_network(cls, value: Any) -> Any:
+        """``network`` is deprecated. The API still accepts it."""
+
+        if value is None:
+            return value
+
+        frame, stacklevel = sys._getframe(1), 2
+        while frame is not None and _strike_price_warning_is_internal(frame, cls):
+            frame, stacklevel = frame.f_back, stacklevel + 1
+
+        warnings.warn(
+            "GetCryptoWalletsRequest.network is deprecated since 0.50.0 and will "
+            "be removed in a future version. Pass chain instead. When both chain "
+            "and network are omitted, the API uses the ethereum network.",
+            DeprecationWarning,
+            stacklevel=stacklevel,
+        )
+        return value
 
 
 class GetWalletFeeEstimateRequest(NonEmptyRequest):

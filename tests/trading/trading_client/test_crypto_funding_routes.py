@@ -1,6 +1,8 @@
 import json
 from urllib.parse import parse_qs, urlparse
 
+import pytest
+
 from alpaca.common.enums import BaseURL
 from alpaca.trading.client import TradingClient
 from alpaca.trading.models import (
@@ -52,9 +54,10 @@ def test_crypto_wallet_routes(reqmock, trading_client: TradingClient):
         },
     )
 
-    wallet = trading_client.list_crypto_funding_wallets(
-        GetCryptoWalletsRequest(asset="USDC", chain="ETH", network="ethereum")
-    )
+    with pytest.warns(DeprecationWarning, match="network is deprecated"):
+        wallet = trading_client.list_crypto_funding_wallets(
+            GetCryptoWalletsRequest(asset="USDC", chain="ETH", network="ethereum")
+        )
     estimate = trading_client.get_wallet_fee_estimate(
         GetWalletFeeEstimateRequest(asset="USDC", amount="10")
     )

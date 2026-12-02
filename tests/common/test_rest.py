@@ -30,6 +30,24 @@ def test_rest_client_default_headers_include_user_agent(trading_client: TradingC
     assert headers["User-Agent"] == get_default_user_agent()
 
 
+def test_post_merges_caller_headers_onto_defaults(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    reqmock.post(f"{BaseURL.TRADING_PAPER.value}/v2/tokenization/mint", json={})
+
+    trading_client.post(
+        "/tokenization/mint",
+        {"qty": "1"},
+        headers={"Idempotency-Key": "mint-key"},
+    )
+
+    sent = reqmock.last_request.headers
+    assert sent["Idempotency-Key"] == "mint-key"
+    assert sent["APCA-API-KEY-ID"] == "key-id"
+    assert sent["APCA-API-SECRET-KEY"] == "secret-key"
+    assert sent["User-Agent"] == get_default_user_agent()
+
+
 def test_request_sends_user_agent_header(
     reqmock: Mocker, trading_client: TradingClient
 ):

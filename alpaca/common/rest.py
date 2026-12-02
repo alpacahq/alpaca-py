@@ -238,6 +238,7 @@ class RESTClient(ABC):
         params: Optional[dict] = None,
         headers: Optional[dict] = None,
         stream: bool = False,
+        timeout: Optional[Union[float, Tuple[float, float]]] = None,
     ) -> Response:
         """Submits an HTTP request to a full URL and returns the unparsed response,
         with the same retry behavior as ``_request``. Use for non-JSON (bytes) or
@@ -249,9 +250,13 @@ class RESTClient(ABC):
             params (Optional[dict]): Query parameters
             headers (Optional[dict]): Request headers. Defaults to the default headers.
             stream (bool): Whether to stream the response body.
+            timeout (Optional[Union[float, Tuple[float, float]]]): Connect and read
+                timeout in seconds, or ``(connect, read)``. ``None`` waits forever.
+                On a stream, the read timeout is the longest quiet gap between bytes.
 
         Raises:
             APIError: Raised if the API returns an error (after retries are exhausted)
+            requests.exceptions.Timeout: Raised if the connection or a read exceeds ``timeout``
 
         Returns:
             Response: The successful response
@@ -260,6 +265,10 @@ class RESTClient(ABC):
             "headers": headers if headers is not None else self._get_default_headers(),
             "params": params,
             "stream": stream,
+            "timeout": timeout,
+            # Same reason as ``_request``: a user-configured base URL must not
+            # follow a redirect that would send auth headers to another host.
+            "allow_redirects": False,
         }
 
         retry = self._retry

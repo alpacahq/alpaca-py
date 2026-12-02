@@ -466,6 +466,28 @@ def test_corporate_action_events_request_converts_enums_to_values():
     )
 
 
+def test_get_corporate_action_events_sets_read_timeout(
+    reqmock, corporate_actions_client: CorporateActionsClient
+):
+    captured = {}
+    real_request = corporate_actions_client._session.request
+
+    def record_request(method, url, **kwargs):
+        captured.update(kwargs)
+        return real_request(method, url, **kwargs)
+
+    corporate_actions_client._session.request = record_request
+    reqmock.get(
+        "https://data.alpaca.markets/v1beta1/events/corporate-actions",
+        text="data: {}\n\n",
+        headers={"Content-Type": "text/event-stream"},
+    )
+
+    list(corporate_actions_client.get_corporate_action_events())
+
+    assert captured["timeout"] == 30
+
+
 def test_get_corporate_action_events_keeps_error_body(
     reqmock, corporate_actions_client: CorporateActionsClient
 ):

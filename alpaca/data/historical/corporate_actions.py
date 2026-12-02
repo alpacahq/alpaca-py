@@ -8,6 +8,11 @@ from alpaca.common.types import RawData
 from alpaca.data.models.corporate_actions import CorporateActionsSet
 from alpaca.data.requests import CorporateActionEventsRequest, CorporateActionsRequest
 
+# Market-data SSE writes a ``:heartbeat`` comment every 10 seconds. Three missed
+# beats is long enough to ignore one late comment and short enough that a
+# half-open socket stops the iterator instead of blocking it forever.
+_CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS = 30
+
 
 class CorporateActionsClient(RESTClient):
     """
@@ -95,6 +100,11 @@ class CorporateActionsClient(RESTClient):
 
         Returns:
             Iterator: Yields event payloads as they arrive.
+
+        Raises:
+            requests.exceptions.Timeout: No bytes arrived for
+                ``_CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS``. The caller can
+                reconnect with ``last_event_id``.
         """
         params = {}
         headers = self._get_sse_headers()
@@ -106,7 +116,12 @@ class CorporateActionsClient(RESTClient):
 
         url = self._base_url + "/v1beta1/events/corporate-actions"
         response = self._request_raw(
-            "GET", url, params=params, headers=headers, stream=True
+            "GET",
+            url,
+            params=params,
+            headers=headers,
+            stream=True,
+            timeout=_CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS,
         )
 
         client = sseclient.SSEClient(response)

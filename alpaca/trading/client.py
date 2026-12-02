@@ -826,17 +826,35 @@ class TradingClient(RESTClient):
     # ############################## TOKENIZATION ################################# #
 
     def tokenization_mint(
-        self, request: TokenizationMintRequest
+        self,
+        request: TokenizationMintRequest,
+        idempotency_key: Optional[str] = None,
     ) -> Union[TokenizationMintResponse, RawData]:
         """Submits a tokenization mint request.
 
+        Pass ``idempotency_key`` to send the ``Idempotency-Key`` header. The same
+        key and body return the original mint. The same key with a different body
+        is rejected with 422. The specification recommends a unique UUID so a lost
+        response can be retried without creating a second mint. The header is
+        omitted when ``idempotency_key`` is ``None``.
+
+        ``client_request_id`` is not a field of the mint request. A mint created
+        here cannot be loaded with :meth:`get_tokenization_request_by_client_request_id`
+        unless that id was assigned outside this call.
+
         Args:
             request (TokenizationMintRequest): Issuer, network, quantity, symbol, and wallet.
+            idempotency_key (Optional[str]): Caller-supplied ``Idempotency-Key`` header.
 
         Returns:
             Union[TokenizationMintResponse, RawData]: The mint response.
         """
-        response = self.post("/tokenization/mint", request.to_request_fields())
+        headers = None
+        if idempotency_key is not None:
+            headers = {"Idempotency-Key": idempotency_key}
+        response = self.post(
+            "/tokenization/mint", request.to_request_fields(), headers=headers
+        )
         return self._parse(TokenizationMintResponse, response)
 
     def get_tokenization_requests(
@@ -898,11 +916,18 @@ class TradingClient(RESTClient):
         not already have one, this request creates it. Omitting ``asset`` lists
         the wallets that already exist.
 
+        For a multi-chain asset, pass ``chain``. If both ``chain`` and
+        ``network`` are omitted, the API uses the ethereum network and can
+        provision an Ethereum deposit address. ``network`` is deprecated; pass
+        ``chain`` instead. When both are set, ``chain`` takes precedence and
+        ``network`` is ignored.
+
         The specification describes one wallet when ``asset`` is set and an
         array otherwise. Both JSON shapes are accepted.
 
         Args:
-            filter (Optional[GetCryptoWalletsRequest]): Asset, chain, and network filters.
+            filter (Optional[GetCryptoWalletsRequest]): Asset and chain filters.
+                ``network`` is deprecated.
 
         Returns:
             Union[CryptoWallet, List[CryptoWallet], RawData]: One wallet, or the account's wallets.

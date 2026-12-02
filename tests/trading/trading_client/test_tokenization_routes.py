@@ -54,6 +54,7 @@ def test_tokenization_routes(reqmock, trading_client: TradingClient):
     )
 
     assert isinstance(minted, TokenizationMintResponse)
+    assert "Idempotency-Key" not in reqmock.request_history[0].headers
     assert isinstance(listed[0], TokenizationRequest)
     assert isinstance(fetched, TokenizationRequest)
     assert isinstance(by_client, TokenizationRequest)
@@ -68,3 +69,27 @@ def test_tokenization_routes(reqmock, trading_client: TradingClient):
     )
     by_client_query = parse_qs(urlparse(reqmock.request_history[3].url).query)
     assert by_client_query["client_request_id"] == ["ap-request-2025-11-04-001"]
+
+
+def test_tokenization_mint_sends_idempotency_key(
+    reqmock, trading_client: TradingClient
+):
+    reqmock.post(f"{_PAPER}/v2/tokenization/mint", json=_TOKENIZATION)
+    key = "00000000-0000-4000-8000-000000000099"
+
+    minted = trading_client.tokenization_mint(
+        TokenizationMintRequest(
+            issuer="xstocks",
+            network="solana",
+            qty="10",
+            underlying_symbol="AAPL",
+            wallet_address="wallet",
+        ),
+        idempotency_key=key,
+    )
+
+    assert isinstance(minted, TokenizationMintResponse)
+    sent = reqmock.request_history[0]
+    assert sent.headers["Idempotency-Key"] == key
+    assert sent.headers["APCA-API-KEY-ID"] == "key-id"
+    assert json.loads(sent.body)["underlying_symbol"] == "AAPL"

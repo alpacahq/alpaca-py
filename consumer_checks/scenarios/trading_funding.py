@@ -26,6 +26,7 @@ TOKENIZATION_ID = "5b1d6a3e-7f0a-4d2c-b8e1-9e6f1c0d2c4a"
 TRANSFER_ID = "00000000-0000-4000-8000-000000000010"
 ADDRESS_ID = "00000000-0000-4000-8000-000000000020"
 CLIENT_REQUEST_ID = "ap-request-2025-11-04-001"
+IDEMPOTENCY_KEY = "00000000-0000-4000-8000-000000000099"
 VASP_DID = "did:ethr:0xf1c002f9e7ca88018d6dcf1e86403fb2f5f055f4"
 TRAVEL_RULE = {
     "beneficiary_country_of_residence": "US",
@@ -173,6 +174,7 @@ def tokenization_mint_and_lookup(ctx: Context) -> Dict[str, Any]:
         TokenizationMintRequest,
     )
 
+    # The same key and body retries this mint instead of creating another.
     minted = ctx.trading.tokenization_mint(
         TokenizationMintRequest(
             issuer=TokenizationIssuer.XSTOCKS,
@@ -180,7 +182,8 @@ def tokenization_mint_and_lookup(ctx: Context) -> Dict[str, Any]:
             qty="10",
             underlying_symbol="AAPL",
             wallet_address=WALLET_ADDRESS,
-        )
+        ),
+        idempotency_key=IDEMPOTENCY_KEY,
     )
     listed = ctx.trading.get_tokenization_requests(
         GetTokenizationRequestsRequest(

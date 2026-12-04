@@ -24,7 +24,7 @@ param:StockHistoricalDataClient.get_stock_bars_for_symbol(handle_pagination)  # 
 param:StockHistoricalDataClient.get_stock_quotes_for_symbol(handle_pagination)  # as above
 param:StockHistoricalDataClient.get_stock_trades_for_symbol(handle_pagination)  # as above
 
-response:alpaca.data.CorporateActionsSet.next_page_token  # inherited from BaseDataSet (#877); get_corporate_actions merges all pages and never sets it, so users only ever see None
+response:alpaca.data.CorporateActionsSet.next_page_token  # inherited from BaseDataSet (#877); get_corporate_actions returns one page with this set by default, but no recorded scenario sees a non-None token on the model yet
 
 # Generated Trading types (alpaca.trading._generated) served through the public
 # modules. The patterns below are classes, not single fields, so they stay valid

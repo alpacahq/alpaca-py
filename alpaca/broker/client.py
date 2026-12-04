@@ -154,18 +154,10 @@ class BrokerClient(RESTClient):
 
     **Note on the `handle_pagination` param you'll see across these methods**
 
-    By default, these methods will attempt to handle the fact that the API paginates results for the specific endpoint
-    for you by returning it all as one List.
-
-    However, that could:
-
-    1. Take a long time if there are many results to paginate or if you request a small page size and have moderate
-    network latency
-    2. Use up a large amount of memory to build all the results at once
-
-    So for those cases where a single list all at once would be prohibitive you can specify what kind of pagination you
-    want with the `handle_pagination` parameter. Please see the PaginationType enum for an explanation as to what the
-    different values mean for what you get back.
+    By default, list methods return one page (``PaginationType.NONE``). Pass
+    ``handle_pagination=PaginationType.FULL`` to fetch every page into one list, or
+    ``PaginationType.ITERATOR`` to walk one page at a time. ``PaginationType.FULL`` can take a long time and a lot of
+    memory when there are many results. See the PaginationType enum for what each value returns.
     """
 
     def __init__(
@@ -609,7 +601,7 @@ class BrokerClient(RESTClient):
             max_items_limit (Optional[int]): A maximum number of items to return over all for when handle_pagination is
               of type `PaginationType.FULL`. Ignored otherwise.
             handle_pagination (Optional[PaginationType]): What kind of pagination you want. If None then defaults to
-              `PaginationType.FULL`
+              `PaginationType.NONE`
 
         Returns:
             Union[List[BaseActivity], Iterator[List[BaseActivity]], List[RawData], Iterator[List[RawData]]]: Either a
@@ -1075,7 +1067,7 @@ class BrokerClient(RESTClient):
             max_items_limit (Optional[int]): A maximum number of items to return over all for when handle_pagination is
               of type `PaginationType.FULL`. Ignored otherwise.
             handle_pagination (Optional[PaginationType]): What kind of pagination you want. If None then defaults to
-              `PaginationType.FULL`.
+              `PaginationType.NONE`.
 
         Returns:
             Union[List[Transfer], Iterator[List[Transfer]], List[RawData], Iterator[List[RawData]]]: Either a list or
@@ -2339,7 +2331,7 @@ class BrokerClient(RESTClient):
             max_items_limit (Optional[int]): A maximum number of items to return over all for when handle_pagination is
               of type `PaginationType.FULL`. Ignored otherwise.
             handle_pagination (Optional[PaginationType]): What kind of pagination you want. If None then defaults to
-              `PaginationType.FULL`.
+              `PaginationType.NONE`.
 
         Returns:
             Union[List[Subscription], Iterator[List[Subscription]], SubscriptionPage]:
@@ -2394,11 +2386,14 @@ class BrokerClient(RESTClient):
             max_items_limit (Optional[int]): A maximum number of items to return over all for when handle_pagination is
               of type `PaginationType.FULL`. Ignored otherwise.
             handle_pagination (Optional[PaginationType]): What kind of pagination you want. If None then defaults to
-              `PaginationType.FULL`.
+              `PaginationType.FULL`, so this deprecated method still returns every subscription.
 
         Returns:
             List[Subscription]: List of subscriptions.
         """
+        # Deprecated "get all" keeps fetching every page when the caller omits the argument.
+        if handle_pagination is None:
+            handle_pagination = PaginationType.FULL
         result = self.get_subscriptions(filter, max_items_limit, handle_pagination)
         if handle_pagination != PaginationType.NONE:
             return result
@@ -2488,7 +2483,7 @@ class BrokerClient(RESTClient):
             max_items_limit (Optional[int]): A maximum number of items to return over all for when handle_pagination is
               of type `PaginationType.FULL`. Ignored otherwise.
             handle_pagination (Optional[PaginationType]): What kind of pagination you want. If None then defaults to
-              `PaginationType.FULL`.
+              `PaginationType.NONE`.
 
         Returns:
             Union[List[RebalancingRun], Iterator[List[RebalancingRun]], RebalancingRunPage]:
@@ -2539,11 +2534,14 @@ class BrokerClient(RESTClient):
             max_items_limit (Optional[int]): A maximum number of items to return over all for when handle_pagination is
               of type `PaginationType.FULL`. Ignored otherwise.
             handle_pagination (Optional[PaginationType]): What kind of pagination you want. If None then defaults to
-              `PaginationType.FULL`.
+              `PaginationType.FULL`, so this deprecated method still returns every run.
 
         Returns:
             List[RebalancingRun]: List of rebalancing runs.
         """
+        # Deprecated "get all" keeps fetching every page when the caller omits the argument.
+        if handle_pagination is None:
+            handle_pagination = PaginationType.FULL
         result = self.get_runs(filter, max_items_limit, handle_pagination)
         if handle_pagination != PaginationType.NONE:
             return result

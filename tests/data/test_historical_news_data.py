@@ -174,7 +174,9 @@ def test_get_news_caps_each_request_at_the_page_size(reqmock, news_client: NewsC
     assert [article.id for article in newsset["news"]] == list(range(120))
 
 
-def test_get_news_one_page_sends_at_most_the_page_size(reqmock, news_client: NewsClient):
+def test_get_news_one_page_sends_at_most_the_page_size(
+    reqmock, news_client: NewsClient
+):
     seen = _serve_news(reqmock, [[_article(1)], [_article(2)]])
 
     newsset = news_client.get_news(NewsRequest(symbols="AAPL", limit=100))

@@ -17,6 +17,7 @@
           "apca-api-key-id": "<redacted>",
           "apca-api-secret-key": "<redacted>",
           "content-type": "application/json",
+          "idempotency-key": "00000000-0000-4000-8000-000000000099",
           "user-agent": "APCA-PY/<version> Python/<version>"
         },
         "method": "POST",
@@ -224,7 +225,7 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
@@ -420,11 +421,11 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "trading_funding.tokenization_mint_and_lookup",
-  "scenario_sha256": "76f4fa4637a344a169f236e7d037236d2a9b6e2eedd0f162fff6dbae8f88ea94",
+  "scenario_sha256": "698c912fdabebf7e538dab60d997be302d547727e2842183f12e5aaf3ff94e65",
   "vars": {}
 }

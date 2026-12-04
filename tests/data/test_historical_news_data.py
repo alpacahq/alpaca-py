@@ -125,6 +125,66 @@ def test_get_news(reqmock, news_client: NewsClient):
     assert reqmock.call_count == 2
 
 
+def _article(article_id: int) -> dict:
+    return {
+        "id": article_id,
+        "headline": "headline",
+        "source": "source",
+        "url": "https://example.com",
+        "summary": "summary",
+        "created_at": "2024-08-18T20:15:44Z",
+        "updated_at": "2024-08-18T20:15:44Z",
+        "symbols": ["AAPL"],
+        "author": "John",
+        "content": "",
+        "images": [],
+    }
+
+
+def _serve_news(reqmock, pages: list) -> list:
+    seen = []
+
+    def callback(request, context):
+        token = request.qs.get("page_token", [None])[0]
+        index = 0 if token is None else int(token[1:])
+        seen.append(request.qs)
+        next_token = f"p{index + 1}" if index + 1 < len(pages) else None
+        return {"news": pages[index], "next_page_token": next_token}
+
+    reqmock.get("https://data.alpaca.markets/v1beta1/news", json=callback)
+    return seen
+
+
+def test_get_news_caps_each_request_at_the_page_size(reqmock, news_client: NewsClient):
+    # The news API accepts at most 50 items per request. A larger `limit` is a
+    # total across pages, so each request must stay at 50.
+    pages = [
+        [_article(i) for i in range(50)],
+        [_article(i) for i in range(50, 100)],
+        [_article(i) for i in range(100, 120)],
+    ]
+    seen = _serve_news(reqmock, pages)
+
+    newsset = news_client.get_news(
+        NewsRequest(symbols="AAPL", limit=120),
+        handle_pagination=PaginationType.FULL,
+    )
+
+    assert [qs["limit"][0] for qs in seen] == ["50", "50", "20"]
+    assert [article.id for article in newsset["news"]] == list(range(120))
+
+
+def test_get_news_one_page_sends_at_most_the_page_size(reqmock, news_client: NewsClient):
+    seen = _serve_news(reqmock, [[_article(1)], [_article(2)]])
+
+    newsset = news_client.get_news(NewsRequest(symbols="AAPL", limit=100))
+
+    assert reqmock.call_count == 1
+    assert seen[0]["limit"] == ["50"]
+    assert newsset.next_page_token == "p1"
+    assert newsset["news"][0].id == 1
+
+
 def test_get_news_empty_df(reqmock, news_client: NewsClient):
     reqmock.get(
         "https://data.alpaca.markets/v1beta1/news?symbols=AAPL&limit=50",

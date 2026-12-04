@@ -406,12 +406,16 @@ class RESTClient(ABC):
         page_token = params.get("page_token")
 
         while True:
-            # adjusts the limit parameter value if it is over the page_limit
+            # `limit` is a total across pages. Each request stays within the
+            # route's page size (`page_size`) and `page_limit`.
             if limit is not None:
-                # actual_limit is the adjusted total number of items to query per request
-                actual_limit = min(int(limit) - sum(counts.values()), page_limit)
-                if actual_limit < 1:
+                remaining = int(limit) - sum(counts.values())
+                if remaining < 1:
                     break
+                caps = [remaining, page_limit]
+                if page_size is not None:
+                    caps.append(page_size)
+                actual_limit = min(caps)
             params["limit"] = actual_limit
             params["page_token"] = page_token
 

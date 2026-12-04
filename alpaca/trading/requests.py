@@ -43,6 +43,7 @@ from alpaca.trading.enums import (
     ContractType,
     CorporateActionDateType,
     CorporateActionType,
+    CryptoChain,
     Exchange,
     ExerciseStyle,
     GetAllOrdersStatusParameter,
@@ -56,6 +57,11 @@ from alpaca.trading.enums import (
     PositionIntent,
     QueryOrderStatus,
     TimeInForce,
+    TokenizationIssuer,
+    TokenizationNetwork,
+    TokenizationRequestStatus,
+    TokenizationRequestType,
+    V2WalletsNetworkParameter,
 )
 
 
@@ -934,3 +940,108 @@ class GetOptionContractsRequest(NonEmptyRequest):
             stacklevel=stacklevel,
         )
         return None if blank else value
+
+
+class GetTokenizationRequestsRequest(NonEmptyRequest):
+    """
+    Filters for ``GET /v2/tokenization/requests``.
+    """
+
+    type: Optional[TokenizationRequestType] = None
+    status: Optional[TokenizationRequestStatus] = None
+    underlying_symbol: Optional[str] = None
+    issuer: Optional[TokenizationIssuer] = None
+    network: Optional[TokenizationNetwork] = None
+    after: Optional[datetime] = None
+    before: Optional[datetime] = None
+
+
+class GetCryptoWalletsRequest(NonEmptyRequest):
+    """
+    Filters for ``GET /v2/wallets``.
+
+    Passing ``asset`` returns that asset's wallet and creates one when the
+    account does not already have it. Omitting ``asset`` lists wallets that
+    already exist.
+
+    For a multi-chain asset, pass ``chain``. If both ``chain`` and ``network``
+    are omitted, the API uses the ethereum network, which can provision an
+    Ethereum deposit address.
+
+    Attributes:
+        asset (Optional[str]): Crypto asset symbol. Setting it creates a wallet when none exists.
+        chain (Optional[CryptoChain]): Chain for a multi-chain asset. Takes precedence over ``network``.
+        network (Optional[V2WalletsNetworkParameter]): Deprecated network filter.
+
+          .. deprecated:: 0.50.0
+              Use ``chain``. When both ``chain`` and ``network`` are omitted, the API defaults to ethereum.
+    """
+
+    asset: Optional[str] = None
+    chain: Optional[CryptoChain] = None
+    network: Optional[V2WalletsNetworkParameter] = None
+
+    @field_validator("network", mode="before")
+    @classmethod
+    def deprecate_network(cls, value: Any) -> Any:
+        """``network`` is deprecated. The API still accepts it."""
+
+        if value is None:
+            return value
+
+        frame, stacklevel = sys._getframe(1), 2
+        while frame is not None and _strike_price_warning_is_internal(frame, cls):
+            frame, stacklevel = frame.f_back, stacklevel + 1
+
+        warnings.warn(
+            "GetCryptoWalletsRequest.network is deprecated since 0.50.0 and will "
+            "be removed in a future version. Pass chain instead. When both chain "
+            "and network are omitted, the API uses the ethereum network.",
+            DeprecationWarning,
+            stacklevel=stacklevel,
+        )
+        return value
+
+
+class GetWalletFeeEstimateRequest(NonEmptyRequest):
+    """
+    Filters for ``GET /v2/wallets/fees/estimate``.
+    """
+
+    asset: Optional[str] = None
+    from_address: Optional[str] = None
+    to_address: Optional[str] = None
+    amount: Optional[str] = None
+
+
+class SearchVASPsRequest(NonEmptyRequest):
+    """
+    Filters for ``GET /v2/wallets/travel-rule/vasps``.
+
+    Attributes are snake_case. ``to_request_fields`` sends the specification's
+    camelCase query names.
+    """
+
+    q: Optional[str] = None
+    email_domain: Optional[str] = None
+    chainalysis_name: Optional[str] = None
+    fields: Optional[str] = None
+    page: Optional[int] = None
+    per_page: Optional[int] = None
+    order: Optional[str] = None
+    include_subsidiary_vasps: Optional[bool] = None
+
+    def to_request_fields(self) -> dict:
+        fields = super().to_request_fields()
+        for python_name, query_name in (
+            ("email_domain", "emailDomain"),
+            ("chainalysis_name", "chainalysisName"),
+            ("include_subsidiary_vasps", "includeSubsidiaryVASPs"),
+        ):
+            if python_name not in fields:
+                continue
+            value = fields.pop(python_name)
+            if python_name == "include_subsidiary_vasps":
+                value = str(value).lower()
+            fields[query_name] = value
+        return fields

@@ -16,7 +16,7 @@ from typing import (
 )
 
 from pydantic import BaseModel
-from requests import Session
+from requests import Response, Session
 from requests.exceptions import HTTPError
 from itertools import chain
 
@@ -103,6 +103,7 @@ class RESTClient(ABC):
         data: Optional[Union[dict, str]] = None,
         base_url: Optional[Union[BaseURL, str]] = None,
         api_version: Optional[str] = None,
+        headers: Optional[dict] = None,
     ) -> HTTPResult:
         """Prepares and submits HTTP requests to given API endpoint and returns response.
         Handles retrying if 429 (Rate Limit) error arises.
@@ -114,6 +115,8 @@ class RESTClient(ABC):
              of values to be converted to appropriate format based on `method`. Defaults to None.
             base_url (Optional[Union[BaseURL, str]]): The base URL of the API. Defaults to None.
             api_version (Optional[str]): The API version. Defaults to None.
+            headers (Optional[dict]): Extra request headers merged onto the default
+             auth and User-Agent headers. A name already set by the defaults is replaced.
 
         Returns:
             HTTPResult: The response from the API
@@ -122,10 +125,12 @@ class RESTClient(ABC):
         version = api_version if api_version else self._api_version
         url: str = base_url + "/" + version + path
 
-        headers = self._get_default_headers()
+        request_headers = self._get_default_headers()
+        if headers:
+            request_headers.update(headers)
 
         opts = {
-            "headers": headers,
+            "headers": request_headers,
             # Since we allow users to set endpoint URL via env var,
             # human error to put non-SSL endpoint could exploit
             # uncanny issues in non-GET request redirecting http->https.
@@ -226,6 +231,78 @@ class RESTClient(ABC):
         if response.text != "":
             return response.json()
 
+    def _request_raw(
+        self,
+        method: str,
+        url: str,
+        params: Optional[dict] = None,
+        headers: Optional[dict] = None,
+        stream: bool = False,
+        timeout: Optional[Union[float, Tuple[float, float]]] = None,
+    ) -> Response:
+        """Submits an HTTP request to a full URL and returns the unparsed response,
+        with the same retry behavior as ``_request``. Use for non-JSON (bytes) or
+        streamed responses. When ``stream`` is true the caller must close the response.
+
+        Args:
+            method (str): The HTTP method
+            url (str): The full request URL
+            params (Optional[dict]): Query parameters
+            headers (Optional[dict]): Request headers. Defaults to the default headers.
+            stream (bool): Whether to stream the response body.
+            timeout (Optional[Union[float, Tuple[float, float]]]): Connect and read
+                timeout in seconds, or ``(connect, read)``. ``None`` waits forever.
+                On a stream, the read timeout is the longest quiet gap between bytes.
+
+        Raises:
+            APIError: Raised if the API returns an error (after retries are exhausted)
+            requests.exceptions.Timeout: Raised if the connection or a read exceeds ``timeout``
+
+        Returns:
+            Response: The successful response
+        """
+        opts = {
+            "headers": headers if headers is not None else self._get_default_headers(),
+            "params": params,
+            "stream": stream,
+            "timeout": timeout,
+            # Same reason as ``_request``: a user-configured base URL must not
+            # follow a redirect that would send auth headers to another host.
+            "allow_redirects": False,
+        }
+
+        retry = self._retry
+
+        while retry >= 0:
+            try:
+                return self._one_raw_request(method, url, opts, retry)
+            except RetryException:
+                time.sleep(self._retry_wait)
+                retry -= 1
+
+    def _one_raw_request(
+        self, method: str, url: str, opts: dict, retry: int
+    ) -> Response:
+        """Performs one request, raising RetryException for retryable status codes
+        while retries remain, and APIError for any other error. The error body is
+        read before the (possibly streamed) response is closed.
+        """
+        response = self._session.request(method, url, **opts)
+
+        try:
+            response.raise_for_status()
+        except HTTPError as http_error:
+            try:
+                if response.status_code in self._retry_codes and retry > 0:
+                    raise RetryException()
+
+                error = response.text
+                raise APIError(error, http_error)
+            finally:
+                response.close()
+
+        return response
+
     def get(
         self, path: str, data: Optional[Union[dict, str]] = None, **kwargs
     ) -> HTTPResult:
@@ -242,7 +319,10 @@ class RESTClient(ABC):
         return self._request("GET", path, data, **kwargs)
 
     def post(
-        self, path: str, data: Optional[Union[dict, List[dict]]] = None
+        self,
+        path: str,
+        data: Optional[Union[dict, List[dict]]] = None,
+        headers: Optional[dict] = None,
     ) -> HTTPResult:
         """Performs a single POST request
 
@@ -250,11 +330,12 @@ class RESTClient(ABC):
             path (str): The API endpoint path
             data (Optional[Union[dict, List[dict]]): The json payload as a dict of values to be converted.
              Defaults to None.
+            headers (Optional[dict]): Extra request headers merged onto the default headers.
 
         Returns:
             dict: The response
         """
-        return self._request("POST", path, data)
+        return self._request("POST", path, data, headers=headers)
 
     def put(self, path: str, data: Optional[dict] = None) -> dict:
         """Performs a single PUT request

@@ -1,6 +1,8 @@
 from typing import Iterator, Optional, Union
 
 import sseclient
+from requests.exceptions import ConnectionError, ReadTimeout
+from urllib3.exceptions import ReadTimeoutError
 
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
@@ -103,9 +105,9 @@ class CorporateActionsClient(RESTClient):
             Iterator: Yields event payloads as they arrive.
 
         Raises:
-            requests.exceptions.Timeout: No bytes arrived for
-                ``_CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS``. The caller can
-                reconnect with ``last_event_id``.
+            requests.exceptions.Timeout: No bytes arrived for 30 seconds, including
+                a stall after events have started. The caller can reconnect with
+                ``last_event_id``.
         """
         params = {}
         headers = self._get_sse_headers()
@@ -129,6 +131,13 @@ class CorporateActionsClient(RESTClient):
         try:
             for event in client.events():
                 yield event.data
+        except ConnectionError as error:
+            # requests turns a read timeout inside iter_content into
+            # ConnectionError. A dropped socket stays a ConnectionError.
+            cause = error.args[0] if error.args else None
+            if isinstance(cause, ReadTimeoutError):
+                raise ReadTimeout(error) from error
+            raise
         finally:
             response.close()
 

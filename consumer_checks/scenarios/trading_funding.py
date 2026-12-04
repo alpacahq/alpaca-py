@@ -308,13 +308,13 @@ def search_travel_rule_vasps(ctx: Context) -> Dict[str, Any]:
     found = ctx.trading.search_vasps(
         SearchVASPsRequest(
             q="example",
-            emailDomain="example.com",
-            chainalysisName="Example Exchange",
+            email_domain="example.com",
+            chainalysis_name="Example Exchange",
             fields="id,name",
             page=0,
             per_page=10,
             order="name",
-            includeSubsidiaryVASPs=False,
+            include_subsidiary_vasps=False,
         )
     )
 

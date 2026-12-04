@@ -122,6 +122,6 @@
     "requests": "2.34.2"
   },
   "scenario": "trading_funding.search_travel_rule_vasps",
-  "scenario_sha256": "e911ff62ace59e1168215a2f3ffb5e18733dddb27bdf36055ece580917d61bc8",
+  "scenario_sha256": "dd6ab349272045b03fedffea31b4e0519ae501cab4f1a46dbaf55ec471443323",
   "vars": {}
 }

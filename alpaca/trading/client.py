@@ -1,6 +1,6 @@
 import json
 from typing import List, Optional, Union
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter
 from typing_extensions import deprecated as _deprecated
@@ -832,11 +832,11 @@ class TradingClient(RESTClient):
     ) -> Union[TokenizationMintResponse, RawData]:
         """Submits a tokenization mint request.
 
-        Pass ``idempotency_key`` to send the ``Idempotency-Key`` header. The same
-        key and body return the original mint. The same key with a different body
-        is rejected with 422. The specification recommends a unique UUID so a lost
-        response can be retried without creating a second mint. The header is
-        omitted when ``idempotency_key`` is ``None``.
+        Sends an ``Idempotency-Key`` header. Pass ``idempotency_key`` to choose
+        it; otherwise this call generates a UUID. ``post`` retries a 504, and
+        the same key makes that retry return the original mint instead of
+        creating another. The same key with a different body is rejected with
+        422.
 
         ``client_request_id`` is not a field of the mint request. A mint created
         here cannot be loaded with :meth:`get_tokenization_request_by_client_request_id`
@@ -845,13 +845,12 @@ class TradingClient(RESTClient):
         Args:
             request (TokenizationMintRequest): Issuer, network, quantity, symbol, and wallet.
             idempotency_key (Optional[str]): Caller-supplied ``Idempotency-Key`` header.
+                Generated for this call when omitted.
 
         Returns:
             Union[TokenizationMintResponse, RawData]: The mint response.
         """
-        headers = None
-        if idempotency_key is not None:
-            headers = {"Idempotency-Key": idempotency_key}
+        headers = {"Idempotency-Key": idempotency_key or str(uuid4())}
         response = self.post(
             "/tokenization/mint", request.to_request_fields(), headers=headers
         )
@@ -951,17 +950,17 @@ class TradingClient(RESTClient):
 
     def list_crypto_funding_transfers(
         self,
-    ) -> Union[CryptoTransfer, List[CryptoTransfer], RawData]:
+    ) -> Union[List[CryptoTransfer], RawData]:
         """Returns crypto funding transfers for the account.
 
-        The operation description is an array of transfers. The response schema
-        is one transfer, so both JSON shapes are accepted.
+        The server returns an array. The specification's response schema names a
+        single transfer; that schema is wrong, and a single object is not accepted.
 
         Returns:
-            Union[CryptoTransfer, List[CryptoTransfer], RawData]: The transfers.
+            Union[List[CryptoTransfer], RawData]: The transfers.
         """
         response = self.get("/wallets/transfers")
-        return self._parse_one_or_many(CryptoTransfer, response)
+        return self._parse(List[CryptoTransfer], response)
 
     def get_crypto_funding_transfer(
         self, transfer_id: str
@@ -993,17 +992,17 @@ class TradingClient(RESTClient):
 
     def list_whitelisted_addresses(
         self,
-    ) -> Union[WhitelistedAddress, List[WhitelistedAddress], RawData]:
+    ) -> Union[List[WhitelistedAddress], RawData]:
         """Returns whitelisted withdrawal addresses for the account.
 
-        The operation description is an array of addresses. The response schema
-        is one address, so both JSON shapes are accepted.
+        The server returns an array. The specification's response schema names a
+        single address; that schema is wrong, and a single object is not accepted.
 
         Returns:
-            Union[WhitelistedAddress, List[WhitelistedAddress], RawData]: The whitelisted addresses.
+            Union[List[WhitelistedAddress], RawData]: The whitelisted addresses.
         """
         response = self.get("/wallets/whitelists")
-        return self._parse_one_or_many(WhitelistedAddress, response)
+        return self._parse(List[WhitelistedAddress], response)
 
     def create_whitelisted_address(
         self, request: CreateWhitelistedAddressRequest

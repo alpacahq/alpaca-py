@@ -54,7 +54,7 @@ def test_tokenization_routes(reqmock, trading_client: TradingClient):
     )
 
     assert isinstance(minted, TokenizationMintResponse)
-    assert "Idempotency-Key" not in reqmock.request_history[0].headers
+    assert reqmock.request_history[0].headers["Idempotency-Key"]
     assert isinstance(listed[0], TokenizationRequest)
     assert isinstance(fetched, TokenizationRequest)
     assert isinstance(by_client, TokenizationRequest)
@@ -93,3 +93,32 @@ def test_tokenization_mint_sends_idempotency_key(
     assert sent.headers["Idempotency-Key"] == key
     assert sent.headers["APCA-API-KEY-ID"] == "key-id"
     assert json.loads(sent.body)["underlying_symbol"] == "AAPL"
+
+
+def test_tokenization_mint_retries_a_timeout_with_one_generated_key(
+    reqmock, trading_client: TradingClient, monkeypatch
+):
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda _: None)
+    reqmock.post(
+        f"{_PAPER}/v2/tokenization/mint",
+        [
+            {"status_code": 504, "text": "gateway timeout"},
+            {"status_code": 200, "json": _TOKENIZATION},
+        ],
+    )
+
+    minted = trading_client.tokenization_mint(
+        TokenizationMintRequest(
+            issuer="xstocks",
+            network="solana",
+            qty="10",
+            underlying_symbol="AAPL",
+            wallet_address="wallet",
+        )
+    )
+
+    assert isinstance(minted, TokenizationMintResponse)
+    assert reqmock.call_count == 2
+    keys = [sent.headers["Idempotency-Key"] for sent in reqmock.request_history]
+    assert keys[0] == keys[1]
+    assert keys[0]

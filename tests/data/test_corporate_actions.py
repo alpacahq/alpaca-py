@@ -521,3 +521,52 @@ def test_get_corporate_action_events_retries_temporary_error(
 
     assert events == [payload]
     assert reqmock.call_count == 2
+
+
+def test_get_corporate_action_events_reports_a_mid_stream_stall_as_timeout(
+    reqmock, corporate_actions_client: CorporateActionsClient, monkeypatch
+):
+    from requests.exceptions import ConnectionError, ReadTimeout
+    from urllib3.exceptions import ReadTimeoutError
+
+    class Stalling:
+        def events(self):
+            raise ConnectionError(ReadTimeoutError(None, "url", "Read timed out."))
+            yield  # pragma: no cover
+
+    monkeypatch.setattr(
+        "alpaca.data.historical.corporate_actions.sseclient.SSEClient",
+        lambda response: Stalling(),
+    )
+    reqmock.get(
+        "https://data.alpaca.markets/v1beta1/events/corporate-actions",
+        text="data: {}\n\n",
+        headers={"Content-Type": "text/event-stream"},
+    )
+
+    with pytest.raises(ReadTimeout):
+        list(corporate_actions_client.get_corporate_action_events())
+
+
+def test_get_corporate_action_events_keeps_other_connection_errors(
+    reqmock, corporate_actions_client: CorporateActionsClient, monkeypatch
+):
+    from requests.exceptions import ConnectionError
+
+    class Reset:
+        def events(self):
+            raise ConnectionError("connection reset")
+            yield  # pragma: no cover
+
+    monkeypatch.setattr(
+        "alpaca.data.historical.corporate_actions.sseclient.SSEClient",
+        lambda response: Reset(),
+    )
+    reqmock.get(
+        "https://data.alpaca.markets/v1beta1/events/corporate-actions",
+        text="data: {}\n\n",
+        headers={"Content-Type": "text/event-stream"},
+    )
+
+    with pytest.raises(ConnectionError, match="connection reset"):
+        list(corporate_actions_client.get_corporate_action_events())

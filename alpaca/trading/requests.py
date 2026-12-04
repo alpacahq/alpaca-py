@@ -1018,22 +1018,30 @@ class SearchVASPsRequest(NonEmptyRequest):
     """
     Filters for ``GET /v2/wallets/travel-rule/vasps``.
 
-    Query names match the specification, including the camelCase parameters.
+    Attributes are snake_case. ``to_request_fields`` sends the specification's
+    camelCase query names.
     """
 
     q: Optional[str] = None
-    emailDomain: Optional[str] = None
-    chainalysisName: Optional[str] = None
+    email_domain: Optional[str] = None
+    chainalysis_name: Optional[str] = None
     fields: Optional[str] = None
     page: Optional[int] = None
     per_page: Optional[int] = None
     order: Optional[str] = None
-    includeSubsidiaryVASPs: Optional[bool] = None
+    include_subsidiary_vasps: Optional[bool] = None
 
     def to_request_fields(self) -> dict:
         fields = super().to_request_fields()
-        if "includeSubsidiaryVASPs" in fields:
-            fields["includeSubsidiaryVASPs"] = str(
-                fields["includeSubsidiaryVASPs"]
-            ).lower()
+        for python_name, query_name in (
+            ("email_domain", "emailDomain"),
+            ("chainalysis_name", "chainalysisName"),
+            ("include_subsidiary_vasps", "includeSubsidiaryVASPs"),
+        ):
+            if python_name not in fields:
+                continue
+            value = fields.pop(python_name)
+            if python_name == "include_subsidiary_vasps":
+                value = str(value).lower()
+            fields[query_name] = value
         return fields

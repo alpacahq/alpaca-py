@@ -42,7 +42,7 @@ def test_crypto_wallet_routes(reqmock, trading_client: TradingClient):
         f"{_PAPER}/v2/wallets/fees/estimate",
         json={"fee": "0.01", "network_fee": "0.02"},
     )
-    reqmock.get(f"{_PAPER}/v2/wallets/transfers", json=_TRANSFER)
+    reqmock.get(f"{_PAPER}/v2/wallets/transfers", json=[_TRANSFER])
     reqmock.get(f"{_PAPER}/v2/wallets/transfers/transfer-1", json=_TRANSFER)
     reqmock.get(
         f"{_PAPER}/v2/wallets/travel-rule/vasps",
@@ -64,14 +64,21 @@ def test_crypto_wallet_routes(reqmock, trading_client: TradingClient):
     transfers = trading_client.list_crypto_funding_transfers()
     transfer = trading_client.get_crypto_funding_transfer("transfer-1")
     vasps = trading_client.search_vasps(
-        SearchVASPsRequest(page=0, per_page=10, includeSubsidiaryVASPs=False)
+        SearchVASPsRequest(
+            page=0,
+            per_page=10,
+            email_domain="example.com",
+            chainalysis_name="Example Exchange",
+            include_subsidiary_vasps=False,
+        )
     )
 
     assert isinstance(wallet, CryptoWallet)
     assert wallet.chain == "ETH"
     assert isinstance(estimate, WalletFeeEstimateResponse)
     assert estimate.fee == "0.01"
-    assert isinstance(transfers, CryptoTransfer)
+    assert isinstance(transfers, list)
+    assert isinstance(transfers[0], CryptoTransfer)
     assert isinstance(transfer, CryptoTransfer)
     assert isinstance(vasps, SearchVASPsResponse)
     assert vasps.vasps[0].name == "Example"
@@ -88,6 +95,8 @@ def test_crypto_wallet_routes(reqmock, trading_client: TradingClient):
     )
     vasp_query = parse_qs(urlparse(reqmock.request_history[4].url).query)
     assert vasp_query["includeSubsidiaryVASPs"] == ["false"]
+    assert vasp_query["emailDomain"] == ["example.com"]
+    assert vasp_query["chainalysisName"] == ["Example Exchange"]
     assert vasp_query["page"] == ["0"]
 
 
@@ -134,7 +143,7 @@ def test_whitelisted_address_routes(reqmock, trading_client: TradingClient):
         "created_at": "2026-01-02T15:04:05Z",
         "status": "PENDING",
     }
-    reqmock.get(f"{_PAPER}/v2/wallets/whitelists", json=address)
+    reqmock.get(f"{_PAPER}/v2/wallets/whitelists", json=[address])
     reqmock.post(f"{_PAPER}/v2/wallets/whitelists", json=address)
     reqmock.delete(
         f"{_PAPER}/v2/wallets/whitelists/sample-id", status_code=200, text=""
@@ -167,7 +176,8 @@ def test_whitelisted_address_routes(reqmock, trading_client: TradingClient):
         is None
     )
 
-    assert isinstance(listed, WhitelistedAddress)
+    assert isinstance(listed, list)
+    assert isinstance(listed[0], WhitelistedAddress)
     assert isinstance(created, WhitelistedAddress)
     assert reqmock.request_history[1].method == "POST"
     assert json.loads(reqmock.request_history[1].body)["chain"] == "ETH"

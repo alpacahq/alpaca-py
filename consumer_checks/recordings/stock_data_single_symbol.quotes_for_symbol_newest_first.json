@@ -1,0 +1,387 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "asof",
+            "2024-03-04"
+          ],
+          [
+            "currency",
+            "USD"
+          ],
+          [
+            "end",
+            "2024-03-09T00:00:00+00:00"
+          ],
+          [
+            "feed",
+            "iex"
+          ],
+          [
+            "limit",
+            "3"
+          ],
+          [
+            "sort",
+            "desc"
+          ],
+          [
+            "start",
+            "2024-03-04T00:00:00+00:00"
+          ]
+        ],
+        "url": "https://data.alpaca.markets/v2/stocks/AAPL/quotes"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDU5MTg1MDUzfFZ8MTcwLjk2fDJ8VnwxNzAuOTh8MnxS",
+            "quotes": [
+              {
+                "ap": 170.98,
+                "as": 2,
+                "ax": "V",
+                "bp": 168.5,
+                "bs": 5,
+                "bx": "V",
+                "c": [
+                  "R"
+                ],
+                "t": "2024-03-08T20:59:57.639622911Z",
+                "z": "C"
+              },
+              {
+                "ap": 170.98,
+                "as": 2,
+                "ax": "V",
+                "bp": 170.96,
+                "bs": 2,
+                "bx": "V",
+                "c": [
+                  "R"
+                ],
+                "t": "2024-03-08T20:59:57.639425273Z",
+                "z": "C"
+              },
+              {
+                "ap": 170.97,
+                "as": 2,
+                "ax": "V",
+                "bp": 170.95,
+                "bs": 4,
+                "bx": "V",
+                "c": [
+                  "R"
+                ],
+                "t": "2024-03-08T20:59:57.601677583Z",
+                "z": "C"
+              }
+            ],
+            "symbol": "AAPL"
+          }
+        },
+        "headers": {
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "Apca-Api-Key-Id, Apca-Api-Secret-Key, Authorization",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Max-Age": "1728000",
+          "Content-Type": "application/json",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Vary": "Accept-Encoding",
+          "X-Ratelimit-Limit": "200",
+          "X-Ratelimit-Remaining": "198",
+          "X-Ratelimit-Reset": "1794933960",
+          "X-Request-ID": "fa6d0b9423ab2e15a218651ab2d556e8"
+        },
+        "reason": "OK",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "asof",
+            "2024-03-04"
+          ],
+          [
+            "currency",
+            "USD"
+          ],
+          [
+            "end",
+            "2024-03-09T00:00:00+00:00"
+          ],
+          [
+            "feed",
+            "iex"
+          ],
+          [
+            "limit",
+            "3"
+          ],
+          [
+            "page_token",
+            "QUFQTHwxNzA5OTMxNTk3NDU5MTg1MDUzfFZ8MTcwLjk2fDJ8VnwxNzAuOTh8MnxS"
+          ],
+          [
+            "sort",
+            "desc"
+          ],
+          [
+            "start",
+            "2024-03-04T00:00:00+00:00"
+          ]
+        ],
+        "url": "https://data.alpaca.markets/v2/stocks/AAPL/quotes"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDI3Mzk4MTE2fFZ8MTcwLjk2fDR8VnwxNzAuOTh8MnxS",
+            "quotes": [
+              {
+                "ap": 170.98,
+                "as": 2,
+                "ax": "V",
+                "bp": 170.96,
+                "bs": 2,
+                "bx": "V",
+                "c": [
+                  "R"
+                ],
+                "t": "2024-03-08T20:59:57.459185053Z",
+                "z": "C"
+              },
+              {
+                "ap": 170.98,
+                "as": 2,
+                "ax": "V",
+                "bp": 168.5,
+                "bs": 5,
+                "bx": "V",
+                "c": [
+                  "R"
+                ],
+                "t": "2024-03-08T20:59:57.459148066Z",
+                "z": "C"
+              },
+              {
+                "ap": 170.98,
+                "as": 2,
+                "ax": "V",
+                "bp": 168.5,
+                "bs": 5,
+                "bx": "V",
+                "c": [
+                  "R"
+                ],
+                "t": "2024-03-08T20:59:57.44939924Z",
+                "z": "C"
+              }
+            ],
+            "symbol": "AAPL"
+          }
+        },
+        "headers": {
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "Apca-Api-Key-Id, Apca-Api-Secret-Key, Authorization",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Max-Age": "1728000",
+          "Content-Type": "application/json",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Vary": "Accept-Encoding",
+          "X-Ratelimit-Limit": "200",
+          "X-Ratelimit-Remaining": "199",
+          "X-Ratelimit-Reset": "1794933960",
+          "X-Request-ID": "ea19a43f642b9a8a4cbbcbd11802e14f"
+        },
+        "reason": "OK",
+        "status": 200
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.3",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "first": {
+      "__type__": "QuoteSet",
+      "fields": {
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 168.5,
+                "bid_size": 5.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.639622+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 170.96,
+                "bid_size": 2.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.639425+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.97,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 170.95,
+                "bid_size": 4.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.601677+00:00"
+                }
+              }
+            }
+          ]
+        },
+        "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDU5MTg1MDUzfFZ8MTcwLjk2fDJ8VnwxNzAuOTh8MnxS"
+      }
+    },
+    "second": {
+      "__type__": "QuoteSet",
+      "fields": {
+        "data": {
+          "AAPL": [
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 170.96,
+                "bid_size": 2.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.459185+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 168.5,
+                "bid_size": 5.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.459148+00:00"
+                }
+              }
+            },
+            {
+              "__type__": "Quote",
+              "fields": {
+                "ask_exchange": "V",
+                "ask_price": 170.98,
+                "ask_size": 2.0,
+                "bid_exchange": "V",
+                "bid_price": 168.5,
+                "bid_size": 5.0,
+                "conditions": [
+                  "R"
+                ],
+                "symbol": "AAPL",
+                "tape": "C",
+                "timestamp": {
+                  "__type__": "datetime",
+                  "value": "2024-03-08T20:59:57.449399+00:00"
+                }
+              }
+            }
+          ]
+        },
+        "next_page_token": "QUFQTHwxNzA5OTMxNTk3NDI3Mzk4MTE2fFZ8MTcwLjk2fDR8VnwxNzAuOTh8MnxS"
+      }
+    }
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "stock_data_single_symbol.quotes_for_symbol_newest_first",
+  "scenario_sha256": "581170443d822389337dc3ef2e5b2bb4089de64ae4b8df1d67c5ea7a9e32ed30",
+  "vars": {}
+}

@@ -104,7 +104,7 @@ class OptionHistoricalDataClient(RESTClient):
         Args:
             request_params (OptionBarsRequest): The request object for retrieving option bar data.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
-              ``PaginationType.FULL``, which fetches every page and returns one merged BarSet.
+              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns one merged BarSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
               so large queries don't have to fit in memory. ``PaginationType.NONE`` fetches only one page;
               pass its ``next_page_token`` as the request's ``page_token`` to continue.
@@ -214,7 +214,7 @@ class OptionHistoricalDataClient(RESTClient):
         Args:
             request_params (OptionTradesRequest): The request object for retrieving option trade data.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
-              ``PaginationType.FULL``, which fetches every page and returns one merged TradeSet.
+              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns one merged TradeSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
               so large queries don't have to fit in memory. ``PaginationType.NONE`` fetches only one page;
               pass its ``next_page_token`` as the request's ``page_token`` to continue.

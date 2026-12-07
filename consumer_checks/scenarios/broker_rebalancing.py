@@ -152,6 +152,7 @@ def portfolio_subscription_and_run(ctx: Context) -> Dict[str, Any]:
                 listed = ctx.broker.get_subscriptions(
                     GetSubscriptionsRequest(account_id=account_id),
                     max_items_limit=10,
+                    handle_pagination=PaginationType.FULL,
                 )
                 deprecated = ctx.broker.get_all_subscriptions(
                     GetSubscriptionsRequest(account_id=account_id),

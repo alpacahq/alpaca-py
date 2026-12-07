@@ -277,3 +277,74 @@ def every_corporate_action_type(ctx: Context) -> Dict[str, Any]:
     for action_type, stubbed in STUBBED_ACTIONS.items():
         assert len(actions.data[action_type]) == len(stubbed)
     return {"actions": actions, "df": actions.df}
+
+
+def _dividend(dividend_id: str, rate: float) -> Dict[str, Any]:
+    return {
+        "id": dividend_id,
+        "cusip": "037833100",
+        "symbol": "AAPL",
+        "rate": rate,
+        "special": False,
+        "foreign": False,
+        "process_date": "2024-02-16",
+        "ex_date": "2024-02-09",
+    }
+
+
+@scenario(
+    covers=["CorporateActionsClient.get_corporate_actions"],
+    since=SINCE,
+    stub_responses=[
+        {
+            "status": 200,
+            "json": {
+                "corporate_actions": {
+                    "cash_dividends": [
+                        _dividend("a7932b15-f816-4f83-921e-998b524487c0", 0.24)
+                    ]
+                },
+                "next_page_token": "page-2",
+            },
+        },
+        {
+            "status": 200,
+            "json": {
+                "corporate_actions": {
+                    "cash_dividends": [
+                        _dividend("a7932b15-f816-4f83-921e-998b524487c1", 0.25)
+                    ]
+                },
+                "next_page_token": None,
+            },
+        },
+    ],
+)
+def cash_dividends_one_page_at_a_time(ctx: Context) -> Dict[str, Any]:
+    """One page by default; the returned token is what fetches the next page."""
+    from alpaca.common.enums import PaginationType
+    from alpaca.data.models.corporate_actions import CashDividend
+
+    request = CorporateActionsRequest(
+        symbols=["AAPL"],
+        types=[CorporateActionsType.CASH_DIVIDEND],
+        start=date(2024, 2, 1),
+        end=date(2024, 2, 29),
+    )
+    first = ctx.corporate_actions.get_corporate_actions(
+        request, handle_pagination=PaginationType.NONE
+    )
+    assert isinstance(first, CorporateActionsSet)
+    assert first.next_page_token == "page-2"
+    assert isinstance(first.data["cash_dividends"][0], CashDividend)
+
+    second = ctx.corporate_actions.get_corporate_actions(
+        request.model_copy(update={"page_token": first.next_page_token}),
+        handle_pagination=PaginationType.NONE,
+    )
+    assert isinstance(second, CorporateActionsSet)
+    assert second.next_page_token is None
+    second_dividend = second.data["cash_dividends"][0]
+    assert isinstance(second_dividend, CashDividend)
+    assert second_dividend.rate == 0.25
+    return {"first": first, "second": second}

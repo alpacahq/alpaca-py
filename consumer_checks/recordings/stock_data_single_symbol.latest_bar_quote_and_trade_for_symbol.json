@@ -1,0 +1,251 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "currency",
+            "USD"
+          ],
+          [
+            "feed",
+            "iex"
+          ]
+        ],
+        "url": "https://data.alpaca.markets/v2/stocks/AAPL/bars/latest"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "bar": {
+              "c": 351.13,
+              "h": 351.17,
+              "l": 350.775,
+              "n": 33,
+              "o": 350.775,
+              "t": "2026-11-17T16:44:00Z",
+              "v": 959,
+              "vw": 351.009456
+            },
+            "symbol": "AAPL"
+          }
+        },
+        "headers": {
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "Apca-Api-Key-Id, Apca-Api-Secret-Key, Authorization",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Max-Age": "1728000",
+          "Content-Type": "application/json",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "X-Ratelimit-Limit": "200",
+          "X-Ratelimit-Remaining": "199",
+          "X-Ratelimit-Reset": "1794933959",
+          "X-Request-ID": "c5df6156d9537d39a8c7c51fa7632419"
+        },
+        "reason": "OK",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "currency",
+            "USD"
+          ],
+          [
+            "feed",
+            "iex"
+          ]
+        ],
+        "url": "https://data.alpaca.markets/v2/stocks/AAPL/quotes/latest"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "quote": {
+              "ap": 351.43,
+              "as": 80,
+              "ax": "V",
+              "bp": 350.91,
+              "bs": 40,
+              "bx": "V",
+              "c": [
+                "R"
+              ],
+              "t": "2026-11-17T16:45:58.950873624Z",
+              "z": "C"
+            },
+            "symbol": "AAPL"
+          }
+        },
+        "headers": {
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "Apca-Api-Key-Id, Apca-Api-Secret-Key, Authorization",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Max-Age": "1728000",
+          "Content-Type": "application/json",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "X-Ratelimit-Limit": "200",
+          "X-Ratelimit-Remaining": "198",
+          "X-Ratelimit-Reset": "1794933959",
+          "X-Request-ID": "b8bf88260ebe48932a322755228000d7"
+        },
+        "reason": "OK",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "currency",
+            "USD"
+          ],
+          [
+            "feed",
+            "iex"
+          ]
+        ],
+        "url": "https://data.alpaca.markets/v2/stocks/AAPL/trades/latest"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "symbol": "AAPL",
+            "trade": {
+              "c": [
+                "@"
+              ],
+              "i": 10998,
+              "p": 350.93,
+              "s": 40,
+              "t": "2026-11-17T16:45:55.135041945Z",
+              "x": "V",
+              "z": "C"
+            }
+          }
+        },
+        "headers": {
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "Apca-Api-Key-Id, Apca-Api-Secret-Key, Authorization",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Max-Age": "1728000",
+          "Content-Type": "application/json",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "X-Ratelimit-Limit": "200",
+          "X-Ratelimit-Remaining": "197",
+          "X-Ratelimit-Reset": "1794933960",
+          "X-Request-ID": "c7f85af8354a2b1035a8d63cd0b1c7a5"
+        },
+        "reason": "OK",
+        "status": 200
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.3",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "bar": {
+      "__type__": "Bar",
+      "fields": {
+        "close": 351.13,
+        "high": 351.17,
+        "low": 350.775,
+        "open": 350.775,
+        "symbol": "AAPL",
+        "timestamp": {
+          "__type__": "datetime",
+          "value": "2026-11-17T16:44:00+00:00"
+        },
+        "trade_count": 33.0,
+        "volume": 959.0,
+        "vwap": 351.009456
+      }
+    },
+    "quote": {
+      "__type__": "Quote",
+      "fields": {
+        "ask_exchange": "V",
+        "ask_price": 351.43,
+        "ask_size": 80.0,
+        "bid_exchange": "V",
+        "bid_price": 350.91,
+        "bid_size": 40.0,
+        "conditions": [
+          "R"
+        ],
+        "symbol": "AAPL",
+        "tape": "C",
+        "timestamp": {
+          "__type__": "datetime",
+          "value": "2026-11-17T16:45:58.950873+00:00"
+        }
+      }
+    },
+    "trade": {
+      "__type__": "Trade",
+      "fields": {
+        "conditions": [
+          "@"
+        ],
+        "exchange": "V",
+        "id": 10998,
+        "price": 350.93,
+        "size": 40.0,
+        "symbol": "AAPL",
+        "tape": "C",
+        "timestamp": {
+          "__type__": "datetime",
+          "value": "2026-11-17T16:45:55.135041+00:00"
+        }
+      }
+    }
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "stock_data_single_symbol.latest_bar_quote_and_trade_for_symbol",
+  "scenario_sha256": "a7dbddac28cce9f472ab584b0569243895e67082b39ae3020c5a9119756fc4d2",
+  "vars": {}
+}

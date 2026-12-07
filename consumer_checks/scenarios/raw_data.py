@@ -95,10 +95,10 @@ def stock_data_raw_responses(ctx: Context) -> Dict[str, Any]:
         StockSnapshotRequest(symbol_or_symbols=["AAPL"], feed=DataFeed.IEX)
     )
 
-    # Keyed by symbol, with the API's short keys ("t", "o", ...) inside.
-    assert isinstance(bars, dict) and set(bars) == {"AAPL", "MSFT"}
-    assert isinstance(bars["AAPL"], list) and len(bars["AAPL"]) == 5
-    assert {"t", "o", "h", "l", "c", "v"} <= set(bars["AAPL"][0])
+    # One page of the API body. Bars are under "bars", with short keys ("t", "o", ...).
+    assert isinstance(bars, dict) and set(bars["bars"]) == {"AAPL", "MSFT"}
+    assert isinstance(bars["bars"]["AAPL"], list) and len(bars["bars"]["AAPL"]) == 5
+    assert {"t", "o", "h", "l", "c", "v"} <= set(bars["bars"]["AAPL"][0])
     assert isinstance(quotes, dict) and {"ap", "bp"} <= set(quotes["AAPL"])
     assert isinstance(snapshots, dict) and "latestTrade" in snapshots["AAPL"]
     return {"bars": bars, "quotes": quotes, "snapshots": snapshots}
@@ -127,8 +127,8 @@ def crypto_data_raw_responses(ctx: Context) -> Dict[str, Any]:
         CryptoSnapshotRequest(symbol_or_symbols=["BTC/USD"])
     )
 
-    assert isinstance(bars, dict) and isinstance(bars["BTC/USD"], list)
-    assert bars["BTC/USD"] and "t" in bars["BTC/USD"][0]
+    assert isinstance(bars, dict) and isinstance(bars["bars"]["BTC/USD"], list)
+    assert bars["bars"]["BTC/USD"] and "t" in bars["bars"]["BTC/USD"][0]
     assert isinstance(books, dict) and {"b", "a"} <= set(books["BTC/USD"])
     assert isinstance(snapshots, dict) and "BTC/USD" in snapshots
     return {"bars": bars, "orderbook": books, "snapshots": snapshots}
@@ -162,7 +162,7 @@ def option_data_raw_responses(ctx: Context) -> Dict[str, Any]:
     assert isinstance(chain, dict) and chain
     first = chain[sorted(chain)[0]]
     assert isinstance(first, dict)
-    assert isinstance(bars, dict) and isinstance(bars[EXPIRED_CONTRACT], list)
+    assert isinstance(bars, dict) and isinstance(bars["bars"][EXPIRED_CONTRACT], list)
     # The chain changes as contracts roll; keep one entry and the bars.
     return {"chain_entry": first, "bars": bars}
 
@@ -198,6 +198,8 @@ def news_screener_corporate_actions_raw_responses(ctx: Context) -> Dict[str, Any
     assert isinstance(news, dict) and isinstance(news["news"], list)
     assert news["news"] and "AAPL" in news["news"][0]["symbols"]
     assert isinstance(actives, dict) and isinstance(actives["most_actives"], list)
-    # Grouped by action type, as the API sends it.
-    assert isinstance(actions, dict) and isinstance(actions["cash_dividends"], list)
+    # One page of the API body. Actions are grouped by type under "corporate_actions".
+    assert isinstance(actions, dict) and isinstance(
+        actions["corporate_actions"]["cash_dividends"], list
+    )
     return {"news": news, "actives": actives, "actions": actions}

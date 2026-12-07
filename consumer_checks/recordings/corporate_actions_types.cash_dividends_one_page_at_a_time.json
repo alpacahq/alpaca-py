@@ -230,6 +230,6 @@
     "requests": "2.34.2"
   },
   "scenario": "corporate_actions_types.cash_dividends_one_page_at_a_time",
-  "scenario_sha256": "0ef11a2e8957aad9d75459e6b0f2c314bfb8f5ef352765d5fa660e45f6978cd8",
+  "scenario_sha256": "1d671b0b34bf3a8fd13ac9620719cedc0da277a1e5e5eb87671c35dcb3c0f24d",
   "vars": {}
 }

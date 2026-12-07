@@ -344,5 +344,7 @@ def cash_dividends_one_page_at_a_time(ctx: Context) -> Dict[str, Any]:
     )
     assert isinstance(second, CorporateActionsSet)
     assert second.next_page_token is None
-    assert second.data["cash_dividends"][0].rate == 0.25
+    second_dividend = second.data["cash_dividends"][0]
+    assert isinstance(second_dividend, CashDividend)
+    assert second_dividend.rate == 0.25
     return {"first": first, "second": second}

@@ -1275,6 +1275,28 @@ class GetEventsRequest(NonEmptyRequest):
     until_ulid: Optional[str] = None
 
 
+class GetV2EventsRequest(NonEmptyRequest):
+    """Filters for the Broker v2 and v2beta1 event streams.
+
+    ``since_id`` and ``until_id`` are ULID strings and are sent under those
+    query names. ``GetEventsRequest`` stays the legacy filter: its ``since_id``
+    is an integer, and its ULID fields are ``since_ulid`` and ``until_ulid``.
+
+    Attributes:
+        since (Optional[Union[date, str]]): Only return events at or after this time.
+        until (Optional[Union[date, str]]): Only return events at or before this time.
+        since_id (Optional[str]): ULID. Resume the stream from this event id.
+        until_id (Optional[str]): ULID. Stop the stream at this event id.
+        id (Optional[str]): Event id. Only ``GET /v2/events/journals/status`` accepts it.
+    """
+
+    since: Optional[Union[date, str]] = None
+    until: Optional[Union[date, str]] = None
+    since_id: Optional[str] = None
+    until_id: Optional[str] = None
+    id: Optional[str] = None
+
+
 # ############################## Rebalancing ################################# #
 
 
@@ -1685,7 +1707,9 @@ class GetJitReportRequest(NonEmptyRequest):
     report_type: str
     system_date: str
     asset_class: Optional[str] = None
-    response_type: Optional[str] = None
+    # The server default is ``inline`` (CSV or PDF). This client parses JSON,
+    # so the SDK default asks for the signed download URL instead.
+    response_type: Optional[str] = "download_url"
 
 
 class GetCryptoTransferEstimateRequest(NonEmptyRequest):

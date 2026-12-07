@@ -17,6 +17,7 @@ from pydantic import TypeAdapter
 from requests import HTTPError
 
 from alpaca.broker._generated.models import CIPInfo as GeneratedCIPInfo
+from alpaca.broker._generated.models import Order as GeneratedOrder
 from alpaca.broker.models import (
     AcatsAsset,
     AcatsInitiateTransferResponse,
@@ -62,7 +63,6 @@ from alpaca.broker.models import (
     OptionContract,
     OptionsApprovalResponse,
     OptionsApprovalsList,
-    Order,
     OvercontributedIRAAccount,
     PublicCalendarResp,
     ReportsResponse,
@@ -116,6 +116,7 @@ from alpaca.broker.requests import (
     GetV1TradingAccountsAccountIdOrdersEstimationRequest,
     GetV2CalendarRequest,
     GetV2ClockRequest,
+    GetV2EventsRequest,
     ListAcatsTransfersForAccountRequest,
     ListAcatsTransfersRequest,
     ListCryptoWalletsRequest,
@@ -193,7 +194,7 @@ class BrokerOperations:
     def _iter_server_events(
         self,
         path: str,
-        events_filter: Optional[GetEventsRequest] = None,
+        events_filter: Optional[Union[GetEventsRequest, GetV2EventsRequest]] = None,
         api_version: Optional[str] = None,
     ) -> Iterator[str]:
         """Yield SSE payloads from ``path``.
@@ -653,8 +654,17 @@ class BrokerOperations:
     def get_jit_report(
         self, filter: Optional[GetJitReportRequest] = None
     ) -> Union[JITReportDownloadURL, RawData]:
-        """Retrieve JIT Reports."""
-        response = self.get("/transfers/jit/reports", self._query(filter))
+        """Retrieve JIT Reports.
+
+        The server returns the CSV or PDF inline unless ``response_type`` is
+        ``download_url``. This method asks for that JSON download link.
+        ``RESTClient`` parses the body with ``response.json()``, including when
+        ``raw_data`` is true, so an inline file would raise instead of returning
+        the report.
+        """
+        query = self._query(filter)
+        query.setdefault("response_type", "download_url")
+        response = self.get("/transfers/jit/reports", query)
         return self._parse(JITReportDownloadURL, response)
 
     def create_crypto_transfer_for_account(
@@ -763,13 +773,13 @@ class BrokerOperations:
         self,
         account_id: Union[UUID, str],
         request: GetV1TradingAccountsAccountIdOrdersEstimationRequest,
-    ) -> Union[Order, RawData]:
+    ) -> Union[GeneratedOrder, RawData]:
         """Estimate an Order."""
         response = self.post(
             f"/trading/accounts/{_resource_id(account_id)}/orders/estimation",
             self._payload(request),
         )
-        return self._parse(Order, response)
+        return self._parse(GeneratedOrder, response)
 
     def do_not_exercise_options_position_for_account(
         self, account_id: Union[UUID, str], symbol_or_contract_id: Union[UUID, str]
@@ -1071,12 +1081,13 @@ class BrokerOperations:
         return self._parse(GetV1ReportingEodPositions200Response, response)
 
     def subscribe_to_activity_events(
-        self, events_filter: Optional[GetEventsRequest] = None
+        self, events_filter: Optional[GetV2EventsRequest] = None
     ) -> Iterator[str]:
         """Subscribe to Activity Events (SSE).
 
         Args:
-            events_filter (Optional[GetEventsRequest]): Since, until, and id filters.
+            events_filter (Optional[GetV2EventsRequest]): Time bounds, or ULID
+                ``since_id`` and ``until_id``.
 
         Returns:
             Iterator[str]: Event payloads as they arrive.
@@ -1086,12 +1097,13 @@ class BrokerOperations:
         )
 
     def subscribe_to_admin_action_events(
-        self, events_filter: Optional[GetEventsRequest] = None
+        self, events_filter: Optional[GetV2EventsRequest] = None
     ) -> Iterator[str]:
         """Subscribe to Admin Action Events (SSE).
 
         Args:
-            events_filter (Optional[GetEventsRequest]): Since, until, and id filters.
+            events_filter (Optional[GetV2EventsRequest]): Time bounds, or ULID
+                ``since_id`` and ``until_id``.
 
         Returns:
             Iterator[str]: Event payloads as they arrive.
@@ -1101,12 +1113,13 @@ class BrokerOperations:
         )
 
     def subscribe_to_funding_status_events(
-        self, events_filter: Optional[GetEventsRequest] = None
+        self, events_filter: Optional[GetV2EventsRequest] = None
     ) -> Iterator[str]:
         """Subscribe to Funding Status Events (SSE).
 
         Args:
-            events_filter (Optional[GetEventsRequest]): Since, until, and id filters.
+            events_filter (Optional[GetV2EventsRequest]): Time bounds, or ULID
+                ``since_id`` and ``until_id``.
 
         Returns:
             Iterator[str]: Event payloads as they arrive.
@@ -1116,12 +1129,13 @@ class BrokerOperations:
         )
 
     def subscribe_to_ipo_events(
-        self, events_filter: Optional[GetEventsRequest] = None
+        self, events_filter: Optional[GetV2EventsRequest] = None
     ) -> Iterator[str]:
         """Subscribe to IPO Events (SSE).
 
         Args:
-            events_filter (Optional[GetEventsRequest]): Since, until, and id filters.
+            events_filter (Optional[GetV2EventsRequest]): Time bounds, or ULID
+                ``since_id`` and ``until_id``.
 
         Returns:
             Iterator[str]: Event payloads as they arrive.
@@ -1129,12 +1143,13 @@ class BrokerOperations:
         return self._iter_server_events("/events/ipos", events_filter, api_version="v2")
 
     def subscribe_to_journal_status_events_v2(
-        self, events_filter: Optional[GetEventsRequest] = None
+        self, events_filter: Optional[GetV2EventsRequest] = None
     ) -> Iterator[str]:
         """Subscribe to Journal Events (SSE).
 
         Args:
-            events_filter (Optional[GetEventsRequest]): Since, until, and id filters.
+            events_filter (Optional[GetV2EventsRequest]): Time bounds, or ULID
+                ``since_id`` and ``until_id``.
 
         Returns:
             Iterator[str]: Event payloads as they arrive.
@@ -1144,12 +1159,13 @@ class BrokerOperations:
         )
 
     def subscribe_to_system_events(
-        self, events_filter: Optional[GetEventsRequest] = None
+        self, events_filter: Optional[GetV2EventsRequest] = None
     ) -> Iterator[str]:
         """Subscribe to System Events (SSE).
 
         Args:
-            events_filter (Optional[GetEventsRequest]): Since, until, and id filters.
+            events_filter (Optional[GetV2EventsRequest]): Time bounds, or ULID
+                ``since_id`` and ``until_id``.
 
         Returns:
             Iterator[str]: Event payloads as they arrive.
@@ -1159,12 +1175,13 @@ class BrokerOperations:
         )
 
     def subscribe_to_trade_events_v2(
-        self, events_filter: Optional[GetEventsRequest] = None
+        self, events_filter: Optional[GetV2EventsRequest] = None
     ) -> Iterator[str]:
         """Subscribe to Trade Events (SSE).
 
         Args:
-            events_filter (Optional[GetEventsRequest]): Since, until, and id filters.
+            events_filter (Optional[GetV2EventsRequest]): Time bounds, or ULID
+                ``since_id`` and ``until_id``.
 
         Returns:
             Iterator[str]: Event payloads as they arrive.

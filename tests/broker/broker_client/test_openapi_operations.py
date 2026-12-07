@@ -7,12 +7,14 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from alpaca.broker._generated.models import CIPInfo as GeneratedCIPInfo
+from alpaca.broker._generated.models import Order as GeneratedOrder
 from alpaca.broker.client import BrokerClient
 from alpaca.broker.models import (
     ClockResp,
     CryptoTransfer,
     CryptoWallet,
     DemoFundingTransfer,
+    JITReportDownloadURL,
     PublicCalendarResp,
     SettlementAccount,
     SettlementTransfer,
@@ -39,7 +41,6 @@ from alpaca.broker.requests import (
     GetEodAggregatePositionsRequest,
     GetEodCashInterestReportRequest,
     GetEodPositionsRequest,
-    GetEventsRequest,
     GetFpslAccountLoansRequest,
     GetInstantFundingAccountLimitsRequest,
     GetInstantFundingReportsRequest,
@@ -59,6 +60,7 @@ from alpaca.broker.requests import (
     GetV1TradingAccountsAccountIdOrdersEstimationRequest,
     GetV2CalendarRequest,
     GetV2ClockRequest,
+    GetV2EventsRequest,
     ListAcatsTransfersForAccountRequest,
     ListAcatsTransfersRequest,
     ListCryptoWalletsRequest,
@@ -958,8 +960,9 @@ _CASES = [
         "/v2beta1/events/activities",
         (),
         {
-            "events_filter": GetEventsRequest(
-                since="2026-01-01T00:00:00Z", until="2026-01-02T00:00:00Z"
+            "events_filter": GetV2EventsRequest(
+                since_id="01ARZ3NDEKTSV4RRFFQ69G5FAV",
+                until_id="01ARZ3NDEKTSV4RRFFQ69G5FB0",
             )
         },
         "sse",
@@ -969,7 +972,7 @@ _CASES = [
         "get",
         "/v2/events/admin-actions",
         (),
-        {"events_filter": GetEventsRequest(since="2026-01-01T00:00:00Z")},
+        {"events_filter": GetV2EventsRequest(since="2026-01-01T00:00:00Z")},
         "sse",
     ),
     (
@@ -977,7 +980,7 @@ _CASES = [
         "get",
         "/v2/events/funding/status",
         (),
-        {"events_filter": GetEventsRequest(since="2026-01-01", until="2026-01-02")},
+        {"events_filter": GetV2EventsRequest(since="2026-01-01", until="2026-01-02")},
         "sse",
     ),
     (
@@ -985,7 +988,7 @@ _CASES = [
         "get",
         "/v2/events/ipos",
         (),
-        {"events_filter": GetEventsRequest(since="2026-01-01T00:00:00Z")},
+        {"events_filter": GetV2EventsRequest(since="2026-01-01T00:00:00Z")},
         "sse",
     ),
     (
@@ -994,7 +997,7 @@ _CASES = [
         "/v2/events/journals/status",
         (),
         {
-            "events_filter": GetEventsRequest(
+            "events_filter": GetV2EventsRequest(
                 id="journal-1", since="2026-01-01T00:00:00Z"
             )
         },
@@ -1005,7 +1008,7 @@ _CASES = [
         "get",
         "/v2/events/system",
         (),
-        {"events_filter": GetEventsRequest(since="2026-01-01T00:00:00Z")},
+        {"events_filter": GetV2EventsRequest(since="2026-01-01T00:00:00Z")},
         "sse",
     ),
     (
@@ -1013,7 +1016,7 @@ _CASES = [
         "get",
         "/v2/events/trades",
         (),
-        {"events_filter": GetEventsRequest(since="2026-01-01", until="2026-01-02")},
+        {"events_filter": GetV2EventsRequest(since="2026-01-01", until="2026-01-02")},
         "sse",
     ),
 ]
@@ -1365,6 +1368,74 @@ def test_tokenization_responses_follow_oas(reqmock, name, raw_data):
         assert parsed.qty == example["qty"]
         assert parsed.created_at.isoformat() == "2025-11-04T18:38:01.942282+00:00"
         assert "id" not in type(parsed).model_fields
+
+
+def test_get_jit_report_requests_a_download_url(reqmock):
+    payload = {
+        "expires_at": "2026-04-14T23:55:00Z",
+        "filename": "ALPC-2026-04-14-common_stock-detail.csv",
+        "url": "https://files.example/report.csv",
+    }
+    reqmock.get(f"{_BASE}/v1/transfers/jit/reports", json=payload)
+    client = BrokerClient("key-id", "secret-key", sandbox=True)
+
+    report = client.get_jit_report(
+        GetJitReportRequest(report_type="detail", system_date="2026-01-01")
+    )
+
+    query = parse_qs(urlparse(reqmock.request_history[0].url).query)
+    assert query["response_type"] == ["download_url"]
+    assert isinstance(report, JITReportDownloadURL)
+    assert report.filename == payload["filename"]
+    assert report.url == payload["url"]
+
+
+def test_get_jit_report_keeps_an_explicit_response_type(reqmock):
+    reqmock.get(f"{_BASE}/v1/transfers/jit/reports", json={"marker": "inline"})
+    client = _client()
+
+    client.get_jit_report(
+        GetJitReportRequest(
+            report_type="detail",
+            system_date="2026-01-01",
+            response_type="inline",
+        )
+    )
+
+    query = parse_qs(urlparse(reqmock.request_history[0].url).query)
+    assert query["response_type"] == ["inline"]
+
+
+def test_estimate_order_parses_the_generated_broker_order(reqmock):
+    payload = {
+        "id": _OTHER,
+        "symbol": "AAPL",
+        "swap_rate": "1.25",
+        "swap_fee_bps": "45",
+        "settlement_currency": "EUR",
+    }
+    reqmock.post(
+        f"{_BASE}/v1/trading/accounts/{_ACCOUNT}/orders/estimation",
+        json=payload,
+    )
+    client = BrokerClient("key-id", "secret-key", sandbox=True)
+
+    order = client.estimate_order_for_account(
+        _ACCOUNT,
+        GetV1TradingAccountsAccountIdOrdersEstimationRequest(
+            symbol="AAPL",
+            side="buy",
+            type="market",
+            time_in_force="day",
+            notional="40",
+        ),
+    )
+
+    assert isinstance(order, GeneratedOrder)
+    assert order.symbol == "AAPL"
+    assert order.swap_rate == "1.25"
+    assert order.swap_fee_bps == "45"
+    assert order.settlement_currency == "EUR"
 
 
 def test_cip_methods_issue_http_requests(reqmock):

@@ -28,6 +28,8 @@ from alpaca.data.historical.utils import (
 from alpaca.data.models import BarSet, QuoteSet, TradeSet
 
 _ENVELOPE_META = {"next_page_token", "symbol", "currency"}
+# Market Data OAS `limit` maximum on stock bars, quotes, trades, and auctions.
+_STOCK_PAGE_LIMIT = 10_000
 
 
 def _envelope_item_count(body: Dict[str, Any]) -> int:
@@ -787,7 +789,10 @@ class StockHistoricalDataClient(RESTClient):
             handle_pagination = PaginationType.NONE
 
         if handle_pagination == PaginationType.NONE:
-            raw = self.get(path=path, data=params)
+            query = dict(params)
+            if query.get("limit") is not None:
+                query["limit"] = min(int(query["limit"]), _STOCK_PAGE_LIMIT)
+            raw = self.get(path=path, data=query)
             if self._use_raw_data:
                 return raw
             return self._parse_envelope(model, parse, raw)
@@ -844,7 +849,7 @@ class StockHistoricalDataClient(RESTClient):
             if remaining is not None and remaining < 1:
                 break
             if remaining is not None:
-                query["limit"] = remaining
+                query["limit"] = min(remaining, _STOCK_PAGE_LIMIT)
             if page_token is None:
                 query.pop("page_token", None)
             else:

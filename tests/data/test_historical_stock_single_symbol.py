@@ -112,6 +112,43 @@ def test_get_stock_bars_for_symbol(reqmock, stock_client: StockHistoricalDataCli
     assert reqmock.called_once
 
 
+def test_stock_pages_stay_within_the_route_limit(
+    reqmock, raw_stock_client: StockHistoricalDataClient
+):
+    # These routes reject limit above 10000. A larger total is several pages.
+    seen = []
+
+    def callback(request, context):
+        seen.append(request.qs["limit"][0])
+        token = request.qs.get("page_token", [None])[0]
+        if token is None:
+            return {
+                "bars": [{}] * 10000,
+                "symbol": "AAPL",
+                "next_page_token": "p1",
+            }
+        return {"bars": [{}] * 5000, "symbol": "AAPL", "next_page_token": "p2"}
+
+    reqmock.get("https://data.alpaca.markets/v2/stocks/AAPL/bars", json=callback)
+    request = StockBarsForSymbolRequest(
+        symbol="AAPL", timeframe=TimeFrame.Day, limit=15000
+    )
+
+    pages = list(
+        raw_stock_client.get_stock_bars_for_symbol(
+            request, handle_pagination=PaginationType.ITERATOR
+        )
+    )
+
+    assert seen == ["10000", "5000"]
+    assert len(pages) == 2
+    assert reqmock.call_count == 2
+
+    raw_stock_client.get_stock_bars_for_symbol(request)
+    assert seen[-1] == "10000"
+    assert reqmock.call_count == 3
+
+
 def test_get_stock_bars_for_symbol_can_merge_or_iterate_pages(
     reqmock, stock_client: StockHistoricalDataClient
 ):

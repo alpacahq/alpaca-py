@@ -188,6 +188,7 @@ class BrokerOperations:
         headers = self._get_default_headers()
         headers["Connection"] = "keep-alive"
         headers["Cache-Control"] = "no-cache"
+        headers["Content-Type"] = "text/event-stream"
         headers["Accept"] = "text/event-stream"
         return headers
 

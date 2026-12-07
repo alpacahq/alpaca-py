@@ -1070,6 +1070,7 @@ def test_broker_operation_request_and_response(
     assert actual_query == {key: [value] for key, value in expected_query.items()}
     if kind == "sse":
         assert sent.headers["Accept"] == "text/event-stream"
+        assert sent.headers["Content-Type"] == "text/event-stream"
     if "request" in kwargs:
         assert sent.json() == _wire_body(kwargs["request"])
     elif kind == "object":
@@ -1206,6 +1207,7 @@ def test_sse_refuses_redirects_and_closes_the_response(reqmock):
 
     assert len(reqmock.request_history) == 1
     assert reqmock.request_history[0].headers["Accept"] == "text/event-stream"
+    assert reqmock.request_history[0].headers["Content-Type"] == "text/event-stream"
 
 
 def test_sse_http_error_raises_api_error(reqmock):

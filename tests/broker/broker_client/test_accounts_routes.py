@@ -52,6 +52,15 @@ def test_create_account_request_requires_each_disclosure(missing_field: str):
         )
 
 
+def test_create_account_request_missing_identity():
+    with pytest.raises(ValueError, match="identity"):
+        CreateAccountRequest(
+            agreements=factory.create_dummy_agreements(),
+            contact=factory.create_dummy_contact(),
+            disclosures=factory.create_dummy_disclosures(),
+        )
+
+
 def test_create_account(reqmock, client: BrokerClient):
     created_id = "0d969814-40d6-4b2b-99ac-2e37427f1ad2"
 

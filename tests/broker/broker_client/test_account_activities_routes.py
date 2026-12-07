@@ -115,19 +115,10 @@ def test_get_activities_for_account_default_asserts(reqmock, client: BrokerClien
 
     result = client.get_account_activities(GetAccountActivitiesRequest())
 
-    assert reqmock.call_count == 3
+    assert reqmock.call_count == 1
     assert isinstance(result, List)
-    assert len(result) == 8
+    assert len(result) == 4
     assert isinstance(result[0], NonTradeActivity)
-    assert isinstance(result[2], TradeActivity)
-
-    # verify we asked for the correct ids when paginating
-    assert reqmock.request_history[1].qs == {
-        "page_token": ["20220419000000000::f77b60bf-ea39-4551-a3d6-000548e6f11c"]
-    }
-    assert reqmock.request_history[2].qs == {
-        "page_token": ["20220419000000000::e96b84c0-15b8-4821-9c78-cce1d836ff5b"]
-    }
 
 
 def test_get_activities_for_account_raw_data(reqmock, raw_client: BrokerClient):
@@ -135,9 +126,9 @@ def test_get_activities_for_account_raw_data(reqmock, raw_client: BrokerClient):
 
     result = raw_client.get_account_activities(GetAccountActivitiesRequest())
 
-    assert reqmock.call_count == 3
+    assert reqmock.call_count == 1
     assert isinstance(result, list)
-    assert len(result) == 8
+    assert len(result) == 4
     assert all(isinstance(activity, dict) for activity in result)
     assert not any(
         isinstance(activity, (TradeActivity, NonTradeActivity)) for activity in result

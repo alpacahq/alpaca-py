@@ -953,7 +953,7 @@ class GetLocatesRequest(NonEmptyRequest):
     Attributes:
         page_token (Optional[str]): Token for the next page of results.
         limit (Optional[int]): Maximum number of locates to return.
-        status (Optional[LocateStatus]): ``active``, ``expired``, or ``rejected``.
+        status (Optional[LocateStatus]): Only return locates with this status. See :class:`~alpaca.trading.enums.LocateStatus`.
         symbol (Optional[str]): Stock symbol.
         start (Optional[date]): Inclusive start date.
         end (Optional[date]): Inclusive end date.

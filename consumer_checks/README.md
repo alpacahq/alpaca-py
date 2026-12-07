@@ -114,6 +114,14 @@ not deterministic, so the frames are fixed rather than captured from the paper
 API. A `{"$timestamp": [seconds, nanoseconds]}` value is packed as a msgpack
 timestamp. See `scenarios/market_data_streams.py`.
 
+Fixed responses also cover subscription-gated fixed-income and logo success
+paths, and a finite corporate-action SSE stream (`scenarios/other_market_data.py`).
+For a binary response, use `{"status": 200, "base64": "..."}`. Optional
+`"headers": {"Content-Type": "image/png"}` (or `"text/event-stream"` for SSE)
+overrides the default response headers. These scenarios remain stubbed in every
+mode, including live mode; they check SDK behavior without verifying live API
+access or delivery.
+
 ## API that is not released yet: `since`
 
 A scenario for API that only exists on `master` sets the first release that
@@ -315,11 +323,12 @@ of dicts while typed as `List[Calendar] | dict`.
 covers it has a recording, since replay skips scenarios without one. It also
 shows how many have a scenario that is not recorded yet. Every method of
 `TradingClient`, of `BrokerClient`, of the market-data REST clients (stock,
-crypto, options, news, screener, corporate actions), and of the market-data
-stream clients (stock, crypto, options, news) has a scenario. REST market-data
-scenarios are read only and use the feeds every paper account has: IEX for
-stocks and `indicative` for options. Fixed past dates keep requests identical
-on replay. Stream scenarios use the same default feeds and fixed frames.
+crypto, options, news, screener, corporate actions, fixed-income and logo), and
+of the market-data stream clients (stock, crypto, options, news) has a
+scenario. REST market-data scenarios are read only and use the feeds every
+paper account has: IEX for stocks and `indicative` for options. Fixed past
+dates keep requests identical on replay. Stream scenarios use the same default
+feeds and fixed frames.
 Where data has to be current (option contracts expire), the scenario picks it
 from an earlier response, such as the option chain, which replay serves back.
 
@@ -332,6 +341,12 @@ from an earlier response, such as the option chain, which replay serves back.
 - OAuth (`oauth_token`) and `url_override` clients are not exercised.
 - `TradingStream` has no scenario yet. It is a trading socket (JSON, not the
   market-data msgpack stream) and is not part of the coverage gate.
+- Corporate-action SSE has a finite stubbed scenario covering filters, the
+  reconnect header and event payloads. The recorder buffers complete responses;
+  live stream delivery and reconnect behavior still need live validation.
+- Fixed-income latest prices and quotes, and company logos, use stubbed success
+  responses because the consumer account lacks the required subscriptions (403).
+  Live API access is not checked for these endpoints.
 - `BrokerClient` has a scenario for every public method. The event streams and
   `get_all_accounts_positions` are stubbed and recorded. The rest call the
   sandbox and are recorded with `make consumer-record` once

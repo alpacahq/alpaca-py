@@ -36,10 +36,10 @@ class PaginationType(str, Enum):
     market data (bars, quotes, trades) methods that support pagination.
 
     Attributes:
-        NONE: Requests that we perform no pagination of results and just return the single response the API gave us.
-        FULL: Requests that we perform all the pagination and return just a single List/dict/etc containing all the
-          results. This is the default for most functions.
-        ITERATOR: Requests that we return an Iterator that yields one "page" of results at a time
+        NONE: Return the single page the API gave us. This is the default for list methods.
+          Pass the page's ``next_page_token`` back as ``page_token`` to continue.
+        FULL: Fetch every page and return one List/dict/etc containing all the results.
+        ITERATOR: Return an Iterator that yields one page of results at a time.
     """
 
     NONE = "none"

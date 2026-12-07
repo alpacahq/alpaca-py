@@ -997,14 +997,6 @@ def _reject_conflicting_activity_dates(values: dict) -> None:
         raise ValueError("Cannot set date and until at the same time")
 
 
-def _activity_types_is_set(activity_types: Optional[Union[str, List[str]]]) -> bool:
-    if activity_types is None:
-        return False
-    if isinstance(activity_types, str):
-        return activity_types != ""
-    return len(activity_types) > 0
-
-
 class GetAccountActivitiesRequest(NonEmptyRequest):
     """
     Filters for ``GET /v2/account/activities``.
@@ -1033,9 +1025,9 @@ class GetAccountActivitiesRequest(NonEmptyRequest):
             return values
 
         _reject_conflicting_activity_dates(values)
-        if values.get("category") is not None and _activity_types_is_set(
-            values.get("activity_types")
-        ):
+        # An empty string or empty list means "no activity types", so it can
+        # still be combined with ``category``.
+        if values.get("category") is not None and values.get("activity_types"):
             raise ValueError("Cannot set category and activity_types at the same time")
 
         return values

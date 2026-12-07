@@ -1133,7 +1133,12 @@ def test_crypto_lists_parse_array_or_object(
     else:
         parsed = result
     assert isinstance(parsed, model)
-    assert str(parsed.id) == item["id"]
+    # CryptoWallet has no id in the OpenAPI schema. The other models do.
+    if model is CryptoWallet:
+        assert parsed.address == item["address"]
+        assert parsed.chain == item["chain"]
+    else:
+        assert str(parsed.id) == item["id"]
 
 
 def test_v2_clock_and_calendar_parse_responses(reqmock, client: BrokerClient):

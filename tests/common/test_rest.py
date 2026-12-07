@@ -30,6 +30,24 @@ def test_rest_client_default_headers_include_user_agent(trading_client: TradingC
     assert headers["User-Agent"] == get_default_user_agent()
 
 
+def test_post_merges_caller_headers_onto_defaults(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    reqmock.post(f"{BaseURL.TRADING_PAPER.value}/v2/tokenization/mint", json={})
+
+    trading_client.post(
+        "/tokenization/mint",
+        {"qty": "1"},
+        headers={"Idempotency-Key": "mint-key"},
+    )
+
+    sent = reqmock.last_request.headers
+    assert sent["Idempotency-Key"] == "mint-key"
+    assert sent["APCA-API-KEY-ID"] == "key-id"
+    assert sent["APCA-API-SECRET-KEY"] == "secret-key"
+    assert sent["User-Agent"] == get_default_user_agent()
+
+
 def test_request_sends_user_agent_header(
     reqmock: Mocker, trading_client: TradingClient
 ):
@@ -103,6 +121,23 @@ def test_request_raises_after_exhausting_retries(
 
     # One initial attempt plus one retry per configured retry attempt.
     assert reqmock.call_count == DEFAULT_RETRY_ATTEMPTS + 1
+
+
+def test_request_raw_refuses_redirects(reqmock: Mocker, trading_client: TradingClient):
+    captured = {}
+    real_request = trading_client._session.request
+
+    def record_request(method, url, **kwargs):
+        captured.update(kwargs)
+        return real_request(method, url, **kwargs)
+
+    trading_client._session.request = record_request
+    reqmock.get("https://example.test/stream", text="ok")
+
+    response = trading_client._request_raw("GET", "https://example.test/stream")
+
+    response.close()
+    assert captured["allow_redirects"] is False
 
 
 def test_zero_retries_raise_on_first_rate_limit(reqmock: Mocker, monkeypatch):

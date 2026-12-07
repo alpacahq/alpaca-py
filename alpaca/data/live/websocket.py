@@ -3,6 +3,7 @@ import inspect
 import logging
 import threading
 from collections import defaultdict
+from datetime import timedelta
 from enum import Enum
 from typing import Any, Callable, Coroutine, Dict, List, Optional, Tuple, Union
 
@@ -604,10 +605,35 @@ class DataStream:
             if self._run is run:
                 self._run = None
 
-    def run(self) -> None:
-        """Starts up the websocket connection's event loop"""
+    async def _run_with_duration(self, duration: timedelta) -> None:
+        async def _stop_after_duration() -> None:
+            await asyncio.sleep(duration.total_seconds())
+            self.stop()
+
+        timer_task = asyncio.create_task(_stop_after_duration())
         try:
-            asyncio.run(self._run_forever())
+            await self._run_forever()
+        finally:
+            timer_task.cancel()
+            try:
+                await timer_task
+            except asyncio.CancelledError:
+                pass
+
+    def run(self, duration: Optional[timedelta] = None) -> None:
+        """Starts up the websocket connection's event loop.
+
+        Args:
+            duration (Optional[timedelta]): Optional maximum duration to run the
+                stream before stopping gracefully. If None, runs until stopped.
+        """
+        if duration is not None and duration.total_seconds() <= 0:
+            raise ValueError("duration must be positive")
+        try:
+            if duration is not None:
+                asyncio.run(self._run_with_duration(duration))
+            else:
+                asyncio.run(self._run_forever())
         except KeyboardInterrupt:
             print("keyboard interrupt, bye")
             pass

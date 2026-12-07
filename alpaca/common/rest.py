@@ -104,6 +104,7 @@ class RESTClient(ABC):
         base_url: Optional[Union[BaseURL, str]] = None,
         api_version: Optional[str] = None,
         headers: Optional[dict] = None,
+        params: Optional[dict] = None,
     ) -> HTTPResult:
         """Prepares and submits HTTP requests to given API endpoint and returns response.
         Handles retrying if 429 (Rate Limit) error arises.
@@ -117,10 +118,21 @@ class RESTClient(ABC):
             api_version (Optional[str]): The API version. Defaults to None.
             headers (Optional[dict]): Extra request headers merged onto the default
              auth and User-Agent headers. A name already set by the defaults is replaced.
+            params (Optional[dict]): Query parameters for methods that also send a body.
+             GET and DELETE send ``data`` as the query string, so ``params`` is rejected there.
+
+        Raises:
+            ValueError: Raised if ``params`` is given for a GET or DELETE request.
 
         Returns:
             HTTPResult: The response from the API
         """
+        if params and method.upper() in ["GET", "DELETE"]:
+            raise ValueError(
+                f"`params` is not supported for {method.upper()} requests; "
+                "pass the query parameters as `data`"
+            )
+
         base_url = base_url or self._base_url
         version = api_version if api_version else self._api_version
         url: str = base_url + "/" + version + path
@@ -142,6 +154,8 @@ class RESTClient(ABC):
             opts["params"] = data
         else:
             opts["json"] = data
+            if params:
+                opts["params"] = params
 
         retry = self._retry
 
@@ -323,6 +337,8 @@ class RESTClient(ABC):
         path: str,
         data: Optional[Union[dict, List[dict]]] = None,
         headers: Optional[dict] = None,
+        params: Optional[dict] = None,
+        api_version: Optional[str] = None,
     ) -> HTTPResult:
         """Performs a single POST request
 
@@ -331,37 +347,52 @@ class RESTClient(ABC):
             data (Optional[Union[dict, List[dict]]): The json payload as a dict of values to be converted.
              Defaults to None.
             headers (Optional[dict]): Extra request headers merged onto the default headers.
+            params (Optional[dict]): Query parameters sent alongside the body.
+            api_version (Optional[str]): Overrides the client API version for this request.
 
         Returns:
             dict: The response
         """
-        return self._request("POST", path, data, headers=headers)
+        return self._request(
+            "POST",
+            path,
+            data,
+            api_version=api_version,
+            headers=headers,
+            params=params,
+        )
 
-    def put(self, path: str, data: Optional[dict] = None) -> dict:
+    def put(
+        self, path: str, data: Optional[dict] = None, params: Optional[dict] = None
+    ) -> dict:
         """Performs a single PUT request
 
         Args:
             path (str): The API endpoint path
             data (Optional[dict]): The json payload as a dict of values to be converted.
              Defaults to None.
+            params (Optional[dict]): Query parameters sent alongside the body.
 
         Returns:
             dict: The response
         """
-        return self._request("PUT", path, data)
+        return self._request("PUT", path, data, params=params)
 
-    def patch(self, path: str, data: Optional[dict] = None) -> dict:
+    def patch(
+        self, path: str, data: Optional[dict] = None, params: Optional[dict] = None
+    ) -> dict:
         """Performs a single PATCH request
 
         Args:
             path (str): The API endpoint path
             data (Optional[dict]): The json payload as a dict of values to be converted.
              Defaults to None.
+            params (Optional[dict]): Query parameters sent alongside the body.
 
         Returns:
             dict: The response
         """
-        return self._request("PATCH", path, data)
+        return self._request("PATCH", path, data, params=params)
 
     def delete(self, path, data: Optional[Union[dict, str]] = None) -> dict:
         """Performs a single DELETE request

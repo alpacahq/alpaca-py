@@ -48,6 +48,35 @@ def test_post_merges_caller_headers_onto_defaults(
     assert sent["User-Agent"] == get_default_user_agent()
 
 
+@pytest.mark.parametrize("method", ["GET", "DELETE"])
+def test_request_rejects_params_for_get_and_delete(
+    reqmock: Mocker, trading_client: TradingClient, method: str
+):
+    with pytest.raises(ValueError, match="`params` is not supported"):
+        trading_client._request(method, "/orders", {"a": "1"}, params={"b": "2"})
+
+    assert reqmock.call_count == 0
+
+
+def test_get_rejects_params_passed_through_kwargs(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    with pytest.raises(ValueError, match="`params` is not supported"):
+        trading_client.get("/orders", {"a": "1"}, params={"b": "2"})
+
+    assert reqmock.call_count == 0
+
+
+def test_post_sends_params_as_query_string(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    reqmock.post(f"{BaseURL.TRADING_PAPER.value}/v2/watchlists", json={})
+
+    trading_client.post("/watchlists", {"name": "Tech"}, params={"name": "Tech"})
+
+    assert reqmock.last_request.qs == {"name": ["tech"]}
+
+
 def test_request_sends_user_agent_header(
     reqmock: Mocker, trading_client: TradingClient
 ):

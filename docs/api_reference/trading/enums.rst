@@ -132,3 +132,15 @@ PositionIntent
 ----------------------
 
 .. autoenum:: alpaca.trading.enums.PositionIntent
+
+
+LocateStatus
+------------
+
+.. autoenum:: alpaca.trading.enums.LocateStatus
+
+
+CalendarTimezoneParameter
+-------------------------
+
+.. autoenum:: alpaca.trading.enums.CalendarTimezoneParameter

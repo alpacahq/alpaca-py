@@ -331,20 +331,23 @@
   },
   "result": {
     "actions": {
-      "cash_dividends": [
-        {
-          "cusip": "037833100",
-          "ex_date": "2024-02-09",
-          "foreign": false,
-          "id": "35849a16-e94e-4f9a-b66f-a1333d6289af",
-          "payable_date": "2024-02-15",
-          "process_date": "2024-02-15",
-          "rate": 0.24,
-          "record_date": "2024-02-12",
-          "special": false,
-          "symbol": "AAPL"
-        }
-      ]
+      "corporate_actions": {
+        "cash_dividends": [
+          {
+            "cusip": "037833100",
+            "ex_date": "2024-02-09",
+            "foreign": false,
+            "id": "35849a16-e94e-4f9a-b66f-a1333d6289af",
+            "payable_date": "2024-02-15",
+            "process_date": "2024-02-15",
+            "rate": 0.24,
+            "record_date": "2024-02-12",
+            "special": false,
+            "symbol": "AAPL"
+          }
+        ]
+      },
+      "next_page_token": null
     },
     "actives": {
       "last_updated": "2026-11-07T00:59:00.05893082Z",
@@ -490,18 +493,19 @@
           "updated_at": "2024-03-04T17:27:21Z",
           "url": "https://www.benzinga.com/news/24/03/37462546/frank-slootman-steps-down-as-snowflake-ceo-leaves-behind-3-7b-legacy"
         }
-      ]
+      ],
+      "next_page_token": "MTcwOTU3MzI0MTAwMDAwMDAwMHwzNzQ2MjU0Ng=="
     }
   },
   "result_from": {
-    "alpaca-py": "0.45.0",
+    "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
-    "pandas": "3.1.0",
-    "pydantic": "2.14.2",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "raw_data.news_screener_corporate_actions_raw_responses",
-  "scenario_sha256": "db33f1eeebac56a2724a2db34b574ae93d013c483e6134285b1644a3e16046a1",
+  "scenario_sha256": "3b17f1069ca2f6079c5e7ee029481450238ebf37c9a7513a528814cc3f1854b8",
   "vars": {}
 }

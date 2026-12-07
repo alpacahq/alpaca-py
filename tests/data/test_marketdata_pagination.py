@@ -112,7 +112,7 @@ def test_iterator_pages_add_up_to_full_result(
             symbol_or_symbols=["AAPL", "MSFT"], timeframe=TimeFrame.Minute
         )
 
-    full = stock_client.get_stock_bars(request())
+    full = stock_client.get_stock_bars(request(), handle_pagination=PaginationType.FULL)
     iterated = list(
         stock_client.get_stock_bars(
             request(), handle_pagination=PaginationType.ITERATOR
@@ -226,7 +226,8 @@ def test_full_pagination_can_resume_from_page_token(
     rest = stock_client.get_stock_bars(
         StockBarsRequest(
             symbol_or_symbols="AAPL", timeframe=TimeFrame.Day, page_token="p1"
-        )
+        ),
+        handle_pagination=PaginationType.FULL,
     )
 
     assert [bar.timestamp.day for bar in rest["AAPL"]] == [3, 4]
@@ -272,7 +273,8 @@ def test_raw_iterator_yields_api_pages(reqmock, raw_stock_client):
 
     # FULL in raw mode keeps returning the merged, symbol keyed dict
     merged = raw_stock_client.get_stock_bars(
-        StockBarsRequest(symbol_or_symbols="AAPL", timeframe=TimeFrame.Day)
+        StockBarsRequest(symbol_or_symbols="AAPL", timeframe=TimeFrame.Day),
+        handle_pagination=PaginationType.FULL,
     )
     assert list(merged) == ["AAPL"]
     assert len(merged["AAPL"]) == 3

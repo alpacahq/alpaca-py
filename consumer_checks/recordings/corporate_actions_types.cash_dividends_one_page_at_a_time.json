@@ -1,0 +1,235 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "end",
+            "2024-02-29"
+          ],
+          [
+            "limit",
+            "1000"
+          ],
+          [
+            "sort",
+            "asc"
+          ],
+          [
+            "start",
+            "2024-02-01"
+          ],
+          [
+            "symbols",
+            "AAPL"
+          ],
+          [
+            "types",
+            "cash_dividend"
+          ]
+        ],
+        "url": "https://data.alpaca.markets/v1/corporate-actions"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "corporate_actions": {
+              "cash_dividends": [
+                {
+                  "cusip": "037833100",
+                  "ex_date": "2024-02-09",
+                  "foreign": false,
+                  "id": "a7932b15-f816-4f83-921e-998b524487c0",
+                  "process_date": "2024-02-16",
+                  "rate": 0.24,
+                  "special": false,
+                  "symbol": "AAPL"
+                }
+              ]
+            },
+            "next_page_token": "page-2"
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "end",
+            "2024-02-29"
+          ],
+          [
+            "limit",
+            "1000"
+          ],
+          [
+            "page_token",
+            "page-2"
+          ],
+          [
+            "sort",
+            "asc"
+          ],
+          [
+            "start",
+            "2024-02-01"
+          ],
+          [
+            "symbols",
+            "AAPL"
+          ],
+          [
+            "types",
+            "cash_dividend"
+          ]
+        ],
+        "url": "https://data.alpaca.markets/v1/corporate-actions"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "corporate_actions": {
+              "cash_dividends": [
+                {
+                  "cusip": "037833100",
+                  "ex_date": "2024-02-09",
+                  "foreign": false,
+                  "id": "a7932b15-f816-4f83-921e-998b524487c1",
+                  "process_date": "2024-02-16",
+                  "rate": 0.25,
+                  "special": false,
+                  "symbol": "AAPL"
+                }
+              ]
+            },
+            "next_page_token": null
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 200
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "first": {
+      "__type__": "CorporateActionsSet",
+      "fields": {
+        "data": {
+          "cash_dividends": [
+            {
+              "__type__": "CashDividend",
+              "fields": {
+                "corporate_action_type": "cash_dividends",
+                "cusip": "037833100",
+                "due_bill_off_date": null,
+                "due_bill_on_date": null,
+                "ex_date": {
+                  "__type__": "date",
+                  "value": "2024-02-09"
+                },
+                "foreign": false,
+                "id": {
+                  "__type__": "UUID",
+                  "value": "a7932b15-f816-4f83-921e-998b524487c0"
+                },
+                "payable_date": null,
+                "process_date": {
+                  "__type__": "date",
+                  "value": "2024-02-16"
+                },
+                "rate": 0.24,
+                "record_date": null,
+                "special": false,
+                "symbol": "AAPL"
+              }
+            }
+          ]
+        },
+        "next_page_token": "page-2"
+      }
+    },
+    "second": {
+      "__type__": "CorporateActionsSet",
+      "fields": {
+        "data": {
+          "cash_dividends": [
+            {
+              "__type__": "CashDividend",
+              "fields": {
+                "corporate_action_type": "cash_dividends",
+                "cusip": "037833100",
+                "due_bill_off_date": null,
+                "due_bill_on_date": null,
+                "ex_date": {
+                  "__type__": "date",
+                  "value": "2024-02-09"
+                },
+                "foreign": false,
+                "id": {
+                  "__type__": "UUID",
+                  "value": "a7932b15-f816-4f83-921e-998b524487c1"
+                },
+                "payable_date": null,
+                "process_date": {
+                  "__type__": "date",
+                  "value": "2024-02-16"
+                },
+                "rate": 0.25,
+                "record_date": null,
+                "special": false,
+                "symbol": "AAPL"
+              }
+            }
+          ]
+        },
+        "next_page_token": null
+      }
+    }
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "corporate_actions_types.cash_dividends_one_page_at_a_time",
+  "scenario_sha256": "0ef11a2e8957aad9d75459e6b0f2c314bfb8f5ef352765d5fa660e45f6978cd8",
+  "vars": {}
+}

@@ -56,8 +56,9 @@ class CorporateActionsClient(RESTClient):
         Args:
             request_params (CorporateActionsRequest): The request params to filter the corporate actions data.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
-              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns
-              one merged set. ``PaginationType.ITERATOR`` yields one page at a time.
+              ``PaginationType.NONE`` (one page). Pass that page's ``next_page_token`` back as the
+              request's ``page_token`` to fetch the next page. ``PaginationType.FULL`` fetches every page
+              and returns one merged set. ``PaginationType.ITERATOR`` yields one page at a time.
         """
         params = request_params.to_request_fields()
 

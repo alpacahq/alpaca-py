@@ -398,3 +398,64 @@ def test_get_corporate_actions_parses_the_types_without_a_handwritten_model(
         "reorganizations",
         "capital_gains_distributions",
     }
+
+
+def _cash_dividend(dividend_id: str, symbol: str) -> dict:
+    return {
+        "id": dividend_id,
+        "cusip": "037833100",
+        "symbol": symbol,
+        "rate": 0.24,
+        "special": False,
+        "foreign": False,
+        "process_date": "2024-02-16",
+        "ex_date": "2024-02-09",
+    }
+
+
+def test_get_corporate_actions_resumes_from_page_token(
+    reqmock, corporate_actions_client: CorporateActionsClient
+):
+    pages = [
+        {
+            "corporate_actions": {
+                "cash_dividends": [
+                    _cash_dividend("a7932b15-f816-4f83-921e-998b524487c0", "AAPL")
+                ]
+            },
+            "next_page_token": "page-2",
+        },
+        {
+            "corporate_actions": {
+                "cash_dividends": [
+                    _cash_dividend("a7932b15-f816-4f83-921e-998b524487c1", "MSFT")
+                ]
+            },
+            "next_page_token": None,
+        },
+    ]
+    seen = []
+
+    def callback(request, context):
+        token = request.qs.get("page_token", [None])[0]
+        seen.append(request.qs)
+        return pages[0 if token is None else 1]
+
+    reqmock.get("https://data.alpaca.markets/v1/corporate-actions", json=callback)
+    request = CorporateActionsRequest(symbols=["AAPL"], start=date(2024, 1, 1))
+
+    first = corporate_actions_client.get_corporate_actions(request)
+
+    assert reqmock.call_count == 1
+    assert "page_token" not in seen[0]
+    assert first.next_page_token == "page-2"
+    assert first["cash_dividends"][0].symbol == "AAPL"
+
+    second = corporate_actions_client.get_corporate_actions(
+        request.model_copy(update={"page_token": first.next_page_token})
+    )
+
+    assert reqmock.call_count == 2
+    assert seen[1]["page_token"] == ["page-2"]
+    assert second.next_page_token is None
+    assert second["cash_dividends"][0].symbol == "MSFT"

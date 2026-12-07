@@ -725,6 +725,8 @@ class CorporateActionsRequest(NonEmptyRequest):
         ids (Optional[List[str]]): The list of corporate action IDs. This parameter is mutually exclusive with all other filters (symbols, types, start, end).
         limit (Optional[int]): Upper limit of number of data points to return. (default: 1000)
         sort (Optional[Sort]): The chronological order of response based on the timestamp. Defaults to ASC.
+        page_token (Optional[str]): Resume from this page. Use the ``next_page_token`` of a page returned with
+          ``handle_pagination=PaginationType.NONE`` or ``PaginationType.ITERATOR``.
     """
 
     symbols: Optional[List[str]] = None
@@ -735,3 +737,4 @@ class CorporateActionsRequest(NonEmptyRequest):
     ids: Optional[List[str]] = None
     limit: Optional[int] = 1000
     sort: Optional[Sort] = Sort.ASC
+    page_token: Optional[str] = None

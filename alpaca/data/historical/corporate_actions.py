@@ -1,10 +1,19 @@
 from typing import Iterator, Optional, Union
 
+import sseclient
+from requests.exceptions import ConnectionError, ReadTimeout
+from urllib3.exceptions import ReadTimeoutError
+
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData
 from alpaca.data.models.corporate_actions import CorporateActionsSet
-from alpaca.data.requests import CorporateActionsRequest
+from alpaca.data.requests import CorporateActionEventsRequest, CorporateActionsRequest
+
+# Market-data SSE writes a ``:heartbeat`` comment every 10 seconds. Three missed
+# beats is long enough to ignore one late comment and short enough that a
+# half-open socket stops the iterator instead of blocking it forever.
+_CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS = 30
 
 
 class CorporateActionsClient(RESTClient):
@@ -78,3 +87,63 @@ class CorporateActionsClient(RESTClient):
             set_type=CorporateActionsSet,
             handle_pagination=handle_pagination,
         )
+
+    def get_corporate_action_events(
+        self, request_params: Optional[CorporateActionEventsRequest] = None
+    ) -> Iterator:
+        """
+        Subscribes to the corporate-actions SSE stream.
+
+        The client itself is version ``v1``. This stream is ``v1beta1``, so the
+        request URL is ``/v1beta1/events/corporate-actions`` and does not use the
+        client API version prefix.
+
+        Args:
+            request_params: Query filters and the optional ``Last-Event-Id`` reconnect header.
+
+        Returns:
+            Iterator: Yields event payloads as they arrive.
+
+        Raises:
+            requests.exceptions.Timeout: No bytes arrived for 30 seconds, including
+                a stall after events have started. The caller can reconnect with
+                ``last_event_id``.
+        """
+        params = {}
+        headers = self._get_sse_headers()
+
+        if request_params is not None:
+            params = request_params.to_request_fields()
+            if request_params.last_event_id:
+                headers["Last-Event-Id"] = request_params.last_event_id
+
+        url = self._base_url + "/v1beta1/events/corporate-actions"
+        response = self._request_raw(
+            "GET",
+            url,
+            params=params,
+            headers=headers,
+            stream=True,
+            timeout=_CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS,
+        )
+
+        client = sseclient.SSEClient(response)
+        try:
+            for event in client.events():
+                yield event.data
+        except ConnectionError as error:
+            # requests turns a read timeout inside iter_content into
+            # ConnectionError. A dropped socket stays a ConnectionError.
+            cause = error.args[0] if error.args else None
+            if isinstance(cause, ReadTimeoutError):
+                raise ReadTimeout(error) from error
+            raise
+        finally:
+            response.close()
+
+    def _get_sse_headers(self) -> dict:
+        headers = self._get_default_headers()
+        headers["Connection"] = "keep-alive"
+        headers["Cache-Control"] = "no-cache"
+        headers["Accept"] = "text/event-stream"
+        return headers

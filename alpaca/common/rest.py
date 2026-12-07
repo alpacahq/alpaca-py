@@ -119,10 +119,20 @@ class RESTClient(ABC):
             headers (Optional[dict]): Extra request headers merged onto the default
              auth and User-Agent headers. A name already set by the defaults is replaced.
             params (Optional[dict]): Query parameters for methods that also send a body.
+             GET and DELETE send ``data`` as the query string, so ``params`` is rejected there.
+
+        Raises:
+            ValueError: Raised if ``params`` is given for a GET or DELETE request.
 
         Returns:
             HTTPResult: The response from the API
         """
+        if params and method.upper() in ["GET", "DELETE"]:
+            raise ValueError(
+                f"`params` is not supported for {method.upper()} requests; "
+                "pass the query parameters as `data`"
+            )
+
         base_url = base_url or self._base_url
         version = api_version if api_version else self._api_version
         url: str = base_url + "/" + version + path

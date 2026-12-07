@@ -1233,7 +1233,8 @@ class GetV3ClockRequest(NonEmptyRequest):
     Filters for ``GET /v3/clock``.
 
     Attributes:
-        markets (Optional[str]): Comma-separated market acronyms, such as ``NYSE,LSE``.
+        markets (Optional[str]): Comma-separated market codes, such as ``NYSE,LSE``. See the
+            `supported markets <https://docs.alpaca.markets/us/reference/clock-1#query-params-markets>`_.
         time (Optional[datetime]): Instant at which to evaluate the clocks.
     """
 

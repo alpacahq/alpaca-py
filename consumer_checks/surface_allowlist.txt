@@ -22,6 +22,14 @@ param:StockHistoricalDataClient.get_stock_bars_for_symbol(handle_pagination)  # 
 param:StockHistoricalDataClient.get_stock_quotes_for_symbol(handle_pagination)  # as above
 param:StockHistoricalDataClient.get_stock_trades_for_symbol(handle_pagination)  # as above
 
+# Asset, clock and calendar methods take a keyword-only generated flag that returns
+# the OpenAPI-generated type. Scenarios are recorded with the BASELINE release,
+# which has no such parameter, so none can pass it yet.
+param:TradingClient.get_all_assets(generated)  # opt-in generated return type; no recorded scenario can pass it
+param:TradingClient.get_asset(generated)  # as above
+param:TradingClient.get_calendar(generated)  # as above
+param:TradingClient.get_clock(generated)  # as above
+
 # Generated Trading types (alpaca.trading._generated) served through the public
 # modules. The patterns below are classes, not single fields, so they stay valid
 # as fields change. Narrow or remove each one when the client starts using it.

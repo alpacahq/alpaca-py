@@ -138,3 +138,9 @@ LocateStatus
 ------------
 
 .. autoenum:: alpaca.trading.enums.LocateStatus
+
+
+CalendarTimezoneParameter
+-------------------------
+
+.. autoenum:: alpaca.trading.enums.CalendarTimezoneParameter

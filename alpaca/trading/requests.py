@@ -1218,7 +1218,9 @@ class GetV3CalendarRequest(NonEmptyRequest):
     Attributes:
         start (Optional[date]): Inclusive range start.
         end (Optional[date]): Inclusive range end.
-        timezone (Optional[CalendarTimezoneParameter]): ``UTC`` when timestamps should be UTC.
+        timezone (Optional[CalendarTimezoneParameter]): Timezone of the returned times. Omit it
+            for the market's own timezone, or pass ``UTC`` to get UTC. See
+            :class:`~alpaca.trading.enums.CalendarTimezoneParameter`.
     """
 
     start: Optional[date] = None

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
 
 from alpaca.trading.models import Asset, Watchlist
 from alpaca.trading.requests import CreateWatchlistRequest, UpdateWatchlistRequest
@@ -13,8 +13,11 @@ from ._broker import expect_client_error, opened_account
 BROKER = "broker"
 
 
-def _symbols(assets: Optional[List[Asset]]) -> List[str]:
-    return sorted(asset.symbol for asset in assets or [])
+def _symbols(watchlist: Watchlist) -> list[str]:
+    # assets is Asset | Assets. Callers read symbol; payloads still parse as Asset.
+    assets = watchlist.assets or []
+    assert all(isinstance(asset, Asset) for asset in assets)
+    return sorted(asset.symbol for asset in assets)
 
 
 @scenario(
@@ -40,7 +43,7 @@ def watchlist_lifecycle(ctx: Context) -> Dict[str, Any]:
         assert isinstance(created, Watchlist)
         try:
             assert created.name == name
-            assert _symbols(created.assets) == ["AAPL"]
+            assert _symbols(created) == ["AAPL"]
 
             all_lists = ctx.broker.get_watchlists_for_account(account_id)
             assert isinstance(all_lists, list)
@@ -51,7 +54,7 @@ def watchlist_lifecycle(ctx: Context) -> Dict[str, Any]:
 
             fetched = ctx.broker.get_watchlist_for_account_by_id(account_id, created.id)
             assert isinstance(fetched, Watchlist)
-            assert _symbols(fetched.assets) == ["AAPL"]
+            assert _symbols(fetched) == ["AAPL"]
 
             updated = ctx.broker.update_watchlist_for_account_by_id(
                 account_id,
@@ -62,19 +65,19 @@ def watchlist_lifecycle(ctx: Context) -> Dict[str, Any]:
             )
             assert isinstance(updated, Watchlist)
             assert updated.name == f"{name}-renamed"
-            assert _symbols(updated.assets) == ["AAPL", "MSFT"]
+            assert _symbols(updated) == ["AAPL", "MSFT"]
 
             added = ctx.broker.add_asset_to_watchlist_for_account_by_id(
                 account_id, created.id, "GOOGL"
             )
             assert isinstance(added, Watchlist)
-            assert _symbols(added.assets) == ["AAPL", "GOOGL", "MSFT"]
+            assert _symbols(added) == ["AAPL", "GOOGL", "MSFT"]
 
             removed = ctx.broker.remove_asset_from_watchlist_for_account_by_id(
                 account_id, created.id, "AAPL"
             )
             assert isinstance(removed, Watchlist)
-            assert _symbols(removed.assets) == ["GOOGL", "MSFT"]
+            assert _symbols(removed) == ["GOOGL", "MSFT"]
         finally:
             ctx.broker.delete_watchlist_from_account_by_id(account_id, created.id)
 

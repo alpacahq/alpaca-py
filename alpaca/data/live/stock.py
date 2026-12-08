@@ -44,7 +44,11 @@ class StockDataStream(DataStream):
             feed (DataFeed, optional): Which market data feed to use; IEX, SIP, DELAYED_SIP,
                 BOATS or OVERNIGHT. Defaults to IEX. Access to each feed depends on your
                 subscription and is enforced by the server at authentication.
-            websocket_params (Optional[Dict], optional): Any parameters for configuring websocket connection. Defaults to None.
+            websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
+                passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
+                ``ping_timeout``, ``max_queue``, and ``proxy``). Environment proxies are honored by
+                default via ``websockets`` (pass ``proxy=None`` to disable). Legacy ``extra_headers``
+                is translated automatically. Defaults to None.
             url_override (Optional[str]): If specified allows you to override the base url the client
                 points to for proxy/testing. Defaults to None.
             data_timeout (Optional[float], optional): Maximum number of seconds to wait without

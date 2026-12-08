@@ -25,8 +25,11 @@ class NewsDataStream(DataStream):
             api_key (str): Alpaca API key.
             secret_key (str): Alpaca API secret key.
             raw_data (bool): Whether to return wrapped data or raw API data. Defaults to False.
-            websocket_params (Optional[Dict], optional): Any parameters for configuring websocket
-                connection. Defaults to None.
+            websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
+                passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
+                ``ping_timeout``, ``max_queue``, and ``proxy``). Environment proxies are honored by
+                default via ``websockets`` (pass ``proxy=None`` to disable). Legacy ``extra_headers``
+                is translated automatically. Defaults to None.
             url_override (Optional[str]): If specified allows you to override the base url the client
                 points to for proxy/testing. Defaults to None.
             data_timeout (Optional[float], optional): Maximum number of seconds to wait without

@@ -98,8 +98,9 @@ class DataStream:
             raw_data (bool, optional): Whether to return raw API data or parsed data. Defaults to False.
             websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
                 passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
-                ``ping_timeout``, ``max_queue``, and ``proxy``). Legacy ``extra_headers`` is translated
-                automatically. Defaults to None.
+                ``ping_timeout``, ``max_queue``, and ``proxy``). Environment proxies are honored by
+                default via ``websockets`` (pass ``proxy=None`` to disable). Legacy ``extra_headers``
+                is translated automatically. Defaults to None.
             data_timeout (Optional[float], optional): Maximum number of seconds to wait without
                 receiving market data before treating the connection as stale and forcing a
                 reconnect. This detects "connected-but-mute" sockets that the transport-level

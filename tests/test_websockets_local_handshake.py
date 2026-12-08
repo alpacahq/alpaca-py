@@ -1,4 +1,4 @@
-"""Local-server coverage for modern websockets (>=14.2) connect and handshake."""
+"""Local-server coverage for modern websockets (>=15.0) connect and handshake."""
 
 import asyncio
 import json
@@ -79,7 +79,7 @@ async def test_data_stream_local_handshake_auth_subscription_and_dispatch():
     observed_headers = {}
 
     async def handler(socket):
-        observed_headers["user_agent"] = socket.request.headers["User-Agent"]
+        observed_headers["user_agent"] = socket.request.headers.get_all("User-Agent")
         observed_headers["content_type"] = socket.request.headers["Content-Type"]
 
         await socket.send(msgpack.packb([{"T": "success", "msg": "connected"}]))
@@ -137,7 +137,7 @@ async def test_data_stream_local_handshake_auth_subscription_and_dispatch():
         # so the real cause of the failure is what the test reports.
         check_handler()
 
-    assert observed_headers["user_agent"] == get_default_user_agent()
+    assert observed_headers["user_agent"] == [get_default_user_agent()]
     assert observed_headers["content_type"] == "application/msgpack"
     assert "bar" in received, "handler never dispatched a bar"
     assert received["bar"].symbol == "SPY"
@@ -150,7 +150,7 @@ async def test_trading_stream_local_handshake_auth_subscription_and_dispatch():
     observed_headers = {}
 
     async def handler(socket):
-        observed_headers["user_agent"] = socket.request.headers["User-Agent"]
+        observed_headers["user_agent"] = socket.request.headers.get_all("User-Agent")
 
         auth_msg = json.loads(await socket.recv())
         assert auth_msg["action"] == "authenticate"
@@ -215,6 +215,36 @@ async def test_trading_stream_local_handshake_auth_subscription_and_dispatch():
         # so the real cause of the failure is what the test reports.
         check_handler()
 
-    assert observed_headers["user_agent"] == get_default_user_agent()
+    assert observed_headers["user_agent"] == [get_default_user_agent()]
     assert "update" in received, "handler never dispatched a trade update"
     assert received["update"].order.symbol == "SPY"
+
+
+@pytest.mark.asyncio
+async def test_proxy_none_bypasses_env_proxy(monkeypatch):
+    """Passing proxy=None via websocket_params bypasses HTTP_PROXY on websockets>=15.0."""
+    monkeypatch.setenv("HTTP_PROXY", "http://127.0.0.1:1")
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+
+    async def handler(socket):
+        await socket.send(msgpack.packb([{"T": "success", "msg": "connected"}]))
+        auth_msg = msgpack.unpackb(await socket.recv())
+        assert auth_msg == {"action": "auth", "key": "key", "secret": "secret"}
+        await socket.send(msgpack.packb([{"T": "success", "msg": "authenticated"}]))
+
+    handler, check_handler = _capturing_handler(handler)
+
+    try:
+        async with serve(handler, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            stream = DataStream(
+                f"ws://127.0.0.1:{port}",
+                "key",
+                "secret",
+                websocket_params={"proxy": None},
+            )
+            await asyncio.wait_for(stream._start_ws(), _HANDSHAKE_TIMEOUT)
+            await stream.close()
+    finally:
+        check_handler()

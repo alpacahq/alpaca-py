@@ -48,8 +48,9 @@ class TradingStream:
             url_override (Optional[str], optional): Override the stream URL for proxy/testing. Defaults to None.
             websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
                 passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
-                ``ping_timeout``, ``max_queue``, and ``proxy``). Legacy ``extra_headers`` is translated
-                automatically. Defaults to None.
+                ``ping_timeout``, ``max_queue``, and ``proxy``). Environment proxies are honored by
+                default via ``websockets`` (pass ``proxy=None`` to disable). Legacy ``extra_headers``
+                is translated automatically. Defaults to None.
         """
         self._api_key = api_key
         self._secret_key = secret_key

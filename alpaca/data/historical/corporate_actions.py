@@ -1,6 +1,9 @@
 from typing import Iterator, Optional, Union
 
 import sseclient
+from requests.exceptions import ConnectionError as ConnectionError
+from requests.exceptions import ReadTimeout as ReadTimeout
+from urllib3.exceptions import ReadTimeoutError as ReadTimeoutError
 
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient, _normalize_read_timeout

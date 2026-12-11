@@ -47,7 +47,7 @@ class BaseTimeseriesDataRequest(NonEmptyRequest):
             "start" in data
             and data["start"] is not None
             and isinstance(data["start"], datetime)
-            and data["start"].tzinfo is not None
+            and data["start"].utcoffset() is not None
         ):
             data["start"] = data["start"].astimezone(timezone.utc).replace(tzinfo=None)
 
@@ -55,7 +55,7 @@ class BaseTimeseriesDataRequest(NonEmptyRequest):
             "end" in data
             and data["end"] is not None
             and isinstance(data["end"], datetime)
-            and data["end"].tzinfo is not None
+            and data["end"].utcoffset() is not None
         ):
             data["end"] = data["end"].astimezone(timezone.utc).replace(tzinfo=None)
 

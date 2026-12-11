@@ -578,3 +578,49 @@ def test_unsubscribe_ignores_missing_symbols_and_clears_subscribed(
     # Idempotent when called again on already-unsubscribed symbols.
     ws_client._unsubscribe("trades", ("AAPL", "MSFT"))
     assert ws_client._handlers["trades"] == {}
+
+
+def test_run_rejects_non_positive_duration(ws_client: DataStream):
+    from datetime import timedelta
+
+    with pytest.raises(ValueError, match="duration must be positive"):
+        ws_client.run(duration=timedelta(seconds=0))
+
+    with pytest.raises(ValueError, match="duration must be positive"):
+        ws_client.run(duration=timedelta(seconds=-5))
+
+
+def test_run_with_duration_stops_stream(ws_client: DataStream):
+    from datetime import timedelta
+
+    stopped = False
+
+    async def fake_run_forever():
+        while not stopped:
+            await asyncio.sleep(0.01)
+
+    def fake_stop():
+        nonlocal stopped
+        stopped = True
+
+    with patch.object(ws_client, "_run_forever", side_effect=fake_run_forever), patch.object(
+        ws_client, "stop", side_effect=fake_stop
+    ) as mock_stop:
+        ws_client.run(duration=timedelta(milliseconds=30))
+
+    assert stopped is True
+    mock_stop.assert_called_once()
+
+
+def test_run_with_duration_cancels_timer_on_early_exit(ws_client: DataStream):
+    from datetime import timedelta
+
+    async def fast_exit():
+        return None
+
+    with patch.object(ws_client, "_run_forever", side_effect=fast_exit), patch.object(
+        ws_client, "stop"
+    ) as mock_stop:
+        ws_client.run(duration=timedelta(seconds=30))
+
+    mock_stop.assert_not_called()

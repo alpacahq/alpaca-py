@@ -371,19 +371,17 @@ class DataStream:
             # Missing or empty symbols -> wildcard so unsymbolized/global news
             # still reaches the "*" handler under both raw and parsed modes.
             symbols = msg.get("symbols") or ["*"]
-            star_handler_called = False
             handlers_to_call = []
+            seen_handlers = set()
             news = self._cast(msg)
             news_handlers = self._handlers[_CHANNEL_TYPES[_MsgType.NEWS]]
             for symbol in set(symbols):
                 if symbol in news_handlers:
                     handler = news_handlers.get(symbol)
-                elif not star_handler_called:
-                    handler = news_handlers.get("*")
-                    star_handler_called = True
                 else:
-                    handler = None
-                if handler:
+                    handler = news_handlers.get("*")
+                if handler and id(handler) not in seen_handlers:
+                    seen_handlers.add(id(handler))
                     handlers_to_call.append(handler(news))
             if handlers_to_call:
                 await asyncio.gather(*handlers_to_call)

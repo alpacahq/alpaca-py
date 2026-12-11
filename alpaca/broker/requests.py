@@ -201,6 +201,8 @@ class CreateAccountRequest(NonEmptyRequest):
             ],
         }
         for model, fields in nullable_fields_by_model.items():
+            if values.get(model) is None:
+                continue
             for field in fields:
                 if dict(values[model]).get(field, None) is None:
                     raise ValueError(f"{field} is required to create a new account.")

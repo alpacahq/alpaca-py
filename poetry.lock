@@ -2300,14 +2300,14 @@ test = ["pytest"]
 
 [[package]]
 name = "sseclient-py"
-version = "2.1.0"
+version = "2.1.1"
 description = "Server-Sent Events client for Python"
 optional = false
 python-versions = ">=3.11"
 groups = ["main"]
 files = [
-    {file = "sseclient_py-2.1.0-py3-none-any.whl", hash = "sha256:32a76b209f9fde6a7f01d5e993a5a3db8cc0fe22b700b9246898d6e3af9d159e"},
-    {file = "sseclient_py-2.1.0.tar.gz", hash = "sha256:aa133479a27ab6f83054674acd716a0e822c612a7764c5c89360fbbcf0297447"},
+    {file = "sseclient_py-2.1.1-py3-none-any.whl", hash = "sha256:849352ba313870adbda0714abbabd0df10c94637e9dc6b3d4951310b4f8a3130"},
+    {file = "sseclient_py-2.1.1.tar.gz", hash = "sha256:20ef79391d0f97c6686ae037249d93f0229a0f6ceb7c3149c144aaffd3f023fb"},
 ]
 
 [[package]]

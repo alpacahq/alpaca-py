@@ -2,7 +2,7 @@ from typing import Dict, Iterator, Literal, Optional, Union, overload
 
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
-from alpaca.common.types import Credentials, RawData
+from alpaca.common.types import Credentials, RawData, RequestTimeout
 from alpaca.data import Bar, Snapshot
 from alpaca.data.enums import CryptoFeed, CryptoHistoricalLoc, CryptoLatestLoc
 from alpaca.data.historical.utils import (
@@ -43,6 +43,7 @@ class CryptoHistoricalDataClient(RESTClient):
         url_override: Optional[str] = None,
         use_basic_auth: bool = False,
         sandbox: bool = False,
+        timeout: Optional[RequestTimeout] = None,
     ) -> None:
         """
         Instantiates a Historical Data Client for Crypto Data.
@@ -57,6 +58,13 @@ class CryptoHistoricalDataClient(RESTClient):
             use_basic_auth (bool, optional): If true, API requests will use basic authorization headers. Set to true if using
               broker api sandbox credentials
             sandbox (bool): True if using sandbox mode. Defaults to False.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
+              request, or a ``(connect, read)`` pair where either side may be ``None``. A request
+              that times out raises ``requests.exceptions.Timeout`` and is not retried. Defaults to
+              None (no timeout); this default may change in a future release.
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
 
         base_url = (
@@ -74,6 +82,7 @@ class CryptoHistoricalDataClient(RESTClient):
             sandbox=sandbox,
             raw_data=raw_data,
             use_basic_auth=use_basic_auth,
+            timeout=timeout,
         )
 
     @overload

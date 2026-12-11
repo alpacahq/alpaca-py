@@ -1238,6 +1238,39 @@ def test_download_strips_authorization_when_the_host_changes(reqmock, tmp_path):
     assert "Authorization" not in reqmock.request_history[1].headers
 
 
+def test_download_sends_client_timeout_on_every_hop(reqmock, tmp_path):
+    target = "https://files.example/w8ben.pdf"
+    reqmock.get(
+        f"{_BASE}/v1/accounts/{_ACCOUNT}/documents/w8ben/{_OTHER}/download",
+        status_code=302,
+        headers={"Location": target},
+    )
+    reqmock.get(target, content=b"%PDF-timeout")
+    client = BrokerClient("key-id", "secret-key", sandbox=True, timeout=(1.0, 3.0))
+
+    client.download_w8ben_document_for_account_by_id(
+        _ACCOUNT, _OTHER, str(tmp_path / "w8ben.pdf")
+    )
+
+    assert [sent.timeout for sent in reqmock.request_history] == [
+        (1.0, 3.0),
+        (1.0, 3.0),
+    ]
+
+
+def test_sse_ignores_client_timeout(reqmock):
+    reqmock.get(
+        f"{_BASE}/v2/events/trades",
+        text="data: {}\n\n",
+        headers={"Content-Type": "text/event-stream"},
+    )
+    client = BrokerClient("key-id", "secret-key", sandbox=True, timeout=2.5)
+
+    list(client.subscribe_to_trade_events_v2())
+
+    assert reqmock.last_request.timeout is None
+
+
 def test_download_keeps_authorization_on_the_same_host(reqmock, tmp_path):
     target = f"{_BASE}/v1/files/w8ben.pdf"
     reqmock.get(

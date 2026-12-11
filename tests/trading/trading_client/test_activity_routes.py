@@ -99,6 +99,19 @@ def test_subscribe_to_activities_sse_uses_v2beta1(
     assert "until" not in id_query
 
 
+def test_subscribe_to_activities_sse_ignores_client_timeout(reqmock):
+    reqmock.get(
+        f"{_PAPER}/v2beta1/events/activities",
+        text='data: {"activity_type":"FILL"}\n\n',
+        headers={"Content-Type": "text/event-stream"},
+    )
+    client = TradingClient("key-id", "secret-key", timeout=2.5)
+
+    list(client.subscribe_to_activities_sse())
+
+    assert reqmock.last_request.timeout is None
+
+
 def test_subscribe_to_activities_sse_keeps_error_body(
     reqmock, trading_client: TradingClient
 ):

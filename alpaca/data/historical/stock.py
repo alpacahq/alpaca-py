@@ -142,8 +142,13 @@ class StockHistoricalDataClient(RESTClient):
             url_override (Optional[str], optional): If specified allows you to override the base url the client points
               to for proxy/testing.
             sandbox (bool): True if using sandbox mode. Defaults to False.
-            timeout: Connect and read timeout in seconds for each HTTP request. Pass a
-              (connect, read) pair to set them separately. Defaults to no timeout.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
+              request, or a ``(connect, read)`` pair where either side may be ``None``. A request
+              that times out raises ``requests.exceptions.Timeout`` and is not retried. Defaults to
+              None (no timeout); this default may change in a future release.
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
 
         base_url = (

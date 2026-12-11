@@ -31,6 +31,15 @@ def test_get_logo_sends_placeholder(reqmock, logo_client: LogoClient):
     ]
 
 
+def test_get_logo_sends_client_timeout(reqmock):
+    reqmock.get("https://data.alpaca.markets/v1beta1/logos/AAPL", content=_PNG)
+    client = LogoClient("key-id", "secret-key", timeout=2.5)
+
+    client.get_logo("AAPL")
+
+    assert reqmock.last_request.timeout == 2.5
+
+
 def test_get_logo_retries_temporary_error(
     reqmock, logo_client: LogoClient, monkeypatch
 ):

@@ -3,7 +3,7 @@ from typing import Optional, Union
 from alpaca.common._deprecation import build_from_response as _build_from_response
 from alpaca.common.enums import BaseURL
 from alpaca.common.rest import RESTClient
-from alpaca.common.types import RawData
+from alpaca.common.types import RawData, RequestTimeout
 from alpaca.data.models.screener import MostActives, Movers
 from alpaca.data.requests import MarketMoversRequest, MostActivesRequest
 
@@ -23,6 +23,7 @@ class ScreenerClient(RESTClient):
         use_basic_auth: bool = False,
         raw_data: bool = False,
         url_override: Optional[str] = None,
+        timeout: Optional[RequestTimeout] = None,
     ) -> None:
         """
         Instantiates a Historical Data Client.
@@ -35,6 +36,13 @@ class ScreenerClient(RESTClient):
             raw_data (bool, optional): If True, return data without wrapping it in SDK models. Defaults to False.
             url_override (Optional[str], optional): If specified allows you to override the base url the client points
               to for proxy/testing.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
+              request, or a ``(connect, read)`` pair where either side may be ``None``. A request
+              that times out raises ``requests.exceptions.Timeout`` and is not retried. Defaults to
+              None (no timeout); this default may change in a future release.
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
         super().__init__(
             api_key=api_key,
@@ -45,6 +53,7 @@ class ScreenerClient(RESTClient):
             base_url=url_override if url_override is not None else BaseURL.DATA,
             sandbox=False,
             raw_data=raw_data,
+            timeout=timeout,
         )
 
     def get_most_actives(

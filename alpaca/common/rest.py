@@ -1,8 +1,10 @@
 import base64
+import numbers
 import time
 from abc import ABC
 from collections import defaultdict
 from collections.abc import Callable
+from contextlib import contextmanager
 from itertools import chain
 from typing import (
     TYPE_CHECKING,
@@ -18,7 +20,8 @@ from typing import (
 
 from pydantic import BaseModel
 from requests import Response, Session
-from requests.exceptions import HTTPError
+from requests.exceptions import ConnectionError, HTTPError, ReadTimeout
+from urllib3.exceptions import ReadTimeoutError
 
 from alpaca.common.constants import (
     DEFAULT_RETRY_ATTEMPTS,
@@ -34,6 +37,25 @@ from .enums import BaseURL, PaginationType
 
 if TYPE_CHECKING:
     from alpaca.data.models.base import BaseDataSet
+
+
+# Socket polling on supported Python versions can take a signed 32-bit
+# millisecond timeout. Use that range for both timeout values.
+_MAX_REQUEST_TIMEOUT_SECONDS = (2**31 - 1) / 1000
+
+
+@contextmanager
+def _normalize_read_timeout() -> Iterator[None]:
+    """Expose response-body read timeouts as Requests timeouts."""
+    try:
+        yield
+    except ConnectionError as error:
+        # Requests wraps urllib3 read timeouts raised during body iteration.
+        if error.args and isinstance(error.args[0], ReadTimeoutError):
+            raise ReadTimeout(
+                str(error), request=error.request, response=error.response
+            ) from error
+        raise
 
 
 class RESTClient(ABC):
@@ -71,7 +93,11 @@ class RESTClient(ABC):
               Set to 0 to disable retries.
             retry_wait_seconds (Optional[int]): The number of seconds to wait between requests before retrying.
             retry_exception_codes (Optional[List[int]]): The API exception codes to retry a request on.
-            timeout: Connect and read timeout in seconds, or a pair of separate timeouts.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds, or a
+              ``(connect, read)`` pair where either side may be ``None``. ``None`` sets no timeout.
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
 
         self._api_key, self._secret_key, self._oauth_token = self._validate_credentials(
@@ -83,7 +109,7 @@ class RESTClient(ABC):
         self._use_basic_auth: bool = use_basic_auth
         self._use_raw_data: bool = raw_data
         self._session: Session = Session()
-        self._timeout = timeout
+        self._timeout: Optional[RequestTimeout] = self._validate_timeout(timeout)
 
         # setting up request retry configurations
         self._retry: int = DEFAULT_RETRY_ATTEMPTS
@@ -215,6 +241,7 @@ class RESTClient(ABC):
 
         return headers
 
+    @_normalize_read_timeout()
     def _one_request(self, method: str, url: str, opts: dict, retry: int) -> dict:
         """Perform one request, possibly raising RetryException in the case
         the response is 429. Otherwise, if error text contain "code" string,
@@ -258,7 +285,7 @@ class RESTClient(ABC):
         params: Optional[dict] = None,
         headers: Optional[dict] = None,
         stream: bool = False,
-        timeout: Optional[Union[float, Tuple[float, float]]] = None,
+        timeout: Optional[RequestTimeout] = None,
     ) -> Response:
         """Submits an HTTP request to a full URL and returns the unparsed response,
         with the same retry behavior as ``_request``. Use for non-JSON (bytes) or
@@ -270,17 +297,24 @@ class RESTClient(ABC):
             params (Optional[dict]): Query parameters
             headers (Optional[dict]): Request headers. Defaults to the default headers.
             stream (bool): Whether to stream the response body.
-            timeout (Optional[Union[float, Tuple[float, float]]]): Connect and read
-                timeout in seconds, or ``(connect, read)``. ``None`` waits forever.
-                On a stream, the read timeout is the longest quiet gap between bytes.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds, or
+                ``(connect, read)``. When ``None``, a non-streamed request uses the client
+                timeout and a stream waits forever. Streams never inherit the client timeout
+                because their read timeout is the longest quiet gap between bytes.
 
         Raises:
             APIError: Raised if the API returns an error (after retries are exhausted)
-            requests.exceptions.Timeout: Raised if the connection or a read exceeds ``timeout``
+            requests.exceptions.Timeout: Raised if connecting or reading before this
+                method returns exceeds ``timeout``. With ``stream=True``, Requests raises
+                ``ConnectionError`` for body read timeouts during iteration. Read the body
+                inside ``_normalize_read_timeout()`` to receive ``ReadTimeout``.
 
         Returns:
             Response: The successful response
         """
+        if timeout is None and not stream:
+            timeout = self._timeout
+
         opts = {
             "headers": headers if headers is not None else self._get_default_headers(),
             "params": params,
@@ -300,6 +334,7 @@ class RESTClient(ABC):
                 time.sleep(self._retry_wait)
                 retry -= 1
 
+    @_normalize_read_timeout()
     def _one_raw_request(
         self, method: str, url: str, opts: dict, retry: int
     ) -> Response:
@@ -505,6 +540,47 @@ class RESTClient(ABC):
             )
 
         return api_key, secret_key, oauth_token
+
+    @staticmethod
+    def _validate_timeout(
+        timeout: Optional[RequestTimeout],
+    ) -> Optional[RequestTimeout]:
+        """Validate the timeout and normalize its numbers for the socket layer.
+
+        Args:
+            timeout (Optional[RequestTimeout]): A finite positive number of seconds,
+              or a ``(connect, read)`` pair whose entries may also be ``None``.
+              Each number must fit in the supported socket polling range.
+
+        Raises:
+            ValueError: If ``timeout`` is not one of the accepted forms.
+
+        Returns:
+            Optional[RequestTimeout]: The timeout with numeric values converted to floats.
+        """
+
+        def normalize_seconds(value: Any) -> Optional[float]:
+            if value is None:
+                return None
+            if isinstance(value, numbers.Real) and not isinstance(value, bool):
+                try:
+                    seconds = float(value)
+                except OverflowError:
+                    pass
+                else:
+                    if 0 < seconds <= _MAX_REQUEST_TIMEOUT_SECONDS:
+                        return seconds
+
+            raise ValueError(
+                "timeout must be a finite positive number of seconds or a (connect, read) "
+                "pair of finite positive numbers or None. Each number must be at most "
+                f"{_MAX_REQUEST_TIMEOUT_SECONDS} seconds, got {timeout!r}"
+            )
+
+        if isinstance(timeout, tuple) and len(timeout) == 2:
+            connect, read = timeout
+            return normalize_seconds(connect), normalize_seconds(read)
+        return normalize_seconds(timeout)
 
     def _iter_marketdata_pages(
         self,

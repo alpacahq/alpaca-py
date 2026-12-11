@@ -11,6 +11,7 @@ from alpaca.common._deprecation import build_from_response as _build_from_respon
 from alpaca.common._deprecation import parse_from_response as _parse_from_response
 from alpaca.common.enums import BaseURL
 from alpaca.common.rest import RESTClient
+from alpaca.common.types import RequestTimeout
 from alpaca.common.utils import (
     validate_symbol_or_asset_id,
     validate_symbol_or_contract_id,
@@ -101,6 +102,7 @@ class TradingClient(RESTClient):
         paper: bool = True,
         raw_data: bool = False,
         url_override: Optional[str] = None,
+        timeout: Optional[RequestTimeout] = None,
     ) -> None:
         """
         Instantiates a client for trading and managing personal brokerage accounts.
@@ -113,6 +115,14 @@ class TradingClient(RESTClient):
             raw_data (bool): Whether API responses should be wrapped in data models or returned raw.
                 This has not been implemented yet.
             url_override (Optional[str]): If specified allows you to override the base url the client points to for proxy/testing.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
+                request, or a ``(connect, read)`` pair where either side may be ``None``. A request
+                that times out raises ``requests.exceptions.Timeout`` and is not retried. The
+                account activities stream ignores it. Defaults to None (no timeout); this default
+                may change in a future release.
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
         super().__init__(
             api_key=api_key,
@@ -126,6 +136,7 @@ class TradingClient(RESTClient):
             ),
             sandbox=paper,
             raw_data=raw_data,
+            timeout=timeout,
         )
 
     # ############################## ORDERS ################################# #

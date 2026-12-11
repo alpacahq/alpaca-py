@@ -289,26 +289,30 @@ class DataStream:
                     receive_timeout = min(receive_timeout, self._data_timeout - elapsed)
                 try:
                     r = await asyncio.wait_for(self._ws.recv(), receive_timeout)
-                    msgs = msgpack.unpackb(r)
-                    for msg in msgs:
-                        # Only actual market data resets the staleness clock and
-                        # counts toward recovery; control frames (subscription
-                        # acks, errors) must not, otherwise a subscribed-but-mute
-                        # stream would look healthy and the escalating backoff
-                        # would never engage.
-                        is_market_data = _is_market_data(msg)
-                        if msg.get("T") in _CHANNEL_TYPES and not is_market_data:
-                            continue
-                        if is_market_data:
-                            self._data_received = True
-                        await self._dispatch(msg)
-                        if is_market_data:
-                            last_data_time = loop.time()
                 except asyncio.TimeoutError:
-                    # ws.recv is hanging when no data is received. by using
-                    # wait_for we break when no data is received, allowing us
-                    # to break the loop when needed
-                    pass
+                    # Poll again so an idle socket does not prevent a stop.
+                    continue
+
+                msgs = msgpack.unpackb(r)
+                for msg in msgs:
+                    # Only actual market data resets the staleness clock and
+                    # counts toward recovery; control frames (subscription
+                    # acks, errors) must not, otherwise a subscribed-but-mute
+                    # stream would look healthy and the escalating backoff
+                    # would never engage.
+                    is_market_data = _is_market_data(msg)
+                    if msg.get("T") in _CHANNEL_TYPES and not is_market_data:
+                        continue
+                    if is_market_data:
+                        self._data_received = True
+                    try:
+                        await self._dispatch(msg)
+                    except asyncio.TimeoutError:
+                        log.exception(
+                            "market data callback timed out on %s stream", self._name
+                        )
+                    if is_market_data:
+                        last_data_time = loop.time()
 
     def _cast(self, msg: Dict) -> Union[BaseModel, RawData]:
         """Parses data from websocket message if raw_data is False, otherwise

@@ -1,4 +1,5 @@
 import asyncio
+import inspect
 import threading
 import time
 from datetime import datetime, timezone
@@ -6,9 +7,10 @@ from unittest.mock import AsyncMock, patch
 
 import msgpack
 import pytest
+import websockets
 from msgpack.ext import Timestamp
 
-from alpaca.common.utils import get_default_user_agent
+from alpaca.common.utils import get_default_user_agent, get_websocket_headers_key
 from alpaca.data.enums import DataFeed, Exchange
 from alpaca.data.live.stock import StockDataStream
 from alpaca.data.live.websocket import DataStream
@@ -267,6 +269,13 @@ async def test_connect_preserves_content_type_when_extra_headers_overridden(
     assert headers["User-Agent"] == get_default_user_agent()
 
 
+def test_get_websocket_headers_key_returns_valid_param():
+    """Compatibility helper returns the active websockets.connect header kwarg."""
+    key = get_websocket_headers_key()
+    assert key == "additional_headers"
+    assert key in inspect.signature(websockets.connect).parameters
+
+
 @pytest.mark.asyncio
 async def test_dispatch(ws_client: DataStream, timestamp: Timestamp):
     articles_a, articles_b, articles_star = [], [], []
@@ -322,6 +331,84 @@ async def test_dispatch(ws_client: DataStream, timestamp: Timestamp):
     assert len(articles_b) == 1
     assert len(articles_star) == 2
     assert articles_star[1].headline == "c"
+
+
+@pytest.mark.asyncio
+async def test_dispatch_news_star_handler_once_per_article(
+    ws_client: DataStream, timestamp: Timestamp
+):
+    articles_a, articles_star = [], []
+
+    async def handler_a(d):
+        articles_a.append(d)
+
+    async def handler_star(d):
+        articles_star.append(d)
+
+    ws_client._subscribe(handler_a, ("A",), ws_client._handlers["news"])
+    ws_client._subscribe(handler_star, ("*",), ws_client._handlers["news"])
+
+    # one article tagged with one subscribed and three unsubscribed symbols
+    await ws_client._dispatch(
+        {
+            "T": "n",
+            "author": "benzinga",
+            "headline": "multi",
+            "id": 1,
+            "summary": "multi",
+            "content": "",
+            "url": "url",
+            "source": "benzinga",
+            "symbols": ["A", "B", "C", "D"],
+            "created_at": timestamp,
+            "updated_at": timestamp,
+        }
+    )
+    assert len(articles_a) == 1
+    assert len(articles_star) == 1
+    assert articles_star[0].headline == "multi"
+
+
+@pytest.mark.asyncio
+async def test_dispatch_daily_and_updated_bars(timestamp: Timestamp):
+    stream = StockDataStream("key-id", "secret-key")
+    bars, updated_bars, daily_bars = [], [], []
+
+    async def bar_handler(d):
+        bars.append(d)
+
+    async def updated_bar_handler(d):
+        updated_bars.append(d)
+
+    async def daily_bar_handler(d):
+        daily_bars.append(d)
+
+    stream.subscribe_bars(bar_handler, "AAPL")
+    stream.subscribe_updated_bars(updated_bar_handler, "AAPL")
+    stream.subscribe_daily_bars(daily_bar_handler, "AAPL")
+
+    msg = {
+        "S": "AAPL",
+        "o": 177.94,
+        "c": 178.005,
+        "h": 178.005,
+        "l": 177.94,
+        "v": 8547,
+        "t": timestamp,
+        "n": 66,
+        "vw": 177.987562,
+    }
+    await stream._dispatch({"T": "d", **msg})
+    assert len(daily_bars) == 1
+    assert len(updated_bars) == 0
+    assert len(bars) == 0
+    assert type(daily_bars[0]) == Bar
+
+    await stream._dispatch({"T": "u", **msg})
+    assert len(daily_bars) == 1
+    assert len(updated_bars) == 1
+    assert len(bars) == 0
+    assert type(updated_bars[0]) == Bar
 
 
 @pytest.mark.parametrize(
@@ -494,3 +581,20 @@ def test_run_forever_stops_cleanly_cross_thread_when_no_subscriptions(
         if thread.is_alive():
             thread.join(timeout=1.0)
         loop.close()
+
+
+def test_unsubscribe_ignores_missing_symbols_and_clears_subscribed(
+    ws_client: DataStream,
+):
+    """Unsubscribing an unsubscribed symbol should not raise KeyError or skip later symbols."""
+
+    async def dummy_handler(data):
+        pass
+
+    ws_client._handlers["trades"]["MSFT"] = dummy_handler
+    ws_client._unsubscribe("trades", ("AAPL", "MSFT"))
+    assert "MSFT" not in ws_client._handlers["trades"]
+
+    # Idempotent when called again on already-unsubscribed symbols.
+    ws_client._unsubscribe("trades", ("AAPL", "MSFT"))
+    assert ws_client._handlers["trades"] == {}

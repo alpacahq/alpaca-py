@@ -10,6 +10,7 @@ import msgpack
 import websockets
 from pydantic import BaseModel
 
+from alpaca.common._streaming import send_subscription
 from alpaca.common.types import RawData
 from alpaca.common.utils import (
     RunState,
@@ -98,9 +99,12 @@ class DataStream:
             raw_data (bool, optional): Whether to return raw API data or parsed data. Defaults to False.
             websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
                 passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
-                ``ping_timeout``, ``max_queue``, and ``proxy``). Environment proxies are honored by
-                default via ``websockets`` (pass ``proxy=None`` to disable). Legacy ``extra_headers``
-                is translated automatically. Defaults to None.
+                ``ping_timeout``, ``max_queue``, ``write_limit``, ``create_connection``, and ``proxy``).
+                Environment proxies are honored by default via ``websockets`` (pass ``proxy=None`` to
+                disable). Legacy ``extra_headers`` is translated to ``additional_headers`` automatically.
+                When migrating from legacy ``websockets`` (< 14), remove ``read_limit``, replace
+                ``create_protocol`` with ``create_connection``, and note that ``write_limit`` now
+                defaults to 32 KiB instead of 64 KiB. Defaults to None.
             data_timeout (Optional[float], optional): Maximum number of seconds to wait without
                 receiving market data before treating the connection as stale and forcing a
                 reconnect. This detects "connected-but-mute" sockets that the transport-level
@@ -141,6 +145,7 @@ class DataStream:
         self._handlers = {channel: {} for channel in _CHANNEL_TYPES.values()}
         self._name = "data"
         self._max_frame_size = 32768
+        self._subscription_tasks: set[asyncio.Task] = set()
 
         self._websocket_params = {
             "ping_interval": 10,
@@ -233,6 +238,11 @@ class DataStream:
 
     async def close(self) -> None:
         """Closes the websocket connection."""
+        tasks = tuple(self._subscription_tasks)
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
         if self._ws:
             try:
                 await self._ws.close()
@@ -407,9 +417,9 @@ class DataStream:
             handlers[symbol] = handler
         self._wake_subscription_wait()
         if self._running:
-            asyncio.run_coroutine_threadsafe(
-                self._send_subscribe_msg(), self._loop
-            ).result()
+            send_subscription(
+                self._send_subscribe_msg(), self._loop, self._subscription_tasks, log
+            )
 
     async def _send_subscribe_msg(self) -> None:
         msg = defaultdict(list)
@@ -426,12 +436,19 @@ class DataStream:
         await self._ws.send(frames)
 
     def _unsubscribe(self, channel: str, symbols: List[str]) -> None:
-        if self._running:
-            asyncio.run_coroutine_threadsafe(
-                self._send_unsubscribe_msg(channel, symbols), self._loop
-            ).result()
-        for symbol in symbols:
-            del self._handlers[channel][symbol]
+        # Remove handlers even when close() cancels this send. Leaving them
+        # would make the next connect subscribe to symbols the caller dropped.
+        try:
+            if self._running:
+                send_subscription(
+                    self._send_unsubscribe_msg(channel, symbols),
+                    self._loop,
+                    self._subscription_tasks,
+                    log,
+                )
+        finally:
+            for symbol in symbols:
+                self._handlers[channel].pop(symbol, None)
 
     async def _send_unsubscribe_msg(self, channel: str, symbols: List[str]) -> None:
         if symbols:

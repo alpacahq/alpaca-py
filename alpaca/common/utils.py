@@ -23,9 +23,6 @@ def get_default_user_agent() -> str:
     return f"APCA-PY/{__version__} Python/{platform.python_version()}"
 
 
-_WS_HEADERS_KEY: Optional[str] = "additional_headers"
-
-
 def get_websocket_headers_key() -> str:
     """Returns the header keyword argument name ('additional_headers')
     accepted by websockets.connect. Retained for backward compatibility.

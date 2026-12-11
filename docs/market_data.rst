@@ -56,15 +56,10 @@ For crypto, latest orderbook data is also available.
 Retrieving Latest Quote Data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The latest quote data is available through the historical data clients.
-The method will return a dictionary of Trade objects that are keyed by the corresponding
-symbol. We will need to use the ``StockLatestQuoteRequest`` model to prepare the request parameters.
-
-.. attention::
-    Models that are returned by both historical data clients are agnostic of the number of
-    symbols that were passed in. This means that you must use the symbol as a key to access
-    the data regardless of whether a single symbol or multiple symbols were queried. Below is an example
-    of this in action.
+The examples below use ``StockLatestQuoteRequest`` for stocks and ``CryptoLatestQuoteRequest``
+for crypto. By default, both methods return a dictionary of ``Quote`` objects keyed by symbol,
+even when you request a single symbol. Use the symbol to look up the quote and access fields
+such as ``ask_price`` and ``bid_price``.
 
 **Multi Symbol**
 
@@ -242,3 +237,12 @@ Finally, you will need to call the ``run`` method to start receiving data.
     wss_client.subscribe_quotes(quote_data_handler, "SPY")
 
     wss_client.run()
+
+
+.. note::
+
+    ``websocket_params`` is forwarded to ``websockets.connect()`` (requires ``websockets >= 15.0``).
+    Environment proxies are honored by default (pass ``proxy=None`` to disable), and legacy
+    ``extra_headers`` is translated to ``additional_headers`` automatically. When migrating from
+    legacy ``websockets`` (< 14), remove ``read_limit``, replace ``create_protocol`` with
+    ``create_connection``, and note that ``write_limit`` now defaults to 32 KiB instead of 64 KiB.

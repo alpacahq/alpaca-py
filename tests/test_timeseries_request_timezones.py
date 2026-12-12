@@ -27,7 +27,7 @@ class NaiveDateTime(datetime):
 )
 def test_stock_bars_request_serializes_time_bounds_as_utc(start):
     request = StockBarsRequest(
-        symbol_or_symbols="TQQQ",
+        symbol_or_symbols="AAPL",
         timeframe=TimeFrame.Hour,
         start=start,
         end=start + timedelta(hours=2),

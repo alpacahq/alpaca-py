@@ -52,14 +52,9 @@ class NewsDataStream(DataStream):
     ) -> None:
         """Subscribe to news.
 
-        An article can match multiple subscribed symbols. A handler registered
-        for more than one of those symbols can be called multiple times for the
-        same article. If a matching symbol has no dedicated handler, the
-        wildcard handler can also receive the article.
-
-        To store only one copy per article, use the article ID as a unique key
-        when saving it. Read the ID from ``news.id`` for a ``News`` model or from
-        ``message["id"]`` when ``raw_data=True``.
+        An article can match multiple subscribed symbols at a time. Hence,
+        having one handler registered for multiple symbols (including
+        the wildcard) will result in it being called for each match.
 
         Args:
             handler (Callable[[Union[News, Dict]], Awaitable[None]]): The coroutine callback

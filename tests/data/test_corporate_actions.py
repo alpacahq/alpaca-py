@@ -549,6 +549,19 @@ def test_get_corporate_action_events_sets_read_timeout(
     assert captured["timeout"] == 30
 
 
+def test_get_corporate_action_events_uses_client_timeout(reqmock):
+    client = CorporateActionsClient("key-id", "secret-key", timeout=(1.0, 3.0))
+    reqmock.get(
+        "https://data.alpaca.markets/v1beta1/events/corporate-actions",
+        text="data: {}\n\n",
+        headers={"Content-Type": "text/event-stream"},
+    )
+
+    list(client.get_corporate_action_events())
+
+    assert reqmock.last_request.timeout == (1.0, 3.0)
+
+
 def test_get_corporate_action_events_keeps_error_body(
     reqmock, corporate_actions_client: CorporateActionsClient
 ):

@@ -1,12 +1,10 @@
 from typing import Iterator, Optional, Union
 
 import sseclient
-from requests.exceptions import ConnectionError, ReadTimeout
-from urllib3.exceptions import ReadTimeoutError
 
 from alpaca.common.enums import BaseURL, PaginationType
-from alpaca.common.rest import RESTClient
-from alpaca.common.types import RawData
+from alpaca.common.rest import RESTClient, _normalize_read_timeout
+from alpaca.common.types import RawData, RequestTimeout
 from alpaca.data.models.corporate_actions import CorporateActionsSet
 from alpaca.data.requests import CorporateActionEventsRequest, CorporateActionsRequest
 
@@ -29,6 +27,7 @@ class CorporateActionsClient(RESTClient):
         use_basic_auth: bool = False,
         raw_data: bool = False,
         url_override: Optional[str] = None,
+        timeout: Optional[RequestTimeout] = None,
     ) -> None:
         """
         Instantiates a Corporate Actions Client.
@@ -41,6 +40,15 @@ class CorporateActionsClient(RESTClient):
             raw_data (bool, optional): If True, return data without wrapping it in SDK models. Defaults to False.
             url_override (Optional[str], optional): If specified allows you to override the base url the client points
               to for proxy/testing.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
+              request, or a ``(connect, read)`` pair where either side may be ``None``. A request
+              that times out raises ``requests.exceptions.Timeout`` and is not retried.
+              With the default ``None``, ordinary HTTP requests have no timeout and the
+              corporate-action events stream keeps its 30-second read timeout. A configured
+              timeout also applies to the event stream, which sends a heartbeat every 10 seconds.
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
         super().__init__(
             api_key=api_key,
@@ -51,6 +59,7 @@ class CorporateActionsClient(RESTClient):
             base_url=url_override if url_override is not None else BaseURL.DATA,
             sandbox=False,
             raw_data=raw_data,
+            timeout=timeout,
         )
 
     def get_corporate_actions(
@@ -105,9 +114,9 @@ class CorporateActionsClient(RESTClient):
             Iterator: Yields event payloads as they arrive.
 
         Raises:
-            requests.exceptions.Timeout: No bytes arrived for 30 seconds, including
-                a stall after events have started. The caller can reconnect with
-                ``last_event_id``.
+            requests.exceptions.Timeout: No bytes arrived within the read timeout
+                (the client ``timeout`` if set, otherwise 30 seconds), including a stall
+                after events have started. The caller can reconnect with ``last_event_id``.
         """
         params = {}
         headers = self._get_sse_headers()
@@ -124,20 +133,18 @@ class CorporateActionsClient(RESTClient):
             params=params,
             headers=headers,
             stream=True,
-            timeout=_CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS,
+            timeout=(
+                self._timeout
+                if self._timeout is not None
+                else _CORPORATE_ACTION_EVENTS_READ_TIMEOUT_SECONDS
+            ),
         )
 
         client = sseclient.SSEClient(response)
         try:
-            for event in client.events():
-                yield event.data
-        except ConnectionError as error:
-            # requests turns a read timeout inside iter_content into
-            # ConnectionError. A dropped socket stays a ConnectionError.
-            cause = error.args[0] if error.args else None
-            if isinstance(cause, ReadTimeoutError):
-                raise ReadTimeout(error) from error
-            raise
+            with _normalize_read_timeout():
+                for event in client.events():
+                    yield event.data
         finally:
             response.close()
 

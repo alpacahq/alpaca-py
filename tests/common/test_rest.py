@@ -1,15 +1,28 @@
 import re
 import platform
+from fractions import Fraction
 
+import numpy as np
 import pytest
+import requests_mock
+from requests.exceptions import ReadTimeout
 from requests_mock import Mocker
 
 from alpaca import __version__
+from alpaca.broker.client import BrokerClient
 from alpaca.common.constants import DEFAULT_RETRY_ATTEMPTS, DEFAULT_RETRY_WAIT_SECONDS
 from alpaca.common.enums import BaseURL
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import RESTClient
 from alpaca.common.utils import get_default_user_agent
+from alpaca.data.historical import StockHistoricalDataClient
+from alpaca.data.historical.corporate_actions import CorporateActionsClient
+from alpaca.data.historical.crypto import CryptoHistoricalDataClient
+from alpaca.data.historical.fixed_income import FixedIncomeClient
+from alpaca.data.historical.logo import LogoClient
+from alpaca.data.historical.news import NewsClient
+from alpaca.data.historical.option import OptionHistoricalDataClient
+from alpaca.data.historical.screener import ScreenerClient
 from alpaca.trading.client import TradingClient
 
 USER_AGENT_RE = re.compile(r"^APCA-PY/[^\s]+ Python/[^\s]+$")
@@ -182,3 +195,123 @@ def test_zero_retries_raise_on_first_rate_limit(reqmock: Mocker, monkeypatch):
         client.get("/clock")
     assert reqmock.call_count == 1
     assert sleeps == []
+
+
+@pytest.mark.parametrize(
+    ("timeout", "expected"),
+    [
+        (None, None),
+        (2.5, 2.5),
+        (3, 3.0),
+        (2_147_483.647, 2_147_483.647),
+        ((1.0, 3.0), (1.0, 3.0)),
+        ((None, 5), (None, 5.0)),
+        ((2, None), (2.0, None)),
+        ((None, None), (None, None)),
+        (np.int64(5), 5.0),
+        (np.float32(5.0), 5.0),
+        (Fraction(5, 2), 2.5),
+        ((np.int64(5), Fraction(1, 3)), (5.0, 1 / 3)),
+    ],
+)
+def test_rest_client_accepts_valid_timeouts(reqmock: Mocker, timeout, expected):
+    reqmock.get(requests_mock.ANY, json={})
+    client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret", timeout=timeout)
+
+    client.get("/clock")
+
+    sent_timeout = reqmock.last_request.timeout
+    assert sent_timeout == expected
+    values = sent_timeout if isinstance(sent_timeout, tuple) else (sent_timeout,)
+    assert all(value is None or type(value) is float for value in values)
+
+
+@pytest.mark.parametrize(
+    "timeout",
+    [
+        0,
+        -1,
+        0.0,
+        True,
+        np.bool_(True),
+        "3",
+        float("nan"),
+        float("inf"),
+        np.float32("nan"),
+        np.float32("inf"),
+        np.float32(2_147_483.75),
+        np.int64(3_000_000),
+        (float("inf"), 1),
+        (1, float("inf")),
+        2_147_483.648,
+        1e20,
+        (1e20, 5),
+        (5, 1e20),
+        10**400,
+        (1.0,),
+        (1.0, 2.0, 3.0),
+        [1.0, 2.0],
+        (0, 1),
+    ],
+)
+def test_rest_client_rejects_invalid_timeouts(reqmock: Mocker, timeout):
+    with pytest.raises(ValueError, match="timeout must be a finite positive number"):
+        RESTClient(BaseURL.TRADING_PAPER, "key", "secret", timeout=timeout)
+
+    assert reqmock.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "client_class",
+    [
+        TradingClient,
+        BrokerClient,
+        StockHistoricalDataClient,
+        CryptoHistoricalDataClient,
+        OptionHistoricalDataClient,
+        NewsClient,
+        ScreenerClient,
+        FixedIncomeClient,
+        CorporateActionsClient,
+        LogoClient,
+    ],
+)
+def test_every_rest_client_sends_its_timeout(reqmock: Mocker, client_class):
+    reqmock.get(requests_mock.ANY, json={})
+    configured = client_class("key", "secret", timeout=(1.0, 3.0))
+    default = client_class("key", "secret")
+
+    configured.get("/anything")
+    default.get("/anything")
+
+    assert [sent.timeout for sent in reqmock.request_history] == [(1.0, 3.0), None]
+
+
+def test_request_raw_uses_client_timeout_unless_streaming(reqmock: Mocker):
+    reqmock.get("https://example.test/file", text="ok")
+    client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret", timeout=2.5)
+
+    client._request_raw("GET", "https://example.test/file").close()
+    client._request_raw("GET", "https://example.test/file", timeout=7).close()
+    client._request_raw("GET", "https://example.test/file", stream=True).close()
+
+    assert [sent.timeout for sent in reqmock.request_history] == [2.5, 7, None]
+
+
+@pytest.mark.parametrize(
+    ("client_class", "method", "args"),
+    [
+        (TradingClient, "get_clock", ()),
+        (LogoClient, "get_logo", ("AAPL",)),
+    ],
+)
+def test_rest_body_read_timeout_is_not_retried(
+    reqmock, stalled_response_body, client_class, method, args
+):
+    reqmock.get(requests_mock.ANY, raw=stalled_response_body)
+    client = client_class("key", "secret", timeout=0.5)
+
+    with pytest.raises(ReadTimeout, match="Read timed out"):
+        getattr(client, method)(*args)
+
+    assert reqmock.call_count == 1

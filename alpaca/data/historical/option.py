@@ -6,7 +6,7 @@ from alpaca.common._deprecation import (
 )
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
-from alpaca.common.types import RawData
+from alpaca.common.types import RawData, RequestTimeout
 from alpaca.data.historical.utils import (
     parse_obj_as_symbol_dict,
 )
@@ -40,6 +40,7 @@ class OptionHistoricalDataClient(RESTClient):
         raw_data: bool = False,
         url_override: Optional[str] = None,
         sandbox: bool = False,
+        timeout: Optional[RequestTimeout] = None,
     ) -> None:
         """
         Instantiates a Historical Data Client.
@@ -54,6 +55,13 @@ class OptionHistoricalDataClient(RESTClient):
             url_override (Optional[str], optional): If specified allows you to override the base url the client points
               to for proxy/testing.
             sandbox (bool): True if using sandbox mode. Defaults to False.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
+              request, or a ``(connect, read)`` pair where either side may be ``None``. A request
+              that times out raises ``requests.exceptions.Timeout`` and is not retried. Defaults to
+              None (no timeout); this default may change in a future release.
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
 
         base_url = (
@@ -71,6 +79,7 @@ class OptionHistoricalDataClient(RESTClient):
             base_url=base_url,
             sandbox=sandbox,
             raw_data=raw_data,
+            timeout=timeout,
         )
 
     @overload

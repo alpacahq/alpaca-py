@@ -135,6 +135,7 @@ from alpaca.broker.requests import (
 )
 from alpaca.common import RawData
 from alpaca.common.exceptions import APIError
+from alpaca.common.rest import _normalize_read_timeout
 
 
 def _resource_id(value: Union[UUID, str]) -> str:
@@ -226,6 +227,7 @@ class BrokerOperations:
         finally:
             response.close()
 
+    @_normalize_read_timeout()
     def _read_download(self, url: str, params: Optional[dict] = None) -> bytes:
         """GET a file, refusing HTTPS downgrades and stripping auth across origins."""
         last_error: Optional[HTTPError] = None
@@ -237,6 +239,7 @@ class BrokerOperations:
                 headers=headers,
                 allow_redirects=False,
                 stream=True,
+                timeout=self._timeout,
             )
             try:
                 hops = 0
@@ -271,6 +274,7 @@ class BrokerOperations:
                         headers=headers,
                         allow_redirects=False,
                         stream=True,
+                        timeout=self._timeout,
                     )
                     hops += 1
                 try:

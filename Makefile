@@ -23,6 +23,12 @@ typecheck: ## Check the return types that type checkers infer for the public cli
 generate: ## Generate the documentation
 	./tools/scripts/generate-docs.sh
 
+.PHONY: check-doc-links
+check-doc-links: generate ## Check links and anchors in the generated documentation with Lychee
+	lychee --no-ignore --include-verbatim --include-fragments \
+		--remap '^https://alpaca\.markets/sdks/python/(.*) file://$(CURDIR)/docs/_build/html/$$1' \
+		--index-files index.html $(LYCHEE_FLAGS) 'docs/_build/html/**/*.html'
+
 .PHONY: test
 test: ## Run the unit tests
 	poetry run pytest

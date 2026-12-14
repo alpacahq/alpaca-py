@@ -187,7 +187,7 @@ CorporateAction = Union[
 class CorporateActionsSet(BaseDataSet, TimeSeriesMixin):
     """
     A collection of Corporate actions.
-    ref. https://docs.alpaca.markets/reference/corporateactions-1
+    ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
     Attributes:
         data (Dict[str, List[CorporateAction]]): The collection of corporate actions.

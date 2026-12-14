@@ -11,7 +11,7 @@ class ScreenerClient(RESTClient):
     """
     The REST client for interacting with Alpaca Screener API endpoints.
 
-    Learn more on https://docs.alpaca.markets/reference/mostactives
+    Learn more on https://docs.alpaca.markets/us/reference/mostactives-1
     """
 
     def __init__(

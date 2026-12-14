@@ -430,7 +430,7 @@ class GetAccountActivitiesRequest(NonEmptyRequest):
     the default behavior is to return all results, and there is no maximum page size; page size is still supported in
     this state though.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#retrieving-account-activities
+    Please see https://docs.alpaca.markets/us/reference/getaccountactivities
     for more information
 
     Attributes:
@@ -810,7 +810,7 @@ class OrderRequest(BaseOrderRequest):
     ) -> Dict[str, Any]:
         """
         Order type must always be market if currency is not USD.
-        See https://alpaca.markets/docs/broker/integration/lct/#submit-stock-trade
+        See https://docs.alpaca.markets/us/docs/local-currency-trading-lct#submit-order
         """
         if (
             values.get("type") != OrderType.MARKET

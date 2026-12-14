@@ -142,7 +142,7 @@ class KycResults(BaseModel):
 class Contact(BaseModel):
     """User contact details within Account Model
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#the-account-model
+    see https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:
         email_address (str): The user's email address
@@ -187,7 +187,7 @@ class Contact(BaseModel):
 class Identity(BaseModel):
     """User identity details within Account Model
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#the-account-model
+    see https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:
         given_name (str): The user's first name
@@ -237,7 +237,7 @@ class Identity(BaseModel):
 class Disclosures(BaseModel):
     """User disclosures within Account Model
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#the-account-model
+    see https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:
         is_control_person (bool): Whether user holds a controlling position in a publicly traded company
@@ -275,7 +275,7 @@ class AccountDisclosures(Disclosures):
 class Agreement(BaseModel):
     """User agreements signed within Account Model
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#the-account-model
+    see https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:
         agreement (Agreement): The type of agreement signed by the user
@@ -293,7 +293,7 @@ class Agreement(BaseModel):
 class TrustedContact(BaseModel):
     """User's trusted contact details within Account Model
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#the-account-model
+    see https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:given_name
         given_name (str): The first name of the user's trusted contact
@@ -484,7 +484,7 @@ class AccountTradingConfigurations(BaseModel):
 class Account(ModelWithID):
     """Contains information pertaining to a specific brokerage account
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#the-account-model
+    see https://docs.alpaca.markets/us/reference/getaccount
 
     The fields contact, identity, disclosures, agreements, documents, trusted_contact, and trading_configurations
     are all optional and won't always be provided by the api depending on what endpoint you use and what options you

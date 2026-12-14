@@ -62,7 +62,7 @@ Accounts
 --------
 
 The accounts API allows you to create and manage brokerage accounts on behalf of your users. To learn more about
-accounts on Broker API, visit the `Alpaca API documentation <https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/>`__.
+accounts on Broker API, visit the `Alpaca API documentation <https://docs.alpaca.markets/us/docs/account-opening>`__.
 
 
 Create an Account
@@ -188,7 +188,7 @@ Funding
 -------
 
 The funding API allows you to create Bank/ACH connections and transfer funds in and out of accounts.
-To learn more about funding on Broker API, please visit the `Alpaca API documentation <https://alpaca.markets/docs/api-references/broker-api/funding/transfers/>`__.
+To learn more about funding on Broker API, please visit the `Alpaca API documentation <https://docs.alpaca.markets/us/docs/funding-accounts>`__.
 
 Create an ACH Relationship
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -258,7 +258,7 @@ Journals
 --------
 
 The journals API allows you to transfer cash and securities between accounts under your management.
-To learn more about the journals API, visit the `Alpaca API documentation <https://alpaca.markets/docs/api-references/broker-api/journals/>`__.
+To learn more about the journals API, visit the `Alpaca API documentation <https://docs.alpaca.markets/us/docs/funding-via-journals>`__.
 
 Create a Journal
 ^^^^^^^^^^^^^^^^
@@ -326,7 +326,7 @@ Trading
 -------
 
 The Broker trading API allows you to place orders and manage positions on behalf of your users.
-To learn more about trading on Broker API, visit the `Alpaca API documentation <https://alpaca.markets/docs/api-references/broker-api/trading/orders/>`__.
+To learn more about trading on Broker API, visit the `Alpaca API documentation <https://docs.alpaca.markets/us/docs/brokerapi-trading>`__.
 
 .. attention::
     Keep in mind, all models necessary for trading on Broker API live within the ``alpaca.broker`` and **not** ``alpaca.trading``. Although

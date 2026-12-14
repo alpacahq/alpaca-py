@@ -39,7 +39,7 @@ class Asset(ModelWithID):
     Represents a security. Some Assets are not tradable with Alpaca. These Assets are
     marked with the flag `tradable=false`.
 
-    For more info, visit https://alpaca.markets/docs/api-references/trading-api/assets/
+    For more info, visit https://docs.alpaca.markets/us/docs/working-with-assets
 
     Attributes:
         id (UUID): Unique id of asset
@@ -389,7 +389,7 @@ class PortfolioHistory(BaseModel):
 class Watchlist(ModelWithID):
     """
     A watchlist is an ordered list of assets. An account can have multiple watchlists.
-    Learn more about watchlists in the documentation. https://alpaca.markets/docs/api-references/trading-api/watchlist/
+    Learn more about watchlists in the documentation. https://docs.alpaca.markets/us/reference/getwatchlists-1
 
     Attributes:
         account_id (UUID): The uuid identifying the account the watchlist belongs to

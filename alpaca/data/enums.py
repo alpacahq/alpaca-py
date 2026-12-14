@@ -151,7 +151,7 @@ class NewsImageSize(str, Enum):
 class CorporateActionsType(str, Enum):
     """
     The type of corporate action.
-    ref. https://docs.alpaca.markets/reference/corporateactions-1
+    ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
     Attributes:
         REVERSE_SPLIT (str): Reverse split

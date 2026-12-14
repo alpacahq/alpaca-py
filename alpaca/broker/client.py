@@ -325,7 +325,7 @@ class BrokerClient(RESTClient):
         after creation so there is a special data type of AccountUpdateRequest representing the data that is
         allowed to be modified.
 
-        see: https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#updating-an-account for more info
+        see: https://docs.alpaca.markets/us/reference/patchaccount for more info
 
         Args:
             account_id (Union[UUID, str]): The id for the account you with to update. str uuid values will be upcast
@@ -1909,7 +1909,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns corporate action announcements data given specified search criteria.
         Args:
@@ -1942,7 +1942,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns a specific corporate action announcement.
         Args:

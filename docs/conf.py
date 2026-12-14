@@ -81,6 +81,7 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 # Default css color variables used by the theme are listed below commented out.
 #
 html_title = "Alpaca-py"
+html_baseurl = "https://alpaca.markets/sdks/python/"
 html_static_path = ["_static"]
 html_css_files = ["css/custom.css"]
 html_theme = "furo"
@@ -100,8 +101,8 @@ html_theme_options = {
         }
     ],
     "sidebar_hide_name": True,
-    "light_logo": "/images/alpaca-py-logo-light.png",
-    "dark_logo": "/images/alpaca-py-logo-dark.png",
+    "light_logo": "images/alpaca-py-logo-light.png",
+    "dark_logo": "images/alpaca-py-logo-dark.png",
     "light_css_variables": {
         # Fonts
         "font-stack": "'Carnas', sans-serif",

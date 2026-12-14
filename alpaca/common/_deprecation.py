@@ -27,6 +27,19 @@ LegacyFirst = Annotated[Union[_Legacy, _Generated], Field(union_mode="left_to_ri
 _BUILDING_FROM_RESPONSE: ContextVar[bool] = ContextVar(
     "alpaca_building_from_response", default=False
 )
+_DEFER_SHARED_MODEL_MODULE: ContextVar[bool] = ContextVar(
+    "alpaca_defer_shared_model_module", default=False
+)
+
+
+@contextmanager
+def _defer_shared_model_module() -> Iterator[None]:
+    """Allow schema construction to read module names without loading re-exports."""
+    token = _DEFER_SHARED_MODEL_MODULE.set(True)
+    try:
+        yield
+    finally:
+        _DEFER_SHARED_MODEL_MODULE.reset(token)
 
 
 @contextmanager

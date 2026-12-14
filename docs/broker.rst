@@ -58,6 +58,28 @@ For example, the ``BrokerClient::create_journal`` method requires you to pass in
 Once successfully instantiated, the ``CreateJournalRequest`` object will contain all the data required
 for a successful request to the API.
 
+Broker Response Models
+----------------------
+
+Import Broker response models from ``alpaca.broker.models``. The Trading model
+import paths for these responses are deprecated for Broker code. The
+compatibility exports preserve exact class checks, equality, and pickle paths.
+Legacy response fields retain their previous types, including calendar
+``datetime`` values.
+
+Use ``alpaca.broker.enums`` for fields declared with Broker enums. For legacy
+response fields, keep using the enum declared by the model, which can come from
+``alpaca.trading.enums``. For example, ``BrokerNonTradeActivity.activity_type``
+uses Trading's ``ActivityType``, which accepts ``JNL``. Broker's
+``ActivityType`` has no ``JNL`` member.
+
+For assets, the clock, the calendar, and account configuration, pass
+``generated=True`` to receive the corresponding OpenAPI model. The defaults are
+``BrokerAsset``, ``BrokerClock``, ``Calendar``, and ``AccountConfiguration``.
+For positions, portfolio history, watchlists, and account activities, import
+``BrokerPosition``, ``BrokerPortfolioHistory``, ``BrokerWatchlist``,
+``BrokerTradeActivity``, and ``BrokerNonTradeActivity`` from the Broker models.
+
 Accounts
 --------
 

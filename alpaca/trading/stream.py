@@ -18,7 +18,7 @@ from alpaca.common.utils import (
     get_websocket_headers_key,
     reconnect_delay,
 )
-from alpaca.trading import TradeUpdate
+from alpaca.trading.models import TradeUpdate
 
 log = logging.getLogger(__name__)
 

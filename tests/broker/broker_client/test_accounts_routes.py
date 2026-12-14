@@ -10,6 +10,7 @@ from alpaca.broker.client import BrokerClient
 from alpaca.broker.enums import AccountEntities, AccountSubType, AccountType
 from alpaca.broker.models import (
     Account,
+    AccountConfiguration,
     AccountExtended,
     Contact,
     CashInterest,
@@ -1302,7 +1303,7 @@ def test_update_trade_configuration_for_account_accepts_the_generated_configurat
     assert isinstance(result, TradeAccountConfiguration)
 
 
-def test_trade_configuration_methods_return_the_broker_class_on_request(
+def test_trade_configuration_methods_return_broker_models(
     reqmock, client: BrokerClient
 ):
     account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
@@ -1341,7 +1342,7 @@ def test_trade_configuration_methods_return_the_broker_class_on_request(
 
     assert (
         type(client.get_trade_configuration_for_account(account_id))
-        is TradeAccountConfiguration
+        is AccountConfiguration
     )
     # The Broker spec documents its own AccountConfigurations for this route.
     assert (
@@ -1350,7 +1351,7 @@ def test_trade_configuration_methods_return_the_broker_class_on_request(
     )
     assert (
         type(client.update_trade_configuration_for_account(account_id, update))
-        is TradeAccountConfiguration
+        is AccountConfiguration
     )
     assert (
         type(

@@ -1,4 +1,5 @@
 import ast
+import inspect
 import re
 import subprocess
 import sys
@@ -8,17 +9,51 @@ from pathlib import Path
 
 import pytest
 from pydantic import TypeAdapter
+from typing_extensions import deprecated
 
 import alpaca.trading
 from alpaca._deprecating_enum import DeprecatingEnumMeta
 from alpaca.common._deprecation import (
     build_from_response,
     compatibility_shape_message,
+    LegacyFirst,
+    warn_on_direct_instantiation,
 )
 from alpaca.trading import enums, models, requests
 from alpaca.trading._generated import enums as generated_enums
 from alpaca.trading._generated import models as generated_models
 from alpaca.trading._generated import requests as generated_requests
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        models.OptionContract,
+        models.OptionContractsResponse,
+        models.OptionDeliverable,
+        models.TradeUpdate,
+    ],
+)
+def test_trading_only_models_expose_their_source(model):
+    assert f"class {model.__name__}(" in inspect.getsource(model)
+
+
+@pytest.mark.parametrize(
+    ("name", "target"),
+    [
+        ("_GeneratedOptionContract", generated_models.OptionContract),
+        ("_GeneratedOptionDeliverable", generated_models.OptionDeliverable),
+        ("_GeneratedOrder", generated_models.Order),
+        ("_GeneratedPosition", generated_models.Position),
+        ("_GeneratedUSDPositionValues", generated_models.USDPositionValues),
+        ("_LegacyFirst", LegacyFirst),
+        ("_deprecated", deprecated),
+        ("_warn_on_direct_instantiation", warn_on_direct_instantiation),
+    ],
+)
+def test_trading_model_private_aliases_keep_their_targets(name, target):
+    assert getattr(models, name) is target
+
 
 # Same-name generated types that intentionally keep the handwritten public binding.
 # Generated implementations stay available from alpaca.trading._generated.*.

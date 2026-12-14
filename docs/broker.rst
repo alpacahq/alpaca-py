@@ -198,7 +198,7 @@ connections that be created: ACH relationships and bank relationships. ACH Relat
 be created using routing and account numbers, or via Plaid.
 
 To use Plaid, you will require a ``processor_token`` provided by Plaid
-specifically for Alpaca. View this `article <https://alpaca.markets/learn/easily-allow-your-user-to-fund-their-account-with-plaid-and-broker-api/>`_ to learn more
+specifically for Alpaca. View this `article <https://alpaca.markets/learn/easily-allow-your-user-to-fund-their-account-with-plaid-and-broker-api>`_ to learn more
 
 In this example we will use routing and account numbers to establish an ACH relationship.
 

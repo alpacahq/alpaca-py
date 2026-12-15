@@ -4,6 +4,31 @@ import logging
 from typing import Any, Coroutine
 
 
+def _build_websocket_connect_kwargs(
+    websocket_params: dict[str, Any] | None,
+    protocol_headers: dict[str, str],
+) -> dict[str, Any]:
+    """Build the keyword arguments for ``websockets.connect``.
+
+    Headers are merged in order: legacy ``extra_headers``, then
+    ``additional_headers``, then ``protocol_headers``. Header names are
+    case-insensitive, so a later source replaces an earlier header whatever its
+    casing, and the protocol headers always win. Each header is sent once, with
+    the casing of the source that won. ``websocket_params`` is not mutated.
+    """
+    params = dict(websocket_params or {})
+    sources = (
+        params.pop("extra_headers", None),
+        params.pop("additional_headers", None),
+        protocol_headers,
+    )
+    merged: dict[str, tuple[str, Any]] = {}
+    for source in sources:
+        for name, value in dict(source or {}).items():
+            merged[str(name).lower()] = (name, value)
+    return {"additional_headers": dict(merged.values()), **params}
+
+
 def send_subscription(
     coroutine: Coroutine[Any, Any, None],
     loop: asyncio.AbstractEventLoop,

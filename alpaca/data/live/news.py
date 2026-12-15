@@ -28,11 +28,12 @@ class NewsDataStream(DataStream):
             websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
                 passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
                 ``ping_timeout``, ``max_queue``, ``write_limit``, ``create_connection``, and ``proxy``).
-                Environment proxies are honored by default via ``websockets`` (pass ``proxy=None`` to
-                disable). Legacy ``extra_headers`` is translated to ``additional_headers`` automatically.
-                When migrating from legacy ``websockets`` (< 14), remove ``read_limit``, replace
-                ``create_protocol`` with ``create_connection``, and note that ``write_limit`` now
-                defaults to 32 KiB instead of 64 KiB. Defaults to None.
+                Environment proxies are honored by default; pass ``proxy=None`` to disable them. Legacy
+                ``extra_headers`` is translated to ``additional_headers``. Header names are
+                case-insensitive: ``additional_headers`` overrides ``extra_headers``, and the SDK's
+                ``User-Agent`` and ``Content-Type`` headers always take precedence. When upgrading from
+                ``websockets`` < 14, see the migration notes at
+                https://alpaca.markets/sdks/python/market_data.html#websocket-params. Defaults to None.
             url_override (Optional[str]): If specified allows you to override the base url the client
                 points to for proxy/testing. Defaults to None.
             data_timeout (Optional[float], optional): Maximum number of seconds to wait without

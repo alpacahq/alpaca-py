@@ -237,3 +237,12 @@ Finally, you will need to call the ``run`` method to start receiving data.
     wss_client.subscribe_quotes(quote_data_handler, "SPY")
 
     wss_client.run()
+
+
+.. note::
+
+    ``websocket_params`` is forwarded to ``websockets.connect()`` (requires ``websockets >= 15.0``).
+    Environment proxies are honored by default (pass ``proxy=None`` to disable), and legacy
+    ``extra_headers`` is translated to ``additional_headers`` automatically. When migrating from
+    legacy ``websockets`` (< 14), remove ``read_limit``, replace ``create_protocol`` with
+    ``create_connection``, and note that ``write_limit`` now defaults to 32 KiB instead of 64 KiB.

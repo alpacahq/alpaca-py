@@ -243,10 +243,8 @@ class BrokerOperations:
                 while response.is_redirect:
                     if hops >= 5:
                         raise APIError("too many redirects")
-                    location = response.headers.get("Location")
-                    if not location:
-                        break
-                    target = urljoin(response.url, location)
+                    # ``is_redirect`` is only true when ``Location`` is present.
+                    target = urljoin(response.url, response.headers["Location"])
                     source_url = urlparse(response.url)
                     target_url = urlparse(target)
                     if source_url.scheme == "https" and target_url.scheme == "http":
@@ -273,6 +271,11 @@ class BrokerOperations:
                         stream=True,
                     )
                     hops += 1
+                if 300 <= response.status_code < 400:
+                    # A 3xx without ``Location`` is not a file; don't save its body.
+                    raise APIError(
+                        f"unexpected {response.status_code} response without Location"
+                    )
                 try:
                     response.raise_for_status()
                 except HTTPError as http_error:

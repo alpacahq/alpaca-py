@@ -36,6 +36,7 @@ from alpaca.broker.requests import (
     UpdatableDisclosures,
     GetAccountActivitiesRequest,
     GetEventsRequest,
+    GetV2EventsRequest,
     GetJournalsRequest,
     GetTradeDocumentsRequest,
     CreateAccountRequest,
@@ -587,6 +588,18 @@ def test_get_events_request_since_ulid_and_until_ulid_do_not_warn():
     assert request.to_request_fields() == {
         "since_ulid": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
         "until_ulid": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
+    }
+
+
+def test_v2_events_request_sends_ulids_as_since_id_and_until_id():
+    request = GetV2EventsRequest(
+        since_id="01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        until_id="01ARZ3NDEKTSV4RRFFQ69G5FAW",
+    )
+
+    assert request.to_request_fields() == {
+        "since_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+        "until_id": "01ARZ3NDEKTSV4RRFFQ69G5FAW",
     }
 
 

@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import List, Optional, Union, get_args, get_type_hints
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from alpaca.broker.models.accounts import _TrustedStreetAddressSchema
 from alpaca.broker.requests import (
@@ -214,6 +214,15 @@ def test_upload_document_request_rejects_w8_ben():
         "Error please use the UploadW8BenDocument class for uploading W8BEN documents"
         in str(e.value)
     )
+
+
+def test_upload_document_request_reports_missing_document_type():
+    with pytest.raises(ValidationError) as e:
+        UploadDocumentRequest(content="", mime_type=UploadDocumentMimeType.JSON)
+
+    assert [(error["loc"], error["type"]) for error in e.value.errors()] == [
+        (("document_type",), "missing")
+    ]
 
 
 def test_upload_w8ben_document_request_defaults_values():

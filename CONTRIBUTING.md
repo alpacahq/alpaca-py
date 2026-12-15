@@ -96,7 +96,7 @@ poetry run black alpaca/ tests/
 
 `make generate` validates the Sphinx HTML build and doctests with warnings treated as errors. It does not generate committed SDK source. There is no numeric coverage threshold, but changed behavior must have focused tests.
 
-When changing documentation, install [Lychee](https://lychee.cli.rs/guides/getting-started/) and run `make check-doc-links` from the repository root. The target rebuilds the HTML and checks links, assets, and anchors in the rendered pages, including shared navigation. SDK documentation URLs resolve to the local build so you can check new pages before they are published. Use `make check-doc-links LYCHEE_FLAGS=--offline` to check only local targets.
+When changing documentation, install [Lychee](https://lychee.cli.rs/guides/getting-started/) and run `make check-doc-links` from the repository root. The target rebuilds the HTML and checks links, assets, and anchors in the rendered pages, including shared navigation. SDK documentation URLs resolve to the local build so you can check new pages before they are published. GitHub Actions runs the same check on pushes and pull requests. Use `make check-doc-links LYCHEE_FLAGS=--offline` to check only local targets.
 
 ## Testing and financial safety
 

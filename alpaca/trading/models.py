@@ -167,7 +167,7 @@ class Asset(ModelWithID):
 
     For more info, visit https://alpaca.markets/docs/api-references/trading-api/assets/
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `Assets` instead.
 
     Attributes:
@@ -260,7 +260,7 @@ class USDPositionValues(BaseModel):
     """
     Represents an open long or short holding in an asset in USD.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``USDPositionValues`` in a future release.
 
     Attributes:
@@ -302,7 +302,7 @@ class Position(BaseModel):
     """
     Represents an open long or short holding in an asset.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``Position`` in a future release.
 
     Attributes:
@@ -382,7 +382,7 @@ class Order(ModelWithID):
     """
     Represents a request for the sale or purchase of an asset.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``Order`` in a future release.
 
     Attributes:
@@ -525,7 +525,7 @@ class FailedClosePositionDetails(BaseModel):
 class ClosePositionResponse(BaseModel):
     """API response for a close position request.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `PositionClosedResponse` instead.
 
     Attributes:
@@ -554,7 +554,7 @@ class PortfolioHistory(BaseModel):
     """
     Contains information about the value of a portfolio over time.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``PortfolioHistory`` in a future release.
 
     Attributes:
@@ -592,7 +592,7 @@ class Watchlist(ModelWithID):
     A watchlist is an ordered list of assets. An account can have multiple watchlists.
     Learn more about watchlists in the documentation. https://alpaca.markets/docs/api-references/trading-api/watchlist/
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``Watchlist`` in a future release.
 
     Attributes:
@@ -624,7 +624,7 @@ class Clock(BaseModel):
     """
     The market clock for US equity markets. Timestamps are in eastern time.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `LegacyClock` instead.
 
     Attributes:
@@ -653,7 +653,7 @@ class Calendar(BaseModel):
     """
     The market calendar for equity markets. Describes the market open and close time on a given day.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `CalendarDay` instead.
 
     Attributes:
@@ -729,7 +729,7 @@ class NonTradeActivity(BaseActivity):
     """
     A NonTradeActivity represents an Activity that happened for an account that doesn't have to do with orders or trades.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `NonTradeActivities` instead.
 
     Attributes:
@@ -771,7 +771,7 @@ class TradeActivity(BaseActivity):
     Represents information for TradeActivities. TradeActivities are Activities that pertain to trades that happened for
     an account. IE Fills or partial fills for orders.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `TradingActivities` instead.
 
     Attributes:
@@ -814,7 +814,7 @@ class TradeAccount(ModelWithID):
     """
     Represents trading account information for an Account.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `Account` instead.
 
     Attributes:
@@ -947,7 +947,7 @@ class AccountConfiguration(BaseModel):
     """
     Represents configuration options for a TradeAccount.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `AccountConfigurations` instead.
 
     Attributes:
@@ -1015,7 +1015,7 @@ class CorporateActionAnnouncement(ModelWithID):
     """
     An announcement of a corporate action. Corporate actions are events like dividend payouts, mergers and stock splits.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `CorporateAnnouncement` instead.
 
     Attributes:
@@ -1086,7 +1086,7 @@ class OptionDeliverable(BaseModel):
     The generated model requires ``amount``. Delayed settlements omit it, so the
     public type stays handwritten until the spec allows null.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``OptionDeliverable`` in a future release.
 
     Attributes:
@@ -1123,7 +1123,7 @@ class OptionContract(BaseModel):
     """
     Represents an option contract.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``OptionContract`` in a future release.
 
     Attributes:
@@ -1184,7 +1184,7 @@ class OptionContractsResponse(BaseModel):
     """
     Represents a response from the option contracts endpoint.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``OptionContractsResponse`` in a future release.
 
     Attributes:

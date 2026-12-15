@@ -48,6 +48,11 @@ from alpaca.broker.models import (
     Transfer,
 )
 from alpaca.broker.models.events import StreamEvent
+from alpaca.broker.operations import BrokerOperations
+
+# Broker request types added with the generated surface. Methods accept them next to
+# the alpaca.trading.requests types they have always taken.
+from alpaca.broker.requests import ClosePositionRequest as _BrokerClosePositionRequest
 from alpaca.broker.requests import (
     CreateAccountRequest,
     CreateACHRelationshipRequest,
@@ -62,9 +67,23 @@ from alpaca.broker.requests import (
     CreateReverseBatchJournalRequest,
     CreateRunRequest,
     CreateSubscriptionRequest,
-    GetAccountActivitiesRequest,
-    GetEventsRequest,
-    GetJournalsRequest,
+)
+from alpaca.broker.requests import (
+    CreateWatchlistRequest as _BrokerCreateWatchlistRequest,
+)
+from alpaca.broker.requests import GetAccountActivitiesRequest
+from alpaca.broker.requests import GetAssetsRequest as _BrokerGetAssetsRequest
+from alpaca.broker.requests import GetCalendarRequest as _BrokerGetCalendarRequest
+from alpaca.broker.requests import (
+    GetCorporateAnnouncementsRequest as _BrokerGetCorporateAnnouncementsRequest,
+)
+from alpaca.broker.requests import GetEventsRequest, GetJournalsRequest
+from alpaca.broker.requests import GetOrderByIdRequest as _BrokerGetOrderByIdRequest
+from alpaca.broker.requests import GetOrdersRequest as _BrokerGetOrdersRequest
+from alpaca.broker.requests import (
+    GetPortfolioHistoryRequest as _BrokerGetPortfolioHistoryRequest,
+)
+from alpaca.broker.requests import (
     GetPortfoliosRequest,
     GetRunsRequest,
     GetSubscriptionsRequest,
@@ -73,27 +92,9 @@ from alpaca.broker.requests import (
     ListAccountsRequest,
     OrderRequest,
     UpdateAccountRequest,
-    UpdatePortfolioRequest,
-    UploadDocumentRequest,
-)
-
-# Broker request types added with the generated surface. Methods accept them next to
-# the alpaca.trading.requests types they have always taken.
-from alpaca.broker.requests import ClosePositionRequest as _BrokerClosePositionRequest
-from alpaca.broker.requests import (
-    CreateWatchlistRequest as _BrokerCreateWatchlistRequest,
-)
-from alpaca.broker.requests import GetAssetsRequest as _BrokerGetAssetsRequest
-from alpaca.broker.requests import GetCalendarRequest as _BrokerGetCalendarRequest
-from alpaca.broker.requests import (
-    GetCorporateAnnouncementsRequest as _BrokerGetCorporateAnnouncementsRequest,
-)
-from alpaca.broker.requests import GetOrderByIdRequest as _BrokerGetOrderByIdRequest
-from alpaca.broker.requests import GetOrdersRequest as _BrokerGetOrdersRequest
-from alpaca.broker.requests import (
-    GetPortfolioHistoryRequest as _BrokerGetPortfolioHistoryRequest,
 )
 from alpaca.broker.requests import UpdateOrderRequest as _BrokerUpdateOrderRequest
+from alpaca.broker.requests import UpdatePortfolioRequest, UploadDocumentRequest
 from alpaca.common import RawData
 from alpaca.common._deprecation import build_from_response as _build_from_response
 from alpaca.common.constants import (
@@ -224,7 +225,7 @@ class _EventStreamWatcher:
             raise EventStreamError(f"The events stream failed: {comment}")
 
 
-class BrokerClient(RESTClient):
+class BrokerClient(BrokerOperations, RESTClient):
     """
     Client for accessing Broker API services
 
@@ -622,32 +623,6 @@ class BrokerClient(RESTClient):
             return result
 
         return _build_from_response(TradeAccountConfiguration, result)
-
-    def get_cip_data_for_account_by_id(
-        self,
-        account_id: Union[UUID, str],
-    ) -> None:
-        """
-        Get CIP Info for an account.
-
-        Args:
-            account_id (Union[UUID, str]): The Account id you wish to retrieve CIPInfo for
-
-        Returns:
-            CIPInfo: The CIP info for the Account
-        """
-        account_id = validate_uuid_id_param(account_id)
-        # TODO: can't verify the CIP routes in sandbox they always return 404.
-        #  Need to ask broker team how we'll even test this
-        pass
-
-    def upload_cip_data_for_account_by_id(
-        self,
-        account_id: Union[UUID, str],
-    ):
-        # TODO: can't verify the CIP routes in sandbox they always return 404.
-        #  Need to ask broker team how we'll even test this
-        pass
 
     # ############################## ACCOUNT ACTIVITIES ################################# #
 
@@ -1408,6 +1383,9 @@ class BrokerClient(RESTClient):
         Gets the current market timestamp, whether or not the market is currently open, as well as the times
         of the next market open and close.
 
+        This method reads the legacy ``GET /v1/clock`` route. Multi-market clocks are
+        available from :meth:`get_v2_clock`.
+
         Returns:
             Clock: The market Clock data
         """
@@ -1429,6 +1407,9 @@ class BrokerClient(RESTClient):
 
         In addition to the dates, the response also contains the specific open and close times for the market days,
         taking into account early closures.
+
+        This method reads the legacy ``GET /v1/calendar`` route. Per-market calendars are
+        available from :meth:`get_v2_calendar`.
 
         Args:
             filters: Any optional filters to limit the returned market days
@@ -2592,6 +2573,8 @@ class BrokerClient(RESTClient):
         Without ``strict`` the filter is sent as given and an error status ends the
         stream without raising.
 
+        Redirects are refused with ``APIError`` in both modes.
+
         Args:
             path: The endpoint path, including the API version (e.g. ``/v2/events/trades``).
             filter: The arguments for filtering the events stream.
@@ -2613,9 +2596,13 @@ class BrokerClient(RESTClient):
             params=params,
             stream=True,
             headers=self._get_sse_headers(),
+            allow_redirects=False,
         )
 
         try:
+            if response.is_redirect:
+                raise APIError(response.text or "SSE redirect refused")
+
             if strict:
                 try:
                     response.raise_for_status()
@@ -2721,14 +2708,7 @@ class BrokerClient(RESTClient):
         return params
 
     def _get_sse_headers(self) -> dict:
-        headers = self._get_default_headers()
-
-        headers["Connection"] = "keep-alive"
-        headers["Cache-Control"] = "no-cache"
-        headers["Content-Type"] = "text/event-stream"
-        headers["Accept"] = "text/event-stream"
-
-        return headers
+        return self._sse_headers()
 
     # ############################## REBALANCING ################################# #
 

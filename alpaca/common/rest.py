@@ -299,7 +299,7 @@ class RESTClient(ABC):
             stream (bool): Whether to stream the response body.
             timeout (Optional[RequestTimeout]): Connect and read timeout in seconds, or
                 ``(connect, read)``. When ``None``, a non-streamed request uses the client
-                timeout and a stream waits forever. Streams never inherit the client timeout
+                timeout, while a stream never times out. Streams never inherit the client timeout
                 because their read timeout is the longest quiet gap between bytes.
 
         Raises:

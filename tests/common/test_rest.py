@@ -118,3 +118,94 @@ def test_zero_retries_raise_on_first_rate_limit(reqmock: Mocker, monkeypatch):
         client.get("/clock")
     assert reqmock.call_count == 1
     assert sleeps == []
+
+
+def _client_with_504_first(monkeypatch):
+    """A client whose transport returns 504 once, then 200, recording calls."""
+    client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret", retry_attempts=3)
+    calls = []
+
+    class _Response:
+        def __init__(self, status):
+            self.status_code = status
+            self.text = '{"message": "gateway timeout"}'
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise __import__("requests").HTTPError()
+
+        def json(self):
+            return {}
+
+    def fake_request(method, url, **kwargs):
+        calls.append(method)
+        return _Response(504 if len(calls) == 1 else 200)
+
+    client._session.request = fake_request
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+    return client, calls
+
+
+def test_post_is_not_retried_after_504(monkeypatch):
+    """A 504 may follow a committed write, so a POST must not be replayed."""
+    client, calls = _client_with_504_first(monkeypatch)
+
+    with pytest.raises(APIError):
+        client.post("/v1/accounts/a/transfers", {})
+
+    # A POST that got a 504 is reported once, never silently replayed.
+    assert calls == ["POST"]
+
+
+def test_get_is_retried_after_504(monkeypatch):
+    """Idempotent methods keep the 504 retry behaviour."""
+    client, calls = _client_with_504_first(monkeypatch)
+
+    client.get("/v2/clock")
+
+    # One initial attempt plus one successful retry.
+    assert calls == ["GET", "GET"]
+
+
+def test_custom_retry_codes_are_preserved(monkeypatch):
+    """A custom retry_exception_codes list must still drive retries."""
+    client = RESTClient(
+        BaseURL.TRADING_PAPER, "key", "secret", retry_attempts=3,
+        retry_exception_codes=[503],
+    )
+    calls = []
+
+    class _Response:
+        def __init__(self, status):
+            self.status_code = status
+            self.text = '{"message": "unavailable"}'
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise __import__("requests").HTTPError()
+
+        def json(self):
+            return {}
+
+    def fake_request(method, url, **kwargs):
+        calls.append(method)
+        return _Response(503 if len(calls) == 1 else 200)
+
+    client._session.request = fake_request
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+
+    client.get("/v2/clock")
+    assert calls == ["GET", "GET"]
+
+    # An excluded code must not be retried even on an idempotent method.
+    calls.clear()
+    client._retry_codes = [504]
+
+    def fake_429(method, url, **kwargs):
+        calls.append(method)
+        return _Response(429 if len(calls) == 1 else 200)
+
+    client._session.request = fake_429
+    with pytest.raises(APIError):
+        client.get("/v2/clock")
+    assert calls == ["GET"]

@@ -17,6 +17,15 @@ class AccountConfigurationsMaxOptionsTradingLevel(int, Enum):
     NUMBER_3 = 3
 
 
+class AccountConfigurationsTradeConfirmEmail(str, Enum):
+    """
+    all or none. If none, emails for order fills are not sent.
+    """
+
+    ALL = "all"
+    NONE = "none"
+
+
 class AccountOptionsApprovedLevel(int, Enum):
     """
     The options trading level that was approved for this account. 0=disabled, 1=Covered Call/Cash-Secured Put, 2=Long Call/Put, 3=Spreads/Straddles.
@@ -79,14 +88,16 @@ class AccountStatus(str, Enum):
 
 class ActivityType(str, Enum):
     """
+    Entry type returned on an activity. The listing returns the stored entry type.
+    It omits ECJL, crypto-deposit JNLC, and SWP.
+
+    TRANS and MISC are filter aliases. They are not returned as activity_type.
+    This is the known set. A new clearing code can appear without an API change.
+
+    Trade activities always have the type FILL.
+
     - FILL
       Order fills (both partial and full fills)
-
-    - TRANS
-      Cash transactions (both CSD and CSW)
-
-    - MISC
-      Miscellaneous or rarely used activity types (All types except those in TRANS, DIV, or FILL)
 
     - ACATC
       ACATS IN/OUT (Cash)
@@ -94,17 +105,29 @@ class ActivityType(str, Enum):
     - ACATS
       ACATS IN/OUT (Securities)
 
+    - ALLOC
+      Allocation
+
     - CFEE
       Crypto fee
 
     - CGD
       Capital gains distribution
 
+    - CIL
+      Cash in lieu of stock
+
+    - CORR
+      Correction
+
     - CSD
-      Cash deposit(+)
+      Cash deposit (+), including returned withdrawals
+
+    - CSR
+      Cash receipt (-)
 
     - CSW
-      Cash withdrawal(-)
+      Cash withdrawal (-), including returned deposits
 
     - DIV
       Dividends
@@ -133,8 +156,32 @@ class ActivityType(str, Enum):
     - DIVTXEX
       Dividend (tax exempt)
 
+    - DIVWH
+      Dividend withholding
+
+    - DTCS
+      DTC security settlement
+
+    - DVF
+      DVP flip
+
+    - ECEXP
+      Event contract expiration
+
+    - EXTRD
+      External trade
+
     - FEE
-      Fee denominated in USD
+      Fee denominated in USD. See `activity_sub_type` for the specific fee.
+
+    - FIMAT
+      Fixed income maturity
+
+    - FXCNV
+      FX conversion
+
+    - FXTRD
+      FX trade
 
     - INT
       Interest (credit/margin)
@@ -144,6 +191,9 @@ class ActivityType(str, Enum):
 
     - INTTW
       Interest adjusted (Tefra Withheld)
+
+    - INVPNL
+      Inventory profit and loss
 
     - JNL
       Journal entry
@@ -156,6 +206,9 @@ class ActivityType(str, Enum):
 
     - MA
       Merger/Acquisition
+
+    - MEM
+      Memopost
 
     - NC
       Name change
@@ -190,11 +243,32 @@ class ActivityType(str, Enum):
     - REORG
       Worthless removal CA
 
+    - SC
+      Symbol change
+
+    - SEG
+      Segregation
+
     - SPIN
       Stock spinoff
 
     - SPLIT
       Stock split
+
+    - SSO
+      Former stock spin-off code. Current spin-offs use `SPIN`.
+
+    - SSP
+      Former stock split code. Current splits use `SPLIT`.
+
+    - SUB
+      Subscription
+
+    - VOF
+      Voluntary offering (tender, warrant, rights, or exchange offers)
+
+    - WH
+      Withholding
 
     - FOPT
       Free of Payment Transfers
@@ -204,13 +278,15 @@ class ActivityType(str, Enum):
     """
 
     FILL = "FILL"
-    TRANS = "TRANS"
-    MISC = "MISC"
     ACATC = "ACATC"
     ACATS = "ACATS"
+    ALLOC = "ALLOC"
     CFEE = "CFEE"
     CGD = "CGD"
+    CIL = "CIL"
+    CORR = "CORR"
     CSD = "CSD"
+    CSR = "CSR"
     CSW = "CSW"
     DIV = "DIV"
     DIVCGL = "DIVCGL"
@@ -221,14 +297,24 @@ class ActivityType(str, Enum):
     DIVROC = "DIVROC"
     DIVTW = "DIVTW"
     DIVTXEX = "DIVTXEX"
+    DIVWH = "DIVWH"
+    DTCS = "DTCS"
+    DVF = "DVF"
+    ECEXP = "ECEXP"
+    EXTRD = "EXTRD"
     FEE = "FEE"
+    FIMAT = "FIMAT"
+    FXCNV = "FXCNV"
+    FXTRD = "FXTRD"
     INT = "INT"
     INTNRA = "INTNRA"
     INTTW = "INTTW"
+    INVPNL = "INVPNL"
     JNL = "JNL"
     JNLC = "JNLC"
     JNLS = "JNLS"
     MA = "MA"
+    MEM = "MEM"
     NC = "NC"
     OPASN = "OPASN"
     OPCA = "OPCA"
@@ -240,10 +326,93 @@ class ActivityType(str, Enum):
     PTR = "PTR"
     REO = "REO"
     REORG = "REORG"
+    SC = "SC"
+    SEG = "SEG"
     SPIN = "SPIN"
     SPLIT = "SPLIT"
+    SSO = "SSO"
+    SSP = "SSP"
+    SUB = "SUB"
+    VOF = "VOF"
+    WH = "WH"
     FOPT = "FOPT"
     OCT = "OCT"
+
+
+class ActivityTypeFilter(str, Enum):
+    """
+    Activity type used to filter results. These are the values the backend accepts.
+
+    `TRANS` and `MISC` are aliases. A response uses the expanded entry type, not the alias.
+
+    `SWP` is accepted and then omitted from public results.
+
+    - TRANS
+      Cash transactions (CSD, CSR, and CSW). Filter value only; not returned as an activity type.
+
+    - MISC
+      A fixed group of less common activity types, such as ACATC, INT, and JNLC. FEE, CFEE, DIV, SPLIT, SPIN, OPCA, VOF, WH, OCT, and a few others are not included, so filter by those types directly. Filter value only; not returned as an activity type.
+    """
+
+    ACATC = "ACATC"
+    ACATS = "ACATS"
+    ALLOC = "ALLOC"
+    CFEE = "CFEE"
+    CGD = "CGD"
+    CIL = "CIL"
+    CSD = "CSD"
+    CSR = "CSR"
+    CSW = "CSW"
+    DIV = "DIV"
+    DIVCGL = "DIVCGL"
+    DIVCGS = "DIVCGS"
+    DIVFEE = "DIVFEE"
+    DIVFT = "DIVFT"
+    DIVNRA = "DIVNRA"
+    DIVROC = "DIVROC"
+    DIVTW = "DIVTW"
+    DIVTXEX = "DIVTXEX"
+    DIVWH = "DIVWH"
+    DVF = "DVF"
+    ECEXP = "ECEXP"
+    EXTRD = "EXTRD"
+    FEE = "FEE"
+    FIMAT = "FIMAT"
+    FXCNV = "FXCNV"
+    FXTRD = "FXTRD"
+    INT = "INT"
+    INTNRA = "INTNRA"
+    INTTW = "INTTW"
+    INVPNL = "INVPNL"
+    JNL = "JNL"
+    JNLC = "JNLC"
+    JNLS = "JNLS"
+    MA = "MA"
+    MEM = "MEM"
+    NC = "NC"
+    OCT = "OCT"
+    OPASN = "OPASN"
+    OPCA = "OPCA"
+    OPCSH = "OPCSH"
+    OPEXC = "OPEXC"
+    OPEXP = "OPEXP"
+    OPTRD = "OPTRD"
+    PTC = "PTC"
+    PTR = "PTR"
+    REO = "REO"
+    REORG = "REORG"
+    SC = "SC"
+    SPIN = "SPIN"
+    SPLIT = "SPLIT"
+    SUB = "SUB"
+    SWP = "SWP"
+    TRD = "TRD"
+    VOF = "VOF"
+    WH = "WH"
+    FOPT = "FOPT"
+    FILL = "FILL"
+    MISC = "MISC"
+    TRANS = "TRANS"
 
 
 class ActivityV2DetailTRDExecutionType(str, Enum):
@@ -252,6 +421,7 @@ class ActivityV2DetailTRDExecutionType(str, Enum):
     """
 
     FILL = "fill"
+    PARTIAL_FILL = "partial_fill"
     TRADE_CORRECT = "trade_correct"
     TRADE_BUST = "trade_bust"
 
@@ -322,7 +492,7 @@ class AssetBorrowStatus(str, Enum):
 
 class AssetClass(str, Enum):
     """
-    This represents the category to which the asset belongs to. It serves to identify the nature of the financial instrument, with options including "us_equity" for U.S. equities, "us_option" for U.S. options, "crypto" for cryptocurrencies, and "ipo" for IPO indications of interest/orders. This `asset_class: ipo` value is distinct from the assets API `attributes: ["ipo"]` flag.
+    This represents the category to which the asset belongs to. It serves to identify the nature of the financial instrument, with options including "us_equity" for U.S. equities, "us_option" for U.S. options, "crypto" for cryptocurrencies, "event_contract" for prediction-market event contracts (currently available for paper trading only), and "ipo" for IPO indications of interest/orders. This `asset_class: ipo` value is distinct from the assets API `attributes: ["ipo"]` flag.
     """
 
     US_EQUITY = "us_equity"
@@ -330,6 +500,7 @@ class AssetClass(str, Enum):
     CRYPTO = "crypto"
     CRYPTO_PERP = "crypto_perp"
     TREASURY = "treasury"
+    EVENT_CONTRACT = "event_contract"
     CORPORATE = "corporate"
     GLOBAL_EQUITY = "global_equity"
     US_INDEX = "us_index"
@@ -344,6 +515,20 @@ class AssetsStatus(str, Enum):
 
     ACTIVE = "active"
     INACTIVE = "inactive"
+
+
+class BrokerReason(str, Enum):
+    """
+    Why Alpaca initiated the order.
+
+    - `options_expiration`: Alpaca automatically closed all or part of an expiring options position, which can include buying back the short leg of a spread, before the market close on its expiration day.
+    - `margin_call`: Alpaca liquidated positions to resolve a margin call.
+    - `manual`: Alpaca initiated the order without a more specific reason. Examples: an Alpaca operations team member placed the order, including at the request of the account holder, or Alpaca automatically sold fractional shares that can't be moved in an account transfer.
+    """
+
+    OPTIONS_EXPIRATION = "options_expiration"
+    MARGIN_CALL = "margin_call"
+    MANUAL = "manual"
 
 
 class CalendarTimezoneParameter(str, Enum):
@@ -406,6 +591,21 @@ class CryptoTransferStatus(str, Enum):
     COMPLETE = "COMPLETE"
 
 
+class EventOutcome(str, Enum):
+    """
+    Which side of an event contract this order or position is for. Required when placing an event contract order and rejected for other asset classes. Omitted from orders and positions for other asset classes. Use it with `side`:
+
+    - `buy` and `yes` buys Yes.
+    - `buy` and `no` buys No.
+    - `sell` and `yes` sells Yes contracts you hold.
+    - `sell` and `no` sells No contracts you hold.
+      Yes and No holdings are both returned as `long` positions. `event_outcome` is what tells them apart. You cannot hold Yes and No on the same contract at the same time: an order to buy one outcome is rejected while you hold the other or have an opening order for it, and an order to sell one outcome is rejected while you hold the other.
+    """
+
+    YES = "yes"
+    NO = "no"
+
+
 class Exchange(str, Enum):
     """
     Represents the current exchanges Alpaca supports. List is currently:
@@ -420,6 +620,10 @@ class Exchange(str, Enum):
     - NYSEARCA
     - OTC
     - TXSE
+
+    Event contracts:
+
+    - kalshi
 
     Crypto:
 
@@ -436,6 +640,8 @@ class Exchange(str, Enum):
     - INDEX
 
     INDEX is the artificial exchange for index symbols such as SPX.
+
+    Can be empty if not applicable (e.g., for options contracts in a watchlist)
     """
 
     AMEX = "AMEX"
@@ -451,6 +657,8 @@ class Exchange(str, Enum):
     CRXL = "CRXL"
     ASCX = "ASCX"
     INDEX = "INDEX"
+    KALSHI = "kalshi"
+    EMPTY = ""
 
 
 class ExchangeForPosition(str, Enum):
@@ -467,6 +675,10 @@ class ExchangeForPosition(str, Enum):
     - NYSEARCA
     - OTC
     - TXSE
+
+    Event contracts:
+
+    - kalshi
 
     Crypto:
 
@@ -495,6 +707,7 @@ class ExchangeForPosition(str, Enum):
     NYSEARCA = "NYSEARCA"
     OTC = "OTC"
     CRYPTO = "CRYPTO"
+    KALSHI = "kalshi"
     TXSE = "TXSE"
     ERSX = "ERSX"
     CRXL = "CRXL"
@@ -559,6 +772,7 @@ class GetAllOrdersAssetClassParameterInner(str, Enum):
     CRYPTO = "crypto"
     CRYPTO_PERP = "crypto_perp"
     TREASURY = "treasury"
+    EVENT_CONTRACT = "event_contract"
     CORPORATE = "corporate"
     GLOBAL_EQUITY = "global_equity"
     US_INDEX = "us_index"
@@ -657,18 +871,23 @@ class LocateStatus(str, Enum):
 
 class Market(str, Enum):
     """
-    The market identifier (MIC, BIC, or acronym).
+    The market identifier. MIC, BIC or acronym.
     """
 
     BMO = "BMO"
     BNYM = "BNYM"
     BOATS = "BOATS"
+    BOSS = "BOSS"
+    BRUCE = "BRUCE"
     CEUX = "CEUX"
     CHIX = "CHIX"
+    FX = "FX"
     HKEX = "HKEX"
     IEX = "IEX"
     IEXG = "IEXG"
     ISE = "ISE"
+    JPX = "JPX"
+    KRX = "KRX"
     LSE = "LSE"
     MTA = "MTA"
     MTAA = "MTAA"
@@ -680,18 +899,27 @@ class Market(str, Enum):
     OTCM = "OTCM"
     SIFMA = "SIFMA"
     TADAWUL = "TADAWUL"
+    XADS = "XADS"
     XAMS = "XAMS"
     XBRU = "XBRU"
+    XCSE = "XCSE"
     XDUB = "XDUB"
+    XDFM = "XDFM"
     XETR = "XETR"
     XETRA = "XETRA"
+    XHEL = "XHEL"
     XHKG = "XHKG"
+    XKRX = "XKRX"
     XLIS = "XLIS"
     XLON = "XLON"
+    XMIL = "XMIL"
     XNAS = "XNAS"
     XNYS = "XNYS"
+    XOSL = "XOSL"
     XPAR = "XPAR"
     XSAU = "XSAU"
+    XSTO = "XSTO"
+    XTKS = "XTKS"
 
 
 class NonTradeActivitiesStatus(str, Enum):
@@ -775,6 +1003,7 @@ class OrderClass(str, Enum):
         - mleg (required for multi-leg complex option strategies)
 
       - Crypto trading: simple (or "").
+      - Event contract trading: simple (or "").
     """
 
     SIMPLE = "simple"
@@ -856,6 +1085,9 @@ class OrderStatus(str, Enum):
     - accepted_for_bidding
       The order has been received by exchanges, and is evaluated for pricing. This state only occurs on rare occasions.
 
+    - pending_review
+      The order is waiting for review. Once approved, it can move to accepted, new, or a fill state. This state only occurs on rare occasions.
+
     - stopped
       The order has been stopped, and a trade is guaranteed for the order, usually at a stated price or better, but has not yet occurred. This state only occurs on rare occasions.
 
@@ -884,6 +1116,7 @@ class OrderStatus(str, Enum):
     ACCEPTED = "accepted"
     PENDING_NEW = "pending_new"
     ACCEPTED_FOR_BIDDING = "accepted_for_bidding"
+    PENDING_REVIEW = "pending_review"
     STOPPED = "stopped"
     REJECTED = "rejected"
     SUSPENDED = "suspended"
@@ -899,6 +1132,7 @@ class OrderType(str, Enum):
      - Options trading: market, limit, stop, stop_limit.
      - Multileg Options trading: market, limit.
      - Crypto trading: market, limit, stop_limit.
+     - Event contract trading: limit.
     """
 
     MARKET = "market"
@@ -908,12 +1142,29 @@ class OrderType(str, Enum):
     TRAILING_STOP = "trailing_stop"
 
 
+class Origin(str, Enum):
+    """
+    Who initiated the order. The value follows the account the order belongs to, not the application that submitted it.
+
+    - `client`: The order was placed by the account holder or by an application they authorized.
+    - `partner`: The order was placed on an account that belongs to a broker partner, by the partner or on its behalf.
+    - `broker`: Alpaca initiated the order. `broker_reason` says why.
+
+    Replacement orders and the other orders of a `bracket`, `oto`, or `oco` order carry the value of the original order.
+    """
+
+    CLIENT = "client"
+    PARTNER = "partner"
+    BROKER = "broker"
+
+
 class Phase(str, Enum):
     """
     Phase
     """
 
     CLOSED = "closed"
+    OVERNIGHT = "overnight"
     PRE = "pre"
     CORE = "core"
     LUNCH = "lunch"
@@ -959,6 +1210,7 @@ class TimeInForce(str, Enum):
     - Equity trading: day, gtc, opg, cls, ioc, fok.
     - Options trading: day, gtc.
     - Crypto trading: gtc, ioc.
+    - Event contract trading: day, gtc, ioc, fok, gtd. An event contract `day` order stays open until 12:05 a.m. ET the next day, including weekends and holidays.
 
     Below are the descriptions of each TIF:
 
@@ -979,6 +1231,9 @@ class TimeInForce(str, Enum):
 
     - fok:
       A Fill or Kill (FOK) order is only executed if the entire order quantity can be filled, otherwise the order is canceled. Only available with API v2.
+
+    - gtd:
+      A Good Till Date (GTD) order stays live until `expires_at`, then it is canceled. `expires_at` is required and must be in the future. Only available for event contracts, and only when placing the order. A replacement cannot set `gtd` or change `expires_at`. Cancel the order and submit a new one to use `gtd` or change its expiry.
     """
 
     DAY = "day"
@@ -987,6 +1242,7 @@ class TimeInForce(str, Enum):
     CLS = "cls"
     IOC = "ioc"
     FOK = "fok"
+    GTD = "gtd"
 
 
 class TokenizationIssuer(str, Enum):
@@ -995,8 +1251,10 @@ class TokenizationIssuer(str, Enum):
     """
 
     BINANCE = "binance"
+    BITGET = "bitget"
     COINBASE = "coinbase"
     ONDO = "ondo"
+    ROBINHOOD = "robinhood"
     ST0X = "st0x"
     XSTOCKS = "xstocks"
 
@@ -1013,11 +1271,15 @@ class TokenizationNetwork(str, Enum):
     ETHEREUM = "ethereum"
     HYPERCORE = "hypercore"
     HYPEREVM = "hyperevm"
+    INK = "ink"
     MANTLE = "mantle"
+    MONAD = "monad"
+    OPTIMISM = "optimism"
     ROBINHOOD = "robinhood"
     SOLANA = "solana"
     TON = "ton"
     TRON = "tron"
+    XLAYER = "xlayer"
 
 
 class TokenizationRequestStatus(str, Enum):
@@ -1053,6 +1315,16 @@ class TokenizationTransferStatus(str, Enum):
     PENDING = "pending"
     COMPLETED = "completed"
     REJECTED = "rejected"
+
+
+class TradingActivitiesSide(str, Enum):
+    """
+    Side of the fill. Includes `sell_short` when the fill short-sells.
+    """
+
+    BUY = "buy"
+    SELL = "sell"
+    SELL_SHORT = "sell_short"
 
 
 class TradingActivitiesType(str, Enum):

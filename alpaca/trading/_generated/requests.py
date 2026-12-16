@@ -14,6 +14,7 @@ from alpaca.trading._generated.enums import (
     AdvancedInstructionsAlgorithm,
     AdvancedInstructionsDestination,
     CryptoChain,
+    EventOutcome,
     OrderClass,
     OrderSide,
     OrderType,
@@ -31,7 +32,7 @@ class AddAssetToWatchlistRequest(NonEmptyRequest):
 
     symbol: Optional[StrictStr] = Field(
         default=None,
-        description="the symbol name to add to the watchlist",
+        description="the symbol name to add to the watchlist. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added. ",
         json_schema_extra={"examples": ["AAPL"]},
     )
 
@@ -102,9 +103,15 @@ class CreateOrderRequest(NonEmptyRequest):
             json_schema_extra={"examples": ["5680c4bc-9ac1-4a12-a44c-df427ba53032"]},
         )
     )
+    event_outcome: Optional[EventOutcome] = None
+    expires_at: Optional[datetime] = Field(
+        default=None,
+        description="Required when `time_in_force` is `gtd`. Must be in the future. Rejected for every other time in force.",
+        json_schema_extra={"examples": ["2026-12-31T21:00:00Z"]},
+    )
     extended_hours: Optional[StrictBool] = Field(
         default=None,
-        description="(default) false. If true, order will be eligible for execution in the pre-market, after-hours, and overnight sessions. Only works with type `limit` and time_in_force set to either `day` or `gtc`",
+        description="(default) false. If true, order will be eligible for execution in the pre-market, after-hours, and overnight sessions. Only works with type `limit` and time_in_force set to either `day` or `gtc`. Event contracts do not support extended hours.",
         json_schema_extra={"examples": [False]},
     )
     legs: Optional[Annotated[List[MLegOrderLeg], Field(max_length=4)]] = Field(
@@ -125,19 +132,19 @@ class CreateOrderRequest(NonEmptyRequest):
     )
     limit_price: Optional[StrictStr] = Field(
         default=None,
-        description="Required if type is `limit` or `stop_limit`. In case of `mleg`, the limit_price parameter is expressed with the following notation: - A positive value indicates a debit, representing a cost or payment to be made. - A negative value signifies a credit, reflecting an amount to be received.",
+        description="Required if type is `limit` or `stop_limit`. In case of `mleg`, the limit_price parameter is expressed with the following notation: - A positive value indicates a debit, representing a cost or payment to be made. - A negative value signifies a credit, reflecting an amount to be received. Event contract limit prices must be from 0.01 to 0.99.",
         json_schema_extra={"examples": ["150"]},
     )
     notional: Optional[StrictStr] = Field(
         default=None,
-        description="dollar amount to trade. Cannot work with `qty`. Can only work for market order types and day for time in force.",
+        description="dollar amount to trade. Cannot work with `qty`. Can only work for market order types and day for time in force. Event contract orders do not accept `notional`.",
         json_schema_extra={"examples": ["500"]},
     )
     order_class: Optional[OrderClass] = None
     position_intent: Optional[PositionIntent] = None
     qty: Optional[StrictStr] = Field(
         default=None,
-        description="number of shares to trade. Can be fractionable for only market and day order types. Required for `mleg` order class, represents the number of units to trade of this strategy.",
+        description="number of shares to trade. Can be fractionable for only market and day order types. Required for `mleg` order class, represents the number of units to trade of this strategy. Event contract orders require a whole number of contracts.",
         json_schema_extra={"examples": ["2"]},
     )
     side: Optional[OrderSide] = None
@@ -201,8 +208,8 @@ class CreateWatchlistRequest(NonEmptyRequest):
     )
     symbols: Optional[List[StrictStr]] = Field(
         default=None,
-        description="List of asset symbols to include in the watchlist.",
-        json_schema_extra={"examples": [["AAPL", "TSLA"]]},
+        description="List of asset symbols to include in the watchlist. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added. ",
+        json_schema_extra={"examples": [["AAPL", "TSLA", "AAPL250620C00100000"]]},
     )
 
 
@@ -289,6 +296,12 @@ class TokenizationMintRequest(NonEmptyRequest):
     TokenizationMintRequest
     """
 
+    client_request_id: Optional[Annotated[str, Field(strict=True, max_length=128)]] = (
+        Field(
+            default=None,
+            description="Optional label of your choosing for this mint request. It is returned on the mint response and on the tokenization request, and you can retrieve the request by it with the Get Tokenization Request by `client_request_id` endpoint. If multiple requests within the same account share the same `client_request_id`, the endpoint returns the most recent matching request. To prevent duplicate processing, use the `Idempotency-Key` header.  Must be at most 128 printable ASCII characters with no leading or trailing whitespace.",
+        )
+    )
     issuer: TokenizationIssuer
     network: TokenizationNetwork
     qty: StrictStr = Field(
@@ -396,7 +409,7 @@ class UpdateWatchlistRequest(NonEmptyRequest):
     )
     symbols: Optional[List[StrictStr]] = Field(
         default=None,
-        description="List of asset symbols to include in the watchlist. The existing assets will be replaced with the new list.",
+        description="List of asset symbols to include in the watchlist. The existing assets will be replaced with the new list. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added. ",
     )
 
 

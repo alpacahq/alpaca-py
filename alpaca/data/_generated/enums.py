@@ -243,6 +243,16 @@ class CryptoLatestLoc(str, Enum):
     BS_MINUS_1 = "bs-1"
 
 
+class CryptoTakerSide(str, Enum):
+    """
+    Taker side: B for buyer, S for seller, or - when the side is unknown.
+    """
+
+    B = "B"
+    S = "S"
+    MINUS = "-"
+
+
 class DataQuality(str, Enum):
     """
     Controls which corporate actions are returned based on data quality.  - `complete` (default): exclude corporate actions that are still missing required   fields (for example, ex-date or CUSIP/ISIN) and have not yet been processed.   Already-processed corporate actions are always included, even if they would   otherwise be considered incomplete. - `all`: return matching corporate actions regardless of field completeness.
@@ -250,6 +260,47 @@ class DataQuality(str, Enum):
 
     COMPLETE = "complete"
     ALL = "all"
+
+
+class EventContractContractContractType(str, Enum):
+    """
+    Market structure for pricing and settlement semantics.
+    """
+
+    BINARY = "binary"
+    SCALAR = "scalar"
+    MULTIVARIATE = "multivariate"
+
+
+class EventContractContractStatus(str, Enum):
+    """
+    Lifecycle state of the contract on the exchange.
+    """
+
+    INACTIVE = "inactive"
+    ACTIVE = "active"
+    CLOSED = "closed"
+    SETTLED = "settled"
+
+
+class EventContractTakerSide(str, Enum):
+    """
+    The event contract outcome side that took liquidity.
+    """
+
+    YES = "yes"
+    NO = "no"
+
+
+class ListEventContractContractsStatusParameterInner(str, Enum):
+    """
+    ListEventContractContractsStatusParameterInner
+    """
+
+    INACTIVE = "inactive"
+    ACTIVE = "active"
+    CLOSED = "closed"
+    SETTLED = "settled"
 
 
 class MarketType(str, Enum):
@@ -344,6 +395,18 @@ class Sort(str, Enum):
     DESC = "desc"
 
 
+class StockAdjustment(str, Enum):
+    """
+    One adjustment applied to historical stock bars.
+    """
+
+    RAW = "raw"
+    SPLIT = "split"
+    DIVIDEND = "dividend"
+    SPIN_MINUS_OFF = "spin-off"
+    ALL = "all"
+
+
 class StockHistoricalFeed(str, Enum):
     """
     StockHistoricalFeed
@@ -353,6 +416,7 @@ class StockHistoricalFeed(str, Enum):
     OTC = "otc"
     SIP = "sip"
     BOATS = "boats"
+    BRUCE = "bruce"
 
 
 class StockLatestFeed(str, Enum):
@@ -365,6 +429,7 @@ class StockLatestFeed(str, Enum):
     OTC = "otc"
     SIP = "sip"
     BOATS = "boats"
+    BRUCE = "bruce"
     OVERNIGHT = "overnight"
 
 
@@ -388,6 +453,41 @@ class StockTape(str, Enum):
     C = "C"
     N = "N"
     O = "O"
+
+
+class StockTradeUpdate(str, Enum):
+    """
+    Update to the trade. This field is optional, if it's missing, the trade is valid. Otherwise, it can have these values:  - canceled: indicates that the trade has been canceled  - incorrect: indicates that the trade has been corrected and the given trade is no longer valid  - corrected: indicates that this trade is the correction of a previous (incorrect) trade
+    """
+
+    CANCELED = "canceled"
+    INCORRECT = "incorrect"
+    CORRECTED = "corrected"
+
+
+class StockV3HistoricalFeed(str, Enum):
+    """
+    StockV3HistoricalFeed
+    """
+
+    EUROCTP = "euroctp"
+    XETR = "xetr"
+    XHKG = "xhkg"
+    XLON = "xlon"
+    XSAU = "xsau"
+
+
+class StockV3LatestFeed(str, Enum):
+    """
+    StockV3LatestFeed
+    """
+
+    DELAYED_XLON = "delayed_xlon"
+    EUROCTP = "euroctp"
+    XETR = "xetr"
+    XHKG = "xhkg"
+    XLON = "xlon"
+    XSAU = "xsau"
 
 
 class SubscribeToCorporateActionsEventsSSERegionParameter(str, Enum):

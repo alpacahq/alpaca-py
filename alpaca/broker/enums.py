@@ -19,6 +19,7 @@ from alpaca.broker._generated.enums import (
     AcatsSortDirection,
     AcatsTransferDirection,
     AcatsTransferStatus,
+    AccountCashInterestProgramStatus,
     AccountConfigurationsMaxOptionsTradingLevel,
     AccountConfigurationsTradeConfirmEmail,
     AccountCreationRequestInvestmentObjective,
@@ -27,12 +28,14 @@ from alpaca.broker._generated.enums import (
     AccountCreationRequestRiskTolerance,
     AccountCreationType,
     AccountDocumentType,
+    AccountFPSLItemStatus,
     AccountStatus,
     AccountSubType,
     AccountType,
     ACHRelationshipBankAccountType,
     ACHRelationshipStatus,
     ActivityType,
+    ActivityTypeFilter,
     ActivityV2DetailTRDExecutionType,
     ActivityV2DetailTRDSide,
     AdminActionAcatsTransferDirection,
@@ -61,6 +64,7 @@ from alpaca.broker._generated.enums import (
     BeneficiaryTaxIdType,
     BeneficiaryType,
     BondStatus,
+    BrokerReason,
     CalendarTimezoneParameter,
     CallType,
     CIPKYCApprovalStatus,
@@ -78,6 +82,7 @@ from alpaca.broker._generated.enums import (
     CreateFundingWalletRecipientBankRequestRoutingCodeType,
     CreateWhitelistedAddressRequestChain,
     CryptoTransferStatus,
+    CustodialAccountType,
     DayCount,
     DisclosureContextAnnotationContextType,
     DisclosuresEmploymentSector,
@@ -111,6 +116,8 @@ from alpaca.broker._generated.enums import (
     GetTokenizationRequestsBrokerStatusParameter,
     GetTokenizationRequestsBrokerTypeParameter,
     GetTransfersForAccountDirectionParameter,
+    GetV1GetEodCashInterestReportDirectionParameter,
+    GetV1InstantFundingReportsReportTypeParameter,
     GetV1RebalancingPortfoliosStatusParameter,
     GetV1TradingAccountsAccountIdAccountPortfolioHistoryIntradayReportingParameter,
     GetV1TradingAccountsAccountIdAccountPortfolioHistoryPnlResetParameter,
@@ -136,6 +143,7 @@ from alpaca.broker._generated.enums import (
     JournalStatus,
     JournalStatusEventV2IdempotencyKeyType,
     JournalStatusFromOneOf,
+    KYCResultsSummary,
     LegacyCalendarDateTypeParameter,
     ListACATSTransfersSortByParameter,
     ListIPOOfferingsAvailabilityParameter,
@@ -144,6 +152,7 @@ from alpaca.broker._generated.enums import (
     NonTradeActivityEventStatus,
     NonTradeActivityStatus,
     OathClientResponseStatus,
+    OnfidoSDKOutcome,
     OptionContractStatus,
     OptionContractStyle,
     OptionContractType,
@@ -160,13 +169,15 @@ from alpaca.broker._generated.enums import (
     OrderSide,
     OrderStatus,
     OrderType,
+    Origin,
     OwnerDocumentType,
+    OwnerDocumentUploadRequestMimeType,
     PartyAgreementType,
     PartyErrorResponseError,
     PerAccountAgreementType,
     Phase,
     PortfolioHistoryTimeframe,
-    PortfolioRunInitiatedFrom,
+    PortfolioRunInitiator,
     PortfolioRunStatus,
     PortfolioRunType,
     PortfolioStatus,
@@ -174,12 +185,22 @@ from alpaca.broker._generated.enums import (
     PositionIntent,
     PositionSide,
     PostV1RebalancingRunsRequestType,
+    RebalancerEventRebalanceConditionSubType,
+    RebalancerEventRebalanceConditionType,
+    RebalancerEventRunStatus,
+    RebalancerPortfolioStatusChangedEventEventType,
+    RebalancerRunCreatedEventEventType,
+    RebalancerRunStatusChangedEventEventType,
+    RebalancingConditionsResponseType,
+    RebalancingConditionsSubType,
     RequestListOptionsApprovalsApprovedLevelParameter,
     RequestListOptionsApprovalsRequestedLevelParameter,
     SettlementStatus,
     SignedAgreementType,
+    SkippedOrderSide,
     SortOrder,
     SpOutlook,
+    StatusFundingEventEntityType,
     SystemEventV2Type,
     TimeInForce,
     TokenizationIssuer,
@@ -191,6 +212,7 @@ from alpaca.broker._generated.enums import (
     TradeAccountOptionsTradingLevel,
     TradeActivitySide,
     TradeActivityType,
+    TradeMarker,
     TradeUpdateEventType,
     TransferDirection,
     TransferType,
@@ -200,7 +222,6 @@ from alpaca.broker._generated.enums import (
     TreasurySubtype,
     V1AccountsAccountIdWalletsChainParameter,
     V1AccountsAccountIdWalletsNetworkParameter,
-    V1AccountsActivitiesActivityTypeActivityTypeParameter,
     WhitelistedAddressStatus,
 )
 
@@ -736,7 +757,7 @@ class RebalancingConditionsType(str, Enum):
 
 @_deprecated(
     "RunInitiatedFrom is deprecated and will be removed in a future version. "
-    "Please use `PortfolioRunInitiatedFrom` instead.",
+    "Please use `PortfolioRunInitiator` instead.",
     stacklevel=2,
 )
 class RunInitiatedFrom(str, Enum):
@@ -746,7 +767,7 @@ class RunInitiatedFrom(str, Enum):
     See https://alpaca.markets/docs/docs/portfolio-rebalancing
 
     .. deprecated:: 0.45.0
-        Please use `PortfolioRunInitiatedFrom` instead.
+        Please use `PortfolioRunInitiator` instead.
     """
 
     SYSTEM = "system"

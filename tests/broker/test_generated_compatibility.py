@@ -540,7 +540,7 @@ def test_deprecated_enum_warns_when_constructed():
     ]
     assert any("PortfolioRunType" in message for message in messages)
     assert any("PortfolioRunStatus" in message for message in messages)
-    assert any("PortfolioRunInitiatedFrom" in message for message in messages)
+    assert any("PortfolioRunInitiator" in message for message in messages)
     assert any("GetAllAccountsEntitiesParameter" in message for message in messages)
     for replacement in (
         "CIPKYCApprovalStatus",

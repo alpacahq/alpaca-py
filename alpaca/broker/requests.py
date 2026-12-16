@@ -553,7 +553,7 @@ class UploadDocumentRequest(NonEmptyRequest):
 
     @model_validator(mode="before")
     def root_validator(cls, values: dict) -> dict:
-        if values["document_type"] == DocumentType.W8BEN:
+        if values.get("document_type") == DocumentType.W8BEN:
             raise ValueError(
                 "Error please use the UploadW8BenDocument class for uploading W8BEN documents"
             )
@@ -1197,10 +1197,10 @@ class Weight(BaseModel):
     def validator(cls, values: dict) -> dict:
         """Verify that the symbol is provided when the weights type is asset."""
         if (
-            values["type"] == WeightType.ASSET.value
+            values.get("type") == WeightType.ASSET.value
             and values.get("symbol", None) is None
         ):
-            raise ValueError
+            raise ValueError("symbol is required when type is asset.")
         return values
 
 
@@ -1217,6 +1217,22 @@ class RebalancingConditions(BaseModel):
     day: Optional[str] = None
 
 
+def _validate_weights_not_rounded_to_zero(
+    value: Optional[List[Weight]],
+) -> Optional[List[Weight]]:
+    """
+    Reject weights whose percent became 0 when ``Weight`` rounded it to 2 decimals.
+
+    The Broker API requires every percent to be greater than zero. This is checked on
+    the requests because ``Weight`` also parses the weights in API responses.
+    """
+    if value is not None and any(weight.percent == 0 for weight in value):
+        raise ValueError(
+            "Each percent must be at least 0.01 after rounding to 2 decimals."
+        )
+    return value
+
+
 class CreatePortfolioRequest(NonEmptyRequest):
     """
     Portfolio request model.
@@ -1229,6 +1245,11 @@ class CreatePortfolioRequest(NonEmptyRequest):
     weights: List[Weight]
     cooldown_days: int
     rebalance_conditions: Optional[List[RebalancingConditions]] = None
+
+    @field_validator("weights")
+    @classmethod
+    def validate_weights(cls, value: List[Weight]) -> List[Weight]:
+        return _validate_weights_not_rounded_to_zero(value)
 
 
 class UpdatePortfolioRequest(NonEmptyRequest):
@@ -1243,6 +1264,11 @@ class UpdatePortfolioRequest(NonEmptyRequest):
     weights: Optional[List[Weight]] = None
     cooldown_days: Optional[int] = None
     rebalance_conditions: Optional[List[RebalancingConditions]] = None
+
+    @field_validator("weights")
+    @classmethod
+    def validate_weights(cls, value: Optional[List[Weight]]) -> Optional[List[Weight]]:
+        return _validate_weights_not_rounded_to_zero(value)
 
 
 class GetPortfoliosRequest(NonEmptyRequest):
@@ -1293,6 +1319,11 @@ class CreateRunRequest(NonEmptyRequest):
     account_id: UUID
     type: RunType
     weights: List[Weight]
+
+    @field_validator("weights")
+    @classmethod
+    def validate_weights(cls, value: List[Weight]) -> List[Weight]:
+        return _validate_weights_not_rounded_to_zero(value)
 
 
 class GetRunsRequest(NonEmptyRequest):

@@ -21,6 +21,7 @@ from alpaca.broker.requests import (
     GetRunsRequest,
     GetSubscriptionsRequest,
     UpdatePortfolioRequest,
+    Weight,
 )
 from alpaca.common.enums import BaseURL, PaginationType
 
@@ -1048,3 +1049,87 @@ def test_get_subscriptions_none_rejects_non_dict_body(
 
     with pytest.raises(ValidationError):
         client.get_subscriptions(handle_pagination=PaginationType.NONE)
+
+
+def _requests_with_weights(weights: list) -> list:
+    """Build each request that carries weights, deferred so a test can catch the error."""
+    return [
+        lambda: CreatePortfolioRequest(
+            name="Balanced", description="Test", weights=weights, cooldown_days=7
+        ),
+        lambda: UpdatePortfolioRequest(weights=weights),
+        lambda: CreateRunRequest(
+            account_id="bf2b0f93-f296-4276-a9cf-288586cf4fb7",
+            type="full_rebalance",
+            weights=weights,
+        ),
+    ]
+
+
+def test_weight_reports_missing_type() -> None:
+    for build in _requests_with_weights([{"symbol": "SPY", "percent": 100}]):
+        with pytest.raises(ValidationError) as e:
+            build()
+        assert [(error["loc"], error["type"]) for error in e.value.errors()] == [
+            (("weights", 0, "type"), "missing")
+        ]
+
+
+@pytest.mark.parametrize("extra", [{}, {"symbol": None}])
+def test_asset_weight_without_symbol_explains_the_error(extra: dict) -> None:
+    with pytest.raises(ValidationError, match="symbol is required"):
+        Weight(type="asset", percent=100, **extra)
+
+
+@pytest.mark.parametrize("percent", [0.004, "0.004"])
+@pytest.mark.parametrize("as_model", [True, False])
+def test_requests_reject_percent_that_rounds_to_zero(percent, as_model: bool) -> None:
+    weights = [
+        {"type": "asset", "symbol": "SPY", "percent": 100},
+        {"type": "cash", "percent": percent},
+    ]
+    if as_model:
+        weights = [Weight(**weight) for weight in weights]
+
+    for build in _requests_with_weights(weights):
+        with pytest.raises(ValidationError) as e:
+            build()
+        assert [error["loc"] for error in e.value.errors()] == [("weights",)]
+
+
+def test_requests_accept_smallest_percent() -> None:
+    weights = [
+        {"type": "asset", "symbol": "SPY", "percent": "99.99"},
+        {"type": "cash", "percent": 0.01},
+    ]
+    for build in _requests_with_weights(weights):
+        assert build().to_request_fields()["weights"] == [
+            {"type": "asset", "symbol": "SPY", "percent": 99.99},
+            {"type": "cash", "percent": 0.01},
+        ]
+
+
+def test_update_portfolio_request_weights_stay_optional() -> None:
+    for request in (
+        UpdatePortfolioRequest(name="Renamed"),
+        UpdatePortfolioRequest(name="Renamed", weights=None),
+    ):
+        assert request.to_request_fields() == {"name": "Renamed"}
+
+
+def test_portfolio_response_still_parses_percent_that_rounds_to_zero() -> None:
+    """The check is for requests: one small weight must not fail a whole response."""
+    portfolio = Portfolio(
+        id="6819ecd2-db92-4688-821d-8fac2a8f4744",
+        name="Balanced",
+        description="Test",
+        status="active",
+        cooldown_days=7,
+        created_at="2022-08-07T14:56:45.116867738-04:00",
+        updated_at="2022-08-07T14:56:45.197857424-04:00",
+        weights=[
+            {"type": "asset", "symbol": "SPY", "percent": "99.996"},
+            {"type": "cash", "symbol": None, "percent": "0.004"},
+        ],
+    )
+    assert [weight.percent for weight in portfolio.weights] == [100.0, 0.0]

@@ -45,7 +45,7 @@ _MAX_REQUEST_TIMEOUT_SECONDS = (2**31 - 1) / 1000
 
 
 @contextmanager
-def _normalize_read_timeout() -> Iterator[None]:
+def _convert_timeout_errors() -> Iterator[None]:
     """Expose response-body read timeouts as Requests timeouts."""
     try:
         yield
@@ -241,7 +241,7 @@ class RESTClient(ABC):
 
         return headers
 
-    @_normalize_read_timeout()
+    @_convert_timeout_errors()
     def _one_request(self, method: str, url: str, opts: dict, retry: int) -> dict:
         """Perform one request, possibly raising RetryException in the case
         the response is 429. Otherwise, if error text contain "code" string,
@@ -307,7 +307,7 @@ class RESTClient(ABC):
             requests.exceptions.Timeout: Raised if connecting or reading before this
                 method returns exceeds ``timeout``. With ``stream=True``, Requests raises
                 ``ConnectionError`` for body read timeouts during iteration. Read the body
-                inside ``_normalize_read_timeout()`` to receive ``ReadTimeout``.
+                inside ``_convert_timeout_errors()`` to receive ``ReadTimeout``.
 
         Returns:
             Response: The successful response
@@ -334,7 +334,7 @@ class RESTClient(ABC):
                 time.sleep(self._retry_wait)
                 retry -= 1
 
-    @_normalize_read_timeout()
+    @_convert_timeout_errors()
     def _one_raw_request(
         self, method: str, url: str, opts: dict, retry: int
     ) -> Response:

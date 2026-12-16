@@ -565,11 +565,17 @@ class RESTClient(ABC):
             if isinstance(value, numbers.Real) and not isinstance(value, bool):
                 try:
                     seconds = float(value)
-                except OverflowError:
-                    pass
-                else:
-                    if 0 < seconds <= _MAX_REQUEST_TIMEOUT_SECONDS:
-                        return seconds
+                except OverflowError as error:
+                    # Do not echo the value: an integer this large can be hundreds
+                    # of digits long.
+                    raise ValueError(
+                        "timeout must be a finite positive number of seconds or a "
+                        "(connect, read) pair of finite positive numbers or None. "
+                        "A number is too large to convert to a float; each number "
+                        f"must be at most {_MAX_REQUEST_TIMEOUT_SECONDS} seconds"
+                    ) from error
+                if 0 < seconds <= _MAX_REQUEST_TIMEOUT_SECONDS:
+                    return seconds
 
             raise ValueError(
                 "timeout must be a finite positive number of seconds or a (connect, read) "

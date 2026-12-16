@@ -60,9 +60,8 @@ def test_trading_model_private_aliases_keep_their_targets(name, target):
 SAME_NAME_LEGACY = {
     "enums": {
         "AccountStatus",  # generated omits legacy Broker onboarding values
-        "ActivityType",  # public keeps deprecated CIL/DIVWH/... members and helpers
+        "ActivityType",  # public keeps deprecated INTPNL/SWP, MISC/TRANS and helpers
         "OrderSide",  # generated lists only buy and sell; public enum keeps older FIX sides
-        "OrderStatus",  # public keeps deprecated PENDING_REVIEW member
     },
     "models": {
         "Clock",  # generated Clock is the v3 multi-market shape
@@ -84,6 +83,9 @@ SAME_NAME_LEGACY = {
 # Members an enum shape keeps although its generated twin lacks them, so they are not
 # deprecated.
 KEPT_MEMBERS_MISSING_FROM_TWIN = {
+    # Filter aliases: the API accepts them in activity_types and reports the expanded
+    # type in responses, so the response enum omits them.
+    "ActivityType": {"MISC", "TRANS"},
     "OrderSide": {
         "BUY_MINUS",
         "CROSS",

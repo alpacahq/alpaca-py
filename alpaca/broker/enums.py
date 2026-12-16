@@ -69,6 +69,8 @@ from alpaca.broker._generated.enums import (
     CallType,
     CIPKYCApprovalStatus,
     CIPPhotoStatus,
+    CIPResult,
+    CIPStatus,
     CommissionType,
     CommonCDIVActivityV2Foreign,
     CommonCDIVActivityV2Special,
@@ -89,6 +91,7 @@ from alpaca.broker._generated.enums import (
     DisclosuresEmploymentStatus,
     EnabledAssetClass,
     Exchange,
+    FeePaymentMethod,
     FeePaymentType,
     FeeType,
     FixedIncomeInterestType,
@@ -193,6 +196,7 @@ from alpaca.broker._generated.enums import (
     RebalancerRunStatusChangedEventEventType,
     RebalancingConditionsResponseType,
     RebalancingConditionsSubType,
+    RebalancingConditionsType,
     RequestListOptionsApprovalsApprovedLevelParameter,
     RequestListOptionsApprovalsRequestedLevelParameter,
     SettlementStatus,
@@ -567,26 +571,6 @@ class CIPProvider(str, Enum):
     GETMATI = "getmati"
 
 
-class CIPResult(str, Enum):
-    """
-    see https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#cip-result for more info
-    """
-
-    CLEAR = "clear"
-    CONSIDER = "consider"
-
-
-class CIPStatus(str, Enum):
-    """
-    An enum representing the status of the CIPInfo
-
-    see https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#cip-status for more info
-    """
-
-    COMPLETE = "complete"
-    WITHDRAWN = "withdrawn"
-
-
 class CalendarSubType(str, Enum):
     """
     The possible values of the Rebalancing Conditions subtype for drift_band.
@@ -689,18 +673,6 @@ class EmploymentStatus(str, Enum):
     RETIRED = "RETIRED"
 
 
-class FeePaymentMethod(str, Enum):
-    """
-    Represents who is responsible for paying fees associated with the transfer.
-
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/transfers/#enumfeepaymentmethod for more
-    details.
-    """
-
-    USER = "user"
-    INVOICE = "invoice"
-
-
 @_deprecated(
     "FundingSource is deprecated and will be removed in a future version. "
     "Please use `IdentityFundingSourceInner` instead.",
@@ -742,17 +714,6 @@ class IdentifierType(str, Enum):
 
     ABA = "ABA"
     BIC = "BIC"
-
-
-class RebalancingConditionsType(str, Enum):
-    """
-    The possible values of the Rebalancing Conditions type.
-
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
-    """
-
-    DRIFT_BAND = "drift_band"
-    CALENDAR = "calendar"
 
 
 @_deprecated(

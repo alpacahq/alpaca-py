@@ -35,7 +35,7 @@ def test_activity_type_is_trade_activity():
 
 def test_activity_type_is_compatibility_shape_with_helpers():
     # ActivityType is a hand-written compatibility shape, not the generated enum: it
-    # keeps the deprecated members (CIL, ...) alongside the generated values plus the
+    # keeps the deprecated members (INTPNL, SWP) alongside the generated values plus the
     # SDK helper methods during the deprecation window.
     assert ActivityType is not GeneratedActivityType
     assert ActivityType.is_str_trade_activity("FILL")
@@ -61,15 +61,8 @@ def _deprecation_message(enum_name: str, member_name: str, kind: str) -> str:
             "agreement type",
             "ACCOUNT_AGREEMENT",
         ),
-        (ActivityType, "CIL", "CIL", "activity type", "FILL"),
-        (ActivityType, "DIVWH", "DIVWH", "activity type", "FILL"),
-        (ActivityType, "EXTRD", "EXTRD", "activity type", "FILL"),
-        (ActivityType, "FXTRD", "FXTRD", "activity type", "FILL"),
         (ActivityType, "INTPNL", "INTPNL", "activity type", "FILL"),
-        (ActivityType, "MEM", "MEM", "activity type", "FILL"),
         (ActivityType, "SWP", "SWP", "activity type", "FILL"),
-        (ActivityType, "VOF", "VOF", "activity type", "FILL"),
-        (ActivityType, "WH", "WH", "activity type", "FILL"),
         (AccountStatus, "AML_REVIEW", "AML_REVIEW", "account status", "ACTIVE"),
         (AccountStatus, "DISABLED", "DISABLED", "account status", "ACTIVE"),
         (
@@ -235,14 +228,14 @@ def test_deprecated_agreement_type_name_warns(old_name, new_name, wire_value):
 
 
 def test_model_validation_accepts_deprecated_activity_type_with_warning():
-    # Deprecated activity types (WH, ...) stay valid during the deprecation window;
+    # Deprecated activity types (INTPNL, SWP) stay valid during the deprecation window;
     # parsing them succeeds but emits a DeprecationWarning rather than rejecting.
     from alpaca.trading.models import NonTradeActivity
 
     raw = {
         "id": "20260525000000000::c524b737-b67b-416a-b451-321e42d3a609",
         "account_id": "c524b737-b67b-416a-b451-321e42d3a609",
-        "activity_type": "WH",
+        "activity_type": "INTPNL",
         "date": "2026-05-25",
         "net_amount": "0.18",
         "description": "",
@@ -250,10 +243,10 @@ def test_model_validation_accepts_deprecated_activity_type_with_warning():
         "status": "executed",
     }
 
-    with pytest.warns(DeprecationWarning, match=r"ActivityType\.WH is deprecated"):
+    with pytest.warns(DeprecationWarning, match=r"ActivityType\.INTPNL is deprecated"):
         activity = NonTradeActivity.model_validate(raw)
 
-    assert activity.activity_type is ActivityType.WH
+    assert activity.activity_type is ActivityType.INTPNL
 
 
 def test_model_validation_accepts_added_and_renamed_wire_values_quietly():

@@ -122,7 +122,7 @@ _TrustedStreetAddress = Annotated[
 class KycResults(BaseModel):
     """
     Hold information about the result of KYC.
-    ref. https://docs.alpaca.markets/reference/getaccount
+    ref. https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:
         reject (Optional[Dict[str, Any]]): The reason for the rejection

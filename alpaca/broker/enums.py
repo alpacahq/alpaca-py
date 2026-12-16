@@ -546,7 +546,7 @@ class PortfolioStatus(str, Enum):
     """
     The possible values of the Portfolio status.
 
-    See https://docs.alpaca.markets/reference/get-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/get-v1-rebalancing-portfolios
     """
 
     ACTIVE = "active"
@@ -558,7 +558,7 @@ class WeightType(str, Enum):
     """
     The possible values of the Weight type.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     CASH = "cash"
@@ -569,7 +569,7 @@ class RebalancingConditionsType(str, Enum):
     """
     The possible values of the Rebalancing Conditions type.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     DRIFT_BAND = "drift_band"
@@ -580,7 +580,7 @@ class DriftBandSubType(str, Enum):
     """
     The possible values of the Rebalancing Conditions subtype for drift_band.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     ABSOLUTE = "absolute"
@@ -591,7 +591,7 @@ class CalendarSubType(str, Enum):
     """
     The possible values of the Rebalancing Conditions subtype for drift_band.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     WEEKLY = "weekly"
@@ -604,7 +604,7 @@ class RunType(str, Enum):
     """
     The possible values of the Run type.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-runs
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-runs
     """
 
     FULL_REBALANCE = "full_rebalance"
@@ -615,7 +615,7 @@ class RunInitiatedFrom(str, Enum):
     """
     The possible values of the initiated_from field.
 
-    See https://docs.alpaca.markets/docs/portfolio-rebalancing
+    See https://docs.alpaca.markets/us/docs/portfolio-rebalancing
     """
 
     SYSTEM = "system"
@@ -626,7 +626,7 @@ class RunStatus(str, Enum):
     """
     The possible values of the Run status.
 
-    See https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+    See https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
     """
 
     QUEUED = "QUEUED"

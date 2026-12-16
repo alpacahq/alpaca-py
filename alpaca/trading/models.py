@@ -770,7 +770,7 @@ class TradeUpdate(BaseModel):
     """
     Represents a trade update.
 
-    ref. https://docs.alpaca.markets/docs/websocket-streaming#example
+    ref. https://docs.alpaca.markets/us/docs/websocket-streaming#example
     """
 
     event: Union[TradeEvent, str]

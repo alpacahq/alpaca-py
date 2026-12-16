@@ -488,8 +488,8 @@ class DTBPCheck(str, Enum):
 
     NOTE: These values are currently the same as PDTCheck however they are not guaranteed to be in sync the future
 
-    please see https://docs.alpaca.markets/us/reference/getaccountconfig-1
-    for more info.
+    NOTE: The corresponding ``dtbp_check`` account configuration field was removed from Alpaca responses on
+    2026-07-06 (FINRA intraday-margin migration), so the account configuration reference no longer documents it.
     """
 
     BOTH = "both"
@@ -503,8 +503,8 @@ class PDTCheck(str, Enum):
 
     NOTE: These values are currently the same as DTBPCheck however they are not guaranteed to be in sync the future
 
-    please see https://docs.alpaca.markets/us/reference/getaccountconfig-1
-    for more info.
+    NOTE: The corresponding ``pdt_check`` account configuration field was removed from Alpaca responses on
+    2026-07-06 (FINRA intraday-margin migration), so the account configuration reference no longer documents it.
     """
 
     BOTH = "both"

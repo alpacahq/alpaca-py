@@ -430,7 +430,7 @@ class GetAccountActivitiesRequest(NonEmptyRequest):
     the default behavior is to return all results, and there is no maximum page size; page size is still supported in
     this state though.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#retrieving-account-activities
+    Please see https://docs.alpaca.markets/us/reference/getaccountactivities
     for more information
 
     Attributes:
@@ -810,7 +810,7 @@ class OrderRequest(BaseOrderRequest):
     ) -> Dict[str, Any]:
         """
         Order type must always be market if currency is not USD.
-        See https://alpaca.markets/docs/broker/integration/lct/#submit-stock-trade
+        See https://docs.alpaca.markets/us/docs/local-currency-trading-lct#submit-order
         """
         if (
             values.get("type") != OrderType.MARKET
@@ -1179,7 +1179,7 @@ class Weight(BaseModel):
     """
     Weight model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     type: WeightType
@@ -1208,7 +1208,7 @@ class RebalancingConditions(BaseModel):
     """
     Rebalancing conditions model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     type: RebalancingConditionsType
@@ -1221,7 +1221,7 @@ class CreatePortfolioRequest(NonEmptyRequest):
     """
     Portfolio request model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     name: str
@@ -1235,7 +1235,7 @@ class UpdatePortfolioRequest(NonEmptyRequest):
     """
     Portfolio request update model.
 
-    https://docs.alpaca.markets/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
+    https://docs.alpaca.markets/us/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
     """
 
     name: Optional[str] = None
@@ -1249,7 +1249,7 @@ class GetPortfoliosRequest(NonEmptyRequest):
     """
     Get portfolios request query parameters.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-portfolios
     """
 
     name: Optional[str] = None
@@ -1263,7 +1263,7 @@ class CreateSubscriptionRequest(NonEmptyRequest):
     """
     Subscription request model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-subscriptions-1
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-subscriptions-1
     """
 
     account_id: UUID
@@ -1274,7 +1274,7 @@ class GetSubscriptionsRequest(NonEmptyRequest):
     """
     Get subscriptions request query parameters.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
     """
 
     account_id: Optional[UUID] = None
@@ -1287,7 +1287,7 @@ class CreateRunRequest(NonEmptyRequest):
     """
     Manually creates a rebalancing run.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-runs
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-runs
     """
 
     account_id: UUID
@@ -1299,7 +1299,7 @@ class GetRunsRequest(NonEmptyRequest):
     """
     Get runs request query parameters.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
     """
 
     account_id: Optional[UUID] = None

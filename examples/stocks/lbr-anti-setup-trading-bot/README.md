@@ -433,8 +433,8 @@ RISK_REWARD_RATIO = Decimal("1.0")    # target = entry + (risk * 1.0)
 ### Alpaca's Trading API Docs
 
 - [alpaca-py GitHub](https://github.com/alpacahq/alpaca-py)
-- [Alpaca's Trading API Reference](https://alpaca.markets/docs/api-references/trading-api/)
-- [Paper Trading Guide](https://alpaca.markets/docs/trading/paper-trading/)
+- [Alpaca's Trading API Reference](https://docs.alpaca.markets/us/docs/trading-api)
+- [Paper Trading Guide](https://docs.alpaca.markets/us/docs/paper-trading)
 
 ### AWS Lambda & Serverless
 

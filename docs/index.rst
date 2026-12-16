@@ -91,7 +91,7 @@ Here are some libraries that work well with Alpaca-py.
 
 **Trading and Backtesting**
 
-* `Backtrader <https://github.com/backtrader/backtrader>`_ - Python Backtesting library for trading strategies.
+* `Backtrader <https://github.com/mementum/backtrader>`_ - Python Backtesting library for trading strategies.
 * `Vectorbt <https://github.com/polakowo/vectorbt>`_ - Find your trading edge, using a powerful toolkit for backtesting, algorithmic trading, and research.
 * `LiuAlgoTrader <https://github.com/amor71/LiuAlgoTrader/>`_ -  A scalable, multi-process ML-ready framework for effective algorithmic trading.
 * `FinRL <https://github.com/AI4Finance-Foundation/FinRL>`_ - The first open-source project for financial reinforcement learning.

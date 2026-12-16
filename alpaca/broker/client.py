@@ -325,7 +325,7 @@ class BrokerClient(RESTClient):
         after creation so there is a special data type of AccountUpdateRequest representing the data that is
         allowed to be modified.
 
-        see: https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#updating-an-account for more info
+        see: https://docs.alpaca.markets/us/reference/patchaccount for more info
 
         Args:
             account_id (Union[UUID, str]): The id for the account you with to update. str uuid values will be upcast
@@ -378,7 +378,7 @@ class BrokerClient(RESTClient):
 
         Before closing an account, you are responsible for closing all the positions and withdrawing all the money associated with that account.
 
-        ref. https://docs.alpaca.markets/reference/post-v1-accounts-account_id-actions-close-1
+        ref. https://docs.alpaca.markets/us/reference/post-v1-accounts-account_id-actions-close-1
 
         Args:
             account_id (Union[UUID, str]): The id of the account to be closed
@@ -1170,7 +1170,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             The Broker API endpoint this method calls (GET /v1/accounts/positions) is deprecated.
             Please use GET /v1/reporting/eod/positions instead.
-            ref. https://docs.alpaca.markets/reference/get-v1-reporting-eod-positions
+            ref. https://docs.alpaca.markets/us/reference/get-v1-reporting-eod-positions
 
         Gets all the current positions for every account in bulk.
 
@@ -1909,7 +1909,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns corporate action announcements data given specified search criteria.
         Args:
@@ -1942,7 +1942,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns a specific corporate action announcement.
         Args:
@@ -2145,7 +2145,7 @@ class BrokerClient(RESTClient):
         """
         Create a new portfolio.
 
-        ref. https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+        ref. https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
 
         Args:
             portfolio_request (CreatePortfolioRequest): The details required to create a new portfolio.
@@ -2170,7 +2170,7 @@ class BrokerClient(RESTClient):
         """
         Retrieves all portfolios based on the filter provided.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-portfolios
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-portfolios
 
         Args:
             filter (Optional[GetPortfoliosRequest]): Filter criteria to narrow down portfolio list.
@@ -2220,7 +2220,7 @@ class BrokerClient(RESTClient):
         If weights or conditions are changed, all subscribed accounts will be evaluated for rebalancing at the next opportunity (normal market hours).
         If a cooldown is active on the portfolio, the rebalancing will occur after the cooldown expired.
 
-        ref. https://docs.alpaca.markets/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
+        ref. https://docs.alpaca.markets/us/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
 
         Args:
             portfolio_id (Union[UUID, str]): The ID of the portfolio to be updated.
@@ -2247,7 +2247,7 @@ class BrokerClient(RESTClient):
         Only permitted if there are no active subscriptions to this portfolio and this portfolio is not a listed in the weights of any active portfolios.
         Inactive portfolios cannot be linked in new subscriptions or added as weights to new portfolios.
 
-        ref. https://docs.alpaca.markets/reference/delete-v1-rebalancing-portfolios-portfolio_id-1
+        ref. https://docs.alpaca.markets/us/reference/delete-v1-rebalancing-portfolios-portfolio_id-1
 
         Args:
             portfolio_id (Union[UUID, str]): The ID of the portfolio to be inactivated.
@@ -2296,7 +2296,7 @@ class BrokerClient(RESTClient):
         """
         Retrieves subscriptions based on the filter provided.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
 
         Args:
             filter (Optional[GetSubscriptionsRequest]): Filter criteria to narrow down subscription list.
@@ -2352,7 +2352,7 @@ class BrokerClient(RESTClient):
 
         Retrieves all subscriptions based on the filter provided.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
 
         Args:
             filter (Optional[GetSubscriptionsRequest]): Filter criteria to narrow down subscription list.
@@ -2445,7 +2445,7 @@ class BrokerClient(RESTClient):
         """
         Get rebalancing runs.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
 
         Args:
             filter (Optional[GetRunsRequest]): Filter criteria to narrow down run list.

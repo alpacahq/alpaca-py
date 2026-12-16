@@ -71,8 +71,9 @@ class QuoteSet(BaseDataSet, TimeSeriesMixin):
 
         if raw_data is not None:
             for symbol, quotes in raw_data.items():
-                parsed_quotes[symbol] = [
-                    Quote(symbol, quote) for quote in quotes if quote is not None
-                ]
+                if quotes is not None:
+                    parsed_quotes[symbol] = [
+                        Quote(symbol, quote) for quote in quotes if quote is not None
+                    ]
 
         super().__init__(data=parsed_quotes)

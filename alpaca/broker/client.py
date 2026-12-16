@@ -78,11 +78,13 @@ from alpaca.trading.models import (
     Clock,
     ClosePositionResponse,
     CorporateActionAnnouncement,
+    FailedClosePositionDetails,
     NonTradeActivity,
     PortfolioHistory,
     Position,
     TradeActivity,
     Watchlist,
+    _failed_close_position_details,
 )
 from alpaca.trading.requests import (
     CancelOrderResponse,
@@ -1245,11 +1247,17 @@ class BrokerClient(RESTClient):
         account_id: Union[UUID, str],
         symbol_or_asset_id: Union[UUID, str],
         close_options: Optional[ClosePositionRequest] = None,
-    ) -> Union[Order, RawData]:
+    ) -> Union[Order, FailedClosePositionDetails, RawData]:
         """
         Liquidates the position for an account for a single asset.
 
         Places a single order to close the position for the asset.
+
+        If the position does not exist, the API responds with a 404 error and
+        this method returns a FailedClosePositionDetails describing the failure
+        instead of raising an APIError. All other errors still raise APIError.
+        When ``raw_data`` is enabled, errors are not converted and APIError is
+        raised as usual.
 
         Args:
             account_id (Union[UUID, str]): The ID of the Account to close the position for.
@@ -1257,14 +1265,25 @@ class BrokerClient(RESTClient):
             close_options: The various close position request parameters.
 
         Returns:
-            alpaca.broker.models.Order: The order that was placed to close the position.
+            Union[Order, FailedClosePositionDetails, RawData]: The order that was placed to close the position,
+              or the failure details when the position does not exist.
         """
         account_id = validate_uuid_id_param(account_id)
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
-        response = self.delete(
-            f"/trading/accounts/{account_id}/positions/{symbol_or_asset_id}",
-            close_options.to_request_fields() if close_options else {},
-        )
+        try:
+            response = self.delete(
+                f"/trading/accounts/{account_id}/positions/{symbol_or_asset_id}",
+                close_options.to_request_fields() if close_options else {},
+            )
+        except APIError as error:
+            details = (
+                _failed_close_position_details(error, symbol_or_asset_id)
+                if not self._use_raw_data and error.status_code == 404
+                else None
+            )
+            if details is None:
+                raise
+            return details
 
         if self._use_raw_data:
             return response

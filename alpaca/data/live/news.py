@@ -56,7 +56,11 @@ class NewsDataStream(DataStream):
     def subscribe_news(
         self, handler: Callable[[Union[News, Dict]], Awaitable[None]], *symbols: str
     ) -> None:
-        """Subscribe to news
+        """Subscribe to news.
+
+        An article can match multiple subscribed symbols at a time. Hence,
+        having one handler registered for multiple symbols (including
+        the wildcard) will result in it being called for each match.
 
         Args:
             handler (Callable[[Union[News, Dict]], Awaitable[None]]): The coroutine callback

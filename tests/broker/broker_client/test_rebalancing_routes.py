@@ -1104,3 +1104,43 @@ def test_get_subscriptions_none_rejects_non_dict_body(
 
     with pytest.raises(ValidationError):
         client.get_subscriptions(handle_pagination=PaginationType.NONE)
+
+
+@pytest.mark.parametrize("side", ["buy", "sell", "sell_short"])
+def test_skipped_order_side_parses_the_documented_sides(side):
+    from alpaca.broker._generated.enums import SkippedOrderSide
+    from alpaca.broker.models import SkippedOrder
+
+    order = SkippedOrder.model_validate(
+        {"symbol": "SPY", "side": side, "reason": "x", "reason_details": "y"}
+    )
+
+    assert order.side is SkippedOrderSide(side)
+
+
+def test_skipped_order_side_rejects_an_undocumented_side():
+    # The spec lists side as a closed enum, and one unknown side fails the whole
+    # RebalancingRun. If the API starts sending another side, this fails first.
+    with pytest.raises(ValidationError, match="side"):
+        RebalancingRun.model_validate(
+            {
+                "id": "2ad28f83-796c-4c5e-895e-b63b93cd0b23",
+                "type": "full_rebalance",
+                "initiated_from": "system",
+                "status": "QUEUED",
+                "account_id": "bf2b0f93-f296-4276-a9cf-acd0c1d1e1d4",
+                "portfolio_id": "57d4ec79-9658-4916-9eb1-7c672be97e3e",
+                "weights": [{"type": "asset", "symbol": "SPY", "percent": "100"}],
+                "orders": [],
+                "created_at": "2023-10-17T10:15:30.000000Z",
+                "updated_at": "2023-10-17T10:15:30.000000Z",
+                "skipped_orders": [
+                    {
+                        "symbol": "SPY",
+                        "side": "buy_to_cover",
+                        "reason": "x",
+                        "reason_details": "y",
+                    }
+                ],
+            }
+        )

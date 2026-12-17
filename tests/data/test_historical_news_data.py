@@ -197,3 +197,19 @@ def test_get_news_empty_df(reqmock, news_client: NewsClient):
     assert isinstance(newsset, NewsSet)
     assert newsset["news"] == []
     assert newsset.df.empty
+
+
+def test_get_news_accepts_an_empty_image_url(reqmock, news_client: NewsClient):
+    # 0.45.0 parsed NewsImage.url as a plain str. The spec's minLength: 1 is
+    # dropped in generation, so one empty URL does not fail the whole NewsSet.
+    article = _article(1)
+    article["images"] = [
+        {"size": "thumb", "url": ""},
+        {"size": "large", "url": "https://example.com/large.jpg"},
+    ]
+    _serve_news(reqmock, [[article]])
+
+    newsset = news_client.get_news(NewsRequest(symbols="AAPL"))
+
+    images = newsset["news"][0].images
+    assert [image.url for image in images] == ["", "https://example.com/large.jpg"]

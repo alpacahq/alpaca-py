@@ -1341,12 +1341,20 @@ class RebalancingConditions(BaseModel):
     The generated RebalancingConditions types percent as a strict string and the
     type/sub_type fields as plain strings; this shape keeps the published float and
     enum fields until the generated model replaces it.
+
+    ``on_portfolio_update`` conditions have no sub-type: leave ``sub_type`` unset.
+    Responses send an empty string for it, which parses as ``None``.
     """
 
     type: RebalancingConditionsType
-    sub_type: Union[DriftBandSubType, CalendarSubType]
+    sub_type: Optional[Union[DriftBandSubType, CalendarSubType]] = None
     percent: Optional[float] = None
     day: Optional[str] = None
+
+    @field_validator("sub_type", mode="before")
+    @classmethod
+    def _empty_sub_type_is_none(cls, value: Any) -> Any:
+        return None if value == "" else value
 
 
 class CreatePortfolioRequest(NonEmptyRequest):

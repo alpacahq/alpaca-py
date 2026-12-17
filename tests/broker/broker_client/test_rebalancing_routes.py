@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from requests_mock import Mocker
 
 from alpaca.broker.client import BrokerClient
-from alpaca.broker.enums import WeightType
+from alpaca.broker.enums import RebalancingConditionsType, WeightType
 from alpaca.broker.models import (
     Portfolio,
     RebalancingRun,
@@ -20,6 +20,7 @@ from alpaca.broker.requests import (
     GetPortfoliosRequest,
     GetRunsRequest,
     GetSubscriptionsRequest,
+    RebalancingConditions,
     UpdatePortfolioRequest,
 )
 from alpaca.common.enums import BaseURL, PaginationType
@@ -93,6 +94,58 @@ def test_create_portfolio(reqmock: Mocker, client: BrokerClient) -> None:
 
     assert reqmock.called_once
     assert isinstance(ptf, Portfolio)
+
+
+def test_create_portfolio_with_on_portfolio_update_condition(
+    reqmock: Mocker, client: BrokerClient
+) -> None:
+    """on_portfolio_update has no sub-type: the request omits it and the response's
+    empty string parses as None."""
+    reqmock.post(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/rebalancing/portfolios",
+        text="""
+        {
+            "id": "6819ecd2-db92-4688-821d-8fac2a8f4744",
+            "name": "Balanced",
+            "description": "A balanced portfolio of stocks and bonds",
+            "status": "active",
+            "cooldown_days": 7,
+            "created_at": "2022-08-06T19:12:13.555858187-04:00",
+            "updated_at": "2022-08-06T19:12:13.628551899-04:00",
+            "weights": [{"type": "asset", "symbol": "SPY", "percent": "100"}],
+            "rebalance_conditions": [
+                {
+                    "type": "on_portfolio_update",
+                    "sub_type": "",
+                    "percent": null,
+                    "day": null
+                }
+            ]
+        }
+        """,
+    )
+
+    portfolio = client.create_portfolio(
+        CreatePortfolioRequest(
+            name="Balanced",
+            description="A balanced portfolio of stocks and bonds",
+            weights=[{"type": "asset", "symbol": "SPY", "percent": "100"}],
+            cooldown_days=7,
+            rebalance_conditions=[
+                RebalancingConditions(
+                    type=RebalancingConditionsType.ON_PORTFOLIO_UPDATE
+                )
+            ],
+        )
+    )
+
+    assert reqmock.last_request.json()["rebalance_conditions"] == [
+        {"type": "on_portfolio_update"}
+    ]
+    assert isinstance(portfolio, Portfolio)
+    condition = portfolio.rebalance_conditions[0]
+    assert condition.type is RebalancingConditionsType.ON_PORTFOLIO_UPDATE
+    assert condition.sub_type is None
 
 
 def test_get_all_portfolios(reqmock: Mocker, client: BrokerClient) -> None:

@@ -1162,12 +1162,13 @@ class TradingClient(RESTClient):
         creating another. The same key with a different body is rejected with
         422.
 
-        ``client_request_id`` is not a field of the mint request. A mint created
-        here cannot be loaded with :meth:`get_tokenization_request_by_client_request_id`
-        unless that id was assigned outside this call.
+        Set ``client_request_id`` on the request to load the mint later with
+        :meth:`get_tokenization_request_by_client_request_id`. If several requests
+        share that id, the lookup returns the most recent one.
 
         Args:
-            request (TokenizationMintRequest): Issuer, network, quantity, symbol, and wallet.
+            request (TokenizationMintRequest): Issuer, network, quantity, symbol, wallet,
+                and an optional ``client_request_id``.
             idempotency_key (Optional[str]): Caller-supplied ``Idempotency-Key`` header.
                 Generated for this call when omitted.
 

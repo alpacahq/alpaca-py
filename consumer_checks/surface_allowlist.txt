@@ -55,6 +55,7 @@ response:alpaca.trading.OrderLeg.*  # orders and their legs are returned as Orde
 response:alpaca.trading.CanceledOrderResponse.*  # cancel_orders returns CancelOrderResponse
 response:alpaca.trading.PositionClosedResponse.*  # close_all_positions and close_position return ClosePositionResponse
 response:alpaca.trading.PortfolioHistoryError.*  # get_portfolio_history raises APIError instead
+response:alpaca.trading.ClosePositionError.*  # close_position raises APIError instead
 response:alpaca.trading.WatchlistWithoutAsset.*  # watchlist methods return Watchlist
 response:alpaca.trading.Error.*  # errors reach users as APIError
 response:alpaca.trading.ErrorResponse.*  # as Error
@@ -161,3 +162,8 @@ response:alpaca.data.StockSnapshotsRespSingle.*  # the client still returns the 
 response:alpaca.data.StockTrade.*  # the client still returns the hand-written model
 response:alpaca.data.StockTradesResp.*  # the client still returns the hand-written model
 response:alpaca.data.StockTradesRespSingle.*  # the client still returns the hand-written model
+
+# Generated Market Data models for endpoints no client method maps yet.
+response:alpaca.data.EventContract*  # event contract endpoints have no client method yet
+response:alpaca.data.Index*  # index bar and value endpoints have no client method yet
+response:alpaca.data.StockV3*  # v3 stock endpoints have no client method yet

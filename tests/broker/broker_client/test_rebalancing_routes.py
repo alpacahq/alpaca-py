@@ -407,9 +407,8 @@ def test_get_subscriptions(reqmock: Mocker, client: BrokerClient) -> None:
     response = client.get_subscriptions(filter=GetSubscriptionsRequest())
 
     assert reqmock.called_once
-    assert isinstance(response, SubscriptionPage)
-    assert len(response.subscriptions) > 0
-    assert isinstance(response.subscriptions[0], Subscription)
+    assert len(response) > 0
+    assert isinstance(response[0], Subscription)
 
 
 def test_get_subscription_by_id(reqmock: Mocker, client: BrokerClient) -> None:
@@ -597,9 +596,8 @@ def test_get_runs(reqmock: Mocker, client: BrokerClient) -> None:
             """},
         ],
     )
-    response = client.get_runs(
-        filter=GetRunsRequest(), handle_pagination=PaginationType.FULL
-    )
+    # No handle_pagination: the default fetches every page, as in 0.45.0.
+    response = client.get_runs(filter=GetRunsRequest())
 
     assert reqmock.call_count == 2
     assert len(response) == 2

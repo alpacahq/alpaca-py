@@ -163,7 +163,39 @@ response:alpaca.data.StockTrade.*  # the client still returns the hand-written m
 response:alpaca.data.StockTradesResp.*  # the client still returns the hand-written model
 response:alpaca.data.StockTradesRespSingle.*  # the client still returns the hand-written model
 
-# Generated Market Data models for endpoints no client method maps yet.
-response:alpaca.data.EventContract*  # event contract endpoints have no client method yet
-response:alpaca.data.Index*  # index bar and value endpoints have no client method yet
-response:alpaca.data.StockV3*  # v3 stock endpoints have no client method yet
+# Generated Market Data models for endpoints no client method maps yet. Listed per
+# class so a new model with the same prefix still needs a scenario or its own entry.
+response:alpaca.data.EventContractBar.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractBarsResp.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractContract.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractContractsPage.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractEvent.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractEventsPage.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractLatestBarsResp.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractLatestQuotesResp.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractLatestTradesResp.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractQuote.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractQuotesResp.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractSeries.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractSeriesPage.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractSnapshot.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractSnapshotsResp.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractTrade.*  # event contract endpoints have no client method yet
+response:alpaca.data.EventContractTradesResp.*  # event contract endpoints have no client method yet
+response:alpaca.data.IndexBar.*  # index endpoints have no client method yet
+response:alpaca.data.IndexBarsResp.*  # index endpoints have no client method yet
+response:alpaca.data.IndexLatestBarsResp.*  # index endpoints have no client method yet
+response:alpaca.data.IndexLatestValuesResp.*  # index endpoints have no client method yet
+response:alpaca.data.IndexValue.*  # index endpoints have no client method yet
+response:alpaca.data.IndexValuesResp.*  # index endpoints have no client method yet
+response:alpaca.data.StockV3Bar.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3BarsResp.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3LatestBarsResp.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3LatestQuotesResp.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3LatestTradesResp.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3Quote.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3QuotesResp.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3Snapshot.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3SnapshotsResp.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3Trade.*  # v3 stock endpoints have no client method yet
+response:alpaca.data.StockV3TradesResp.*  # v3 stock endpoints have no client method yet

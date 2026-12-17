@@ -1273,6 +1273,22 @@ def test_download_does_not_retry_a_terminal_http_error(reqmock, tmp_path):
     assert not (tmp_path / "missing.pdf").exists()
 
 
+def test_download_refuses_a_redirect_status_without_location(reqmock, tmp_path):
+    reqmock.get(
+        f"{_BASE}/v1/accounts/{_ACCOUNT}/documents/w8ben/{_OTHER}/download",
+        status_code=301,
+        text="PermanentRedirect",
+    )
+
+    with pytest.raises(APIError, match="without Location"):
+        _client().download_w8ben_document_for_account_by_id(
+            _ACCOUNT, _OTHER, str(tmp_path / "redirect.pdf")
+        )
+
+    assert len(reqmock.request_history) == 1
+    assert not (tmp_path / "redirect.pdf").exists()
+
+
 @pytest.mark.parametrize(
     "target_host", ["broker-api.sandbox.alpaca.markets", "files.example"]
 )

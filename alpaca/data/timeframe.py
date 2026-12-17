@@ -1,26 +1,41 @@
 from enum import Enum
 from numbers import Integral
+from typing import TYPE_CHECKING, Any, Callable, Generic, Optional, TypeVar
 
+_T = TypeVar("_T")
 
-class classproperty(property):
-    """Allows us to create decorator of stacked classmethod and property decorators
+if TYPE_CHECKING:
 
-    Args:
-        property (property): the property decorator class
-    """
+    class classproperty(Generic[_T]):
+        """What type checkers see: accessing the property gives the getter's return type."""
 
-    def __get__(self, cls, owner):
-        return classmethod(self.fget).__get__(None, owner)()
+        def __init__(self, fget: Callable[[Any], _T]) -> None: ...
+
+        def __get__(self, instance: object, owner: Optional[type] = None) -> _T: ...
+
+else:
+
+    class classproperty(property):
+        """Allows us to create decorator of stacked classmethod and property decorators
+
+        Args:
+            property (property): the property decorator class
+        """
+
+        def __get__(self, cls, owner):
+            return classmethod(self.fget).__get__(None, owner)()
 
 
 class TimeFrameUnit(str, Enum):
     """Quantity of time used as unit"""
 
-    Minute: str = "Min"
-    Hour: str = "Hour"
-    Day: str = "Day"
-    Week: str = "Week"
-    Month: str = "Month"
+    # Members are not annotated: an annotation such as `Day: str` makes type checkers
+    # read the member as a str instead of a TimeFrameUnit.
+    Minute = "Min"
+    Hour = "Hour"
+    Day = "Day"
+    Week = "Week"
+    Month = "Month"
 
 
 class TimeFrame:
@@ -190,7 +205,7 @@ class TimeFrame:
         return self.value
 
     @classproperty
-    def Minute(cls):
+    def Minute(cls) -> "TimeFrame":
         """Helper method to quickly access a 1 minute timeframe
 
         Returns:
@@ -199,7 +214,7 @@ class TimeFrame:
         return TimeFrame(amount=1, unit=TimeFrameUnit.Minute)
 
     @classproperty
-    def Hour(cls):
+    def Hour(cls) -> "TimeFrame":
         """Helper method to quickly access a 1 hour timeframe
 
         Returns:
@@ -208,7 +223,7 @@ class TimeFrame:
         return TimeFrame(amount=1, unit=TimeFrameUnit.Hour)
 
     @classproperty
-    def Day(cls):
+    def Day(cls) -> "TimeFrame":
         """Helper method to quickly access a  1 day timeframe
 
         Returns:
@@ -217,7 +232,7 @@ class TimeFrame:
         return TimeFrame(amount=1, unit=TimeFrameUnit.Day)
 
     @classproperty
-    def Week(cls):
+    def Week(cls) -> "TimeFrame":
         """Helper method to quickly access a 1 week timeframe
 
         Returns:
@@ -226,7 +241,7 @@ class TimeFrame:
         return TimeFrame(amount=1, unit=TimeFrameUnit.Week)
 
     @classproperty
-    def Month(cls):
+    def Month(cls) -> "TimeFrame":
         """Helper method to quickly access a 1 month timeframe
 
         Returns:

@@ -5,21 +5,11 @@ from uuid import UUID
 from pydantic import Field, model_validator
 from typing_extensions import deprecated as _deprecated
 
-from alpaca.common._deprecation import LegacyFirst as _LegacyFirst
 from alpaca.common._deprecation import (
     warn_on_direct_instantiation as _warn_on_direct_instantiation,
 )
 from alpaca.common.models import ModelWithID
 from alpaca.common.models import ValidateBaseModel as BaseModel
-from alpaca.trading._generated.models import OptionContract as _GeneratedOptionContract
-from alpaca.trading._generated.models import (
-    OptionDeliverable as _GeneratedOptionDeliverable,
-)
-from alpaca.trading._generated.models import Order as _GeneratedOrder
-from alpaca.trading._generated.models import Position as _GeneratedPosition
-from alpaca.trading._generated.models import (
-    USDPositionValues as _GeneratedUSDPositionValues,
-)
 from alpaca.trading._generated.models import (
     AcatcActivityV2,
     AcatsActivityV2,
@@ -177,7 +167,7 @@ class Asset(ModelWithID):
 
     For more info, visit https://alpaca.markets/docs/api-references/trading-api/assets/
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `Assets` instead. ``TradingClient.get_asset`` and ``get_all_assets``
         return it with ``generated=True``; ``BrokerClient`` returns the Broker API's
         ``alpaca.broker.models.Asset``.
@@ -272,7 +262,7 @@ class USDPositionValues(BaseModel):
     """
     Represents an open long or short holding in an asset in USD.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``USDPositionValues`` in a future release.
 
     Attributes:
@@ -314,7 +304,7 @@ class Position(BaseModel):
     """
     Represents an open long or short holding in an asset.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``Position`` in a future release.
 
     Attributes:
@@ -364,7 +354,7 @@ class Position(BaseModel):
     swap_rate: Optional[str] = None
     avg_entry_swap_rate: Optional[str] = None
     prev_swap_rate: Optional[str] = None
-    usd: Optional[_LegacyFirst[USDPositionValues, _GeneratedUSDPositionValues]] = None
+    usd: Optional[USDPositionValues] = None
     qty_available: Optional[str] = None
 
 
@@ -378,7 +368,7 @@ class AllAccountsPositions(BaseModel):
     """
 
     as_of: datetime
-    positions: Dict[str, List[_LegacyFirst[Position, _GeneratedPosition]]]
+    positions: Dict[str, List[Position]]
 
 
 @_deprecated(
@@ -394,7 +384,7 @@ class Order(ModelWithID):
     """
     Represents a request for the sale or purchase of an asset.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``Order`` in a future release.
 
     Attributes:
@@ -473,7 +463,7 @@ class Order(ModelWithID):
     stop_price: Optional[Union[str, float]] = None
     status: OrderStatus
     extended_hours: bool
-    legs: Optional[List[_LegacyFirst["Order", _GeneratedOrder]]] = None
+    legs: Optional[List["Order"]] = None
     trail_percent: Optional[str] = None
     trail_price: Optional[str] = None
     hwm: Optional[str] = None
@@ -537,7 +527,7 @@ class FailedClosePositionDetails(BaseModel):
 class ClosePositionResponse(BaseModel):
     """API response for a close position request.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `PositionClosedResponse` instead.
 
     Attributes:
@@ -550,7 +540,7 @@ class ClosePositionResponse(BaseModel):
     order_id: Optional[UUID] = None
     status: Optional[int] = None
     symbol: Optional[str] = None
-    body: Union[FailedClosePositionDetails, _LegacyFirst[Order, _GeneratedOrder]]
+    body: Union[FailedClosePositionDetails, Order]
 
 
 @_deprecated(
@@ -566,7 +556,7 @@ class PortfolioHistory(BaseModel):
     """
     Contains information about the value of a portfolio over time.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``PortfolioHistory`` in a future release.
 
     Attributes:
@@ -604,7 +594,7 @@ class Watchlist(ModelWithID):
     A watchlist is an ordered list of assets. An account can have multiple watchlists.
     Learn more about watchlists in the documentation. https://alpaca.markets/docs/api-references/trading-api/watchlist/
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``Watchlist`` in a future release.
 
     Attributes:
@@ -620,7 +610,7 @@ class Watchlist(ModelWithID):
     name: str
     created_at: datetime
     updated_at: datetime
-    assets: Optional[List[_LegacyFirst[Asset, Assets]]] = None
+    assets: Optional[List[Asset]] = None
 
 
 @_deprecated(
@@ -638,7 +628,7 @@ class Clock(BaseModel):
     """
     The market clock for US equity markets. Timestamps are in eastern time.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `LegacyClock` instead. ``TradingClient.get_clock`` returns it with
         ``generated=True``; ``BrokerClient.get_clock`` returns the Broker API's
         ``alpaca.broker.models.LegacyClock``.
@@ -671,7 +661,7 @@ class Calendar(BaseModel):
     """
     The market calendar for equity markets. Describes the market open and close time on a given day.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `LegacyCalendarDay` instead. ``TradingClient.get_calendar`` returns
         it with ``generated=True``; ``BrokerClient.get_calendar`` returns the Broker
         API's ``alpaca.broker.models.LegacyCalendarDay``. ``CalendarDay`` is the v3
@@ -750,7 +740,7 @@ class NonTradeActivity(BaseActivity):
     """
     A NonTradeActivity represents an Activity that happened for an account that doesn't have to do with orders or trades.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `NonTradeActivities` instead.
 
     Attributes:
@@ -792,7 +782,7 @@ class TradeActivity(BaseActivity):
     Represents information for TradeActivities. TradeActivities are Activities that pertain to trades that happened for
     an account. IE Fills or partial fills for orders.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `TradingActivities` instead.
 
     Attributes:
@@ -835,7 +825,7 @@ class TradeAccount(ModelWithID):
     """
     Represents trading account information for an Account.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `Account` instead.
 
     Attributes:
@@ -968,7 +958,7 @@ class AccountConfiguration(BaseModel):
     """
     Represents configuration options for a TradeAccount.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `AccountConfigurations` instead.
 
     Attributes:
@@ -1048,7 +1038,7 @@ class CorporateActionAnnouncement(ModelWithID):
     """
     An announcement of a corporate action. Corporate actions are events like dividend payouts, mergers and stock splits.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `CorporateAnnouncement` instead.
 
     Attributes:
@@ -1096,7 +1086,7 @@ class TradeUpdate(BaseModel):
 
     event: Union[TradeEvent, str]
     execution_id: Optional[UUID] = None
-    order: _LegacyFirst[Order, _GeneratedOrder]
+    order: Order
     timestamp: datetime
     position_qty: Optional[float] = None
     price: Optional[float] = None
@@ -1119,7 +1109,7 @@ class OptionDeliverable(BaseModel):
     The generated model requires ``amount``. Delayed settlements omit it, so the
     public type stays handwritten until the spec allows null.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``OptionDeliverable`` in a future release.
 
     Attributes:
@@ -1156,7 +1146,7 @@ class OptionContract(BaseModel):
     """
     Represents an option contract.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``OptionContract`` in a future release.
 
     Attributes:
@@ -1197,9 +1187,7 @@ class OptionContract(BaseModel):
     strike_price: float
     multiplier: Optional[str] = None
     size: str
-    deliverables: Optional[
-        List[_LegacyFirst[OptionDeliverable, _GeneratedOptionDeliverable]]
-    ] = None
+    deliverables: Optional[List[OptionDeliverable]] = None
     open_interest: Optional[str] = None
     open_interest_date: Optional[date] = None
     close_price: Optional[str] = None
@@ -1219,7 +1207,7 @@ class OptionContractsResponse(BaseModel):
     """
     Represents a response from the option contracts endpoint.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``OptionContractsResponse`` in a future release.
 
     Attributes:
@@ -1227,7 +1215,5 @@ class OptionContractsResponse(BaseModel):
         next_page_token (Optional[str]): Pagination token for next page.
     """
 
-    option_contracts: Optional[
-        List[_LegacyFirst[OptionContract, _GeneratedOptionContract]]
-    ] = None
+    option_contracts: Optional[List[OptionContract]] = None
     next_page_token: Optional[str] = None

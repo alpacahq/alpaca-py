@@ -157,8 +157,17 @@ class BrokerClient(BrokerOperations, RESTClient):
     By default, list methods fetch every page and return the results as one list
     (``PaginationType.FULL``). That can take a long time and a lot of memory when there are
     many results. Pass ``handle_pagination=PaginationType.ITERATOR`` to walk one page at a
-    time, or ``PaginationType.NONE`` to get a single page and resume from its
-    ``next_page_token``. See the PaginationType enum for what each value returns.
+    time, or ``PaginationType.NONE`` to get a single page. See the PaginationType enum for
+    what each value returns.
+
+    How to resume after a ``PaginationType.NONE`` page depends on the method:
+
+    - ``get_subscriptions`` and ``get_runs`` return a page object that includes a
+      ``next_page_token``. Pass it back as ``page_token`` to request the next page.
+    - ``get_account_activities`` returns a plain list. Pass the ``id`` of the last item as
+      ``page_token`` to request the next page.
+    - ``get_transfers_for_account`` returns a plain list. Pass an ``offset`` (the number of
+      items already retrieved) to request the next page.
     """
 
     def __init__(

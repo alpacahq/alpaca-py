@@ -6,7 +6,7 @@ from requests.exceptions import ReadTimeout as ReadTimeout
 from urllib3.exceptions import ReadTimeoutError as ReadTimeoutError
 
 from alpaca.common.enums import BaseURL, PaginationType
-from alpaca.common.rest import RESTClient, _normalize_read_timeout
+from alpaca.common.rest import RESTClient, _convert_timeout_errors
 from alpaca.common.types import RawData, RequestTimeout
 from alpaca.data.models.corporate_actions import CorporateActionsSet
 from alpaca.data.requests import CorporateActionEventsRequest, CorporateActionsRequest
@@ -145,7 +145,7 @@ class CorporateActionsClient(RESTClient):
 
         client = sseclient.SSEClient(response)
         try:
-            with _normalize_read_timeout():
+            with _convert_timeout_errors():
                 for event in client.events():
                     yield event.data
         finally:

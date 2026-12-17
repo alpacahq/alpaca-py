@@ -213,7 +213,7 @@ class BrokerClient(BrokerOperations, RESTClient):
                 request, or a ``(connect, read)`` pair where either side may be ``None``. A request
                 that times out raises ``requests.exceptions.Timeout`` and is not retried.
                 Event streams and ``download_trade_document_for_account_by_id`` use no timeout.
-                Defaults to None (no timeout); this default may change in a future release.
+                Defaults to None (no timeout).
 
         Raises:
             ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.

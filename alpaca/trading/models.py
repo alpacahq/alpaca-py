@@ -8,21 +8,11 @@ from pydantic import Field, model_validator
 from typing_extensions import deprecated as _deprecated
 
 from alpaca.common import _legacy_models as _shared_models
-from alpaca.common._deprecation import LegacyFirst as _LegacyFirst
 from alpaca.common._deprecation import (
     warn_on_direct_instantiation as _warn_on_direct_instantiation,
 )
 from alpaca.common.models import ModelWithID
 from alpaca.common.models import ValidateBaseModel as BaseModel
-from alpaca.trading._generated.models import OptionContract as _GeneratedOptionContract
-from alpaca.trading._generated.models import (
-    OptionDeliverable as _GeneratedOptionDeliverable,
-)
-from alpaca.trading._generated.models import Order as _GeneratedOrder
-from alpaca.trading._generated.models import Position as _GeneratedPosition
-from alpaca.trading._generated.models import (
-    USDPositionValues as _GeneratedUSDPositionValues,
-)
 from alpaca.trading._generated.models import (
     AcatcActivityV2,
     AcatsActivityV2,

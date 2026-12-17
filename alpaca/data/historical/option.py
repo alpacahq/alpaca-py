@@ -58,7 +58,7 @@ class OptionHistoricalDataClient(RESTClient):
             timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
               request, or a ``(connect, read)`` pair where either side may be ``None``. A request
               that times out raises ``requests.exceptions.Timeout`` and is not retried. Defaults to
-              None (no timeout); this default may change in a future release.
+              None (no timeout).
 
         Raises:
             ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.

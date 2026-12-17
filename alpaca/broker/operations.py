@@ -135,7 +135,7 @@ from alpaca.broker.requests import (
 )
 from alpaca.common import RawData
 from alpaca.common.exceptions import APIError
-from alpaca.common.rest import _normalize_read_timeout
+from alpaca.common.rest import _convert_timeout_errors
 
 
 def _resource_id(value: Union[UUID, str]) -> str:
@@ -227,7 +227,7 @@ class BrokerOperations:
         finally:
             response.close()
 
-    @_normalize_read_timeout()
+    @_convert_timeout_errors()
     def _read_download(self, url: str, params: Optional[dict] = None) -> bytes:
         """GET a file, refusing HTTPS downgrades and stripping auth across origins."""
         last_error: Optional[HTTPError] = None
@@ -246,10 +246,8 @@ class BrokerOperations:
                 while response.is_redirect:
                     if hops >= 5:
                         raise APIError("too many redirects")
-                    location = response.headers.get("Location")
-                    if not location:
-                        break
-                    target = urljoin(response.url, location)
+                    # ``is_redirect`` is only true when ``Location`` is present.
+                    target = urljoin(response.url, response.headers["Location"])
                     source_url = urlparse(response.url)
                     target_url = urlparse(target)
                     if source_url.scheme == "https" and target_url.scheme == "http":
@@ -277,6 +275,11 @@ class BrokerOperations:
                         timeout=self._timeout,
                     )
                     hops += 1
+                if 300 <= response.status_code < 400:
+                    # A 3xx without ``Location`` is not a file; don't save its body.
+                    raise APIError(
+                        f"unexpected {response.status_code} response without Location"
+                    )
                 try:
                     response.raise_for_status()
                 except HTTPError as http_error:

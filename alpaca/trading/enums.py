@@ -503,11 +503,15 @@ TimeInForce = _GeneratedTimeInForce
 
 
 _DEPRECATED_ACTIVITY_TYPES = {
-    name: (
-        f"ActivityType.{name} is deprecated and will be removed in the next release. "
+    "INTPNL": (
+        "ActivityType.INTPNL is deprecated and will be removed in the next release. "
         "It is no longer a valid activity type."
-    )
-    for name in ("INTPNL", "SWP")
+    ),
+    "SWP": (
+        "ActivityType.SWP is deprecated and will be removed in the next release. "
+        "The API still accepts it in activity_types filters but never returns SWP "
+        "activities."
+    ),
 }
 
 
@@ -527,8 +531,9 @@ class ActivityType(
     Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#enumactivitytype
     for descriptions of each of the types
 
-    INTPNL and SWP are deprecated and will be removed in the next release. They
-    are no longer valid activity types.
+    INTPNL and SWP are deprecated and will be removed in the next release. INTPNL
+    is no longer a valid activity type. The API still accepts SWP in
+    ``activity_types`` filters but never returns SWP activities.
 
     MISC and TRANS are filter aliases. Use them in ``activity_types`` filters; a
     response reports the expanded activity type instead.

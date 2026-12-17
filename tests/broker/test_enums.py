@@ -44,10 +44,21 @@ def test_activity_type_is_compatibility_shape_with_helpers():
     assert hasattr(ActivityType, "CIL")
 
 
+# Members whose deprecation explains more than "no longer valid".
+_DEPRECATION_MESSAGES = {
+    ("ActivityType", "SWP"): (
+        "ActivityType.SWP is deprecated and will be removed in the next release. "
+        "The API still accepts it in activity_types filters but never returns SWP "
+        "activities."
+    ),
+}
+
+
 def _deprecation_message(enum_name: str, member_name: str, kind: str) -> str:
-    return (
+    return _DEPRECATION_MESSAGES.get(
+        (enum_name, member_name),
         f"{enum_name}.{member_name} is deprecated and will be removed in the next release. "
-        f"It is no longer a valid {kind}."
+        f"It is no longer a valid {kind}.",
     )
 
 

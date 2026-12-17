@@ -32,7 +32,6 @@ SAME_NAME_LEGACY = {
     "enums": {
         "AgreementType",  # public keeps deprecated short aliases and CUSTODIAL_CUSTOMER
         "JournalEntryType",  # public keeps deprecated CASH/SECURITY aliases
-        "TaxIdType",  # public keeps ARG_AR_CUIT; the spec spells it ARG_AG_CUIT
         "TransferStatus",  # public keeps deprecated SETTLED
     },
     "models": {
@@ -69,10 +68,7 @@ SAME_NAME_LEGACY = {
 
 # Members an enum shape keeps although its generated twin lacks them, so they are not
 # deprecated.
-KEPT_MEMBERS_MISSING_FROM_TWIN = {
-    # Likely a spec typo; see docs/openapi-spec-discrepancies.md.
-    "TaxIdType": {"ARG_AR_CUIT"},
-}
+KEPT_MEMBERS_MISSING_FROM_TWIN: dict[str, set[str]] = {}
 
 PACKAGE = alpaca.broker
 
@@ -460,6 +456,18 @@ def test_same_name_legacy_enums_deprecate_only_the_members_their_twin_lacks():
             missing_from_twin - KEPT_MEMBERS_MISSING_FROM_TWIN.get(name, set())
             == deprecated_members
         ), name
+
+
+def test_same_name_legacy_enums_keep_every_member_of_their_twin():
+    # A response value only the generated twin knows must still parse into the public
+    # shape, so every shape keeps each twin member's name and wire value.
+    for name in SAME_NAME_LEGACY["enums"]:
+        shape = getattr(enums, name)
+        twin = getattr(generated_enums, name)
+        assert set(twin.__members__) <= set(shape.__members__), name
+        assert {member.value for member in twin} <= {
+            member.value for member in shape
+        }, name
 
 
 def test_package_does_not_reexport_deprecation_helpers():

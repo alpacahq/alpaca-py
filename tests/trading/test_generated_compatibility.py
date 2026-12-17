@@ -217,6 +217,18 @@ def test_same_name_legacy_enums_deprecate_only_the_members_their_twin_lacks():
         ), name
 
 
+def test_same_name_legacy_enums_keep_every_member_of_their_twin():
+    # A response value only the generated twin knows must still parse into the public
+    # shape, so every shape keeps each twin member's name and wire value.
+    for name in SAME_NAME_LEGACY["enums"]:
+        shape = getattr(enums, name)
+        twin = getattr(generated_enums, name)
+        assert set(twin.__members__) <= set(shape.__members__), name
+        assert {member.value for member in twin} <= {
+            member.value for member in shape
+        }, name
+
+
 def test_package_does_not_reexport_deprecation_helpers():
     for helper in (
         "deprecated",

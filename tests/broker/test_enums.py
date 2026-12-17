@@ -283,6 +283,42 @@ def test_model_validation_accepts_added_and_renamed_wire_values_quietly():
     assert "new" in status_schema["enum"]
 
 
+@pytest.mark.parametrize("code", ["ALLOC", "CORR", "INVPNL", "SUB"])
+def test_non_trade_activity_parses_codes_the_spec_added(code):
+    # The refreshed spec added these activity codes. NonTradeActivity uses the public
+    # ActivityType shape, so they must parse quietly instead of failing validation.
+    from alpaca.trading.models import NonTradeActivity
+
+    raw = {
+        "id": "20260525000000000::c524b737-b67b-416a-b451-321e42d3a609",
+        "account_id": "c524b737-b67b-416a-b451-321e42d3a609",
+        "activity_type": code,
+        "date": "2026-05-25",
+        "net_amount": "0.18",
+        "description": "",
+        "status": "executed",
+    }
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        warnings.filterwarnings(
+            "ignore",
+            message="NonTradeActivity is deprecated and will be removed in a future version.",
+            category=DeprecationWarning,
+        )
+        activity = NonTradeActivity.model_validate(raw)
+
+    assert activity.activity_type is ActivityType[code]
+
+
+def test_agreement_type_parses_agreements_the_spec_added():
+    from pydantic import TypeAdapter
+
+    agreement = TypeAdapter(AgreementType).validate_python("joint_account_agreement")
+
+    assert agreement is AgreementType.JOINT_ACCOUNT_AGREEMENT
+
+
 def test_deprecating_enum_meta_is_not_a_public_enum_attribute():
     import alpaca.broker.enums as broker_enums
     import alpaca.trading.enums as trading_enums

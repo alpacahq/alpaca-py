@@ -1343,9 +1343,11 @@ class BrokerClient(BrokerOperations, RESTClient):
         Args:
             generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.LegacyClock``
               instead of the deprecated ``alpaca.trading.models.Clock``. Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            Clock: The market Clock data
+            Union[Clock, LegacyClock]: The market Clock data, as the Broker API's ``LegacyClock`` when
+              ``generated`` is True.
         """
 
         response = self.get("/clock")
@@ -1393,9 +1395,11 @@ class BrokerClient(BrokerOperations, RESTClient):
             filters: Any optional filters to limit the returned market days
             generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.LegacyCalendarDay``
               instead of the deprecated ``alpaca.trading.models.Calendar``. Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            List[Calendar]: A list of Calendar objects representing the market days.
+            Union[List[Calendar], List[LegacyCalendarDay]]: The market days, as the Broker API's
+              ``LegacyCalendarDay`` when ``generated`` is True.
         """
 
         result = self.get(
@@ -1761,9 +1765,11 @@ class BrokerClient(BrokerOperations, RESTClient):
             filter (Optional[GetAssetsRequest]): The parameters that can be assets can be queried by.
             generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
               the deprecated ``alpaca.trading.models.Asset``. Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            List[Asset]: The list of assets.
+            Union[List[Asset], List[alpaca.broker.models.Asset]]: The list of assets, as the Broker API's
+              ``Asset`` when ``generated`` is True.
         """
         # checking to see if we specified at least one param
         params = filter.to_request_fields() if filter is not None else {}
@@ -1800,9 +1806,11 @@ class BrokerClient(BrokerOperations, RESTClient):
             symbol_or_asset_id (Union[UUID, str]): The symbol or asset id for the specified asset
             generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
               the deprecated ``alpaca.trading.models.Asset``. Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            Asset: The asset if it exists.
+            Union[Asset, alpaca.broker.models.Asset]: The asset if it exists, as the Broker API's ``Asset``
+              when ``generated`` is True.
         """
 
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)

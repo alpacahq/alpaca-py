@@ -113,3 +113,6 @@ def test_get_calendar_returns_the_broker_legacy_calendar_days_on_request(
     # The Broker spec documents its own LegacyCalendarDay for this route.
     generated = client.get_calendar(generated=True)
     assert [type(day) for day in generated] == [BrokerLegacyCalendarDay]
+    assert generated[0].var_date.isoformat() == "2022-05-16"
+    assert generated[0].open == "09:30"
+    assert generated[0].close == "16:00"

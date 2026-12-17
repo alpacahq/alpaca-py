@@ -448,6 +448,7 @@ class TradingClient(RESTClient):
             filter (Optional[GetAssetsRequest]): The parameters that can be assets can be queried by.
             generated (bool): Return the OpenAPI-generated Assets instead of the deprecated Asset.
               Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
             Union[List[Asset], List[Assets]]: The list of assets, as Assets when ``generated`` is True.
@@ -485,6 +486,7 @@ class TradingClient(RESTClient):
             symbol_or_asset_id (Union[UUID, str]): The symbol or asset id for the specified asset
             generated (bool): Return the OpenAPI-generated Assets instead of the deprecated Asset.
               Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
             Union[Asset, Assets]: The asset if it exists, as Assets when ``generated`` is True.
@@ -521,6 +523,7 @@ class TradingClient(RESTClient):
         Args:
             generated (bool): Return the OpenAPI-generated LegacyClock instead of the deprecated Clock.
               Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
             Union[Clock, LegacyClock]: The market Clock data, as LegacyClock when ``generated`` is True.
@@ -568,6 +571,7 @@ class TradingClient(RESTClient):
             filters: Any optional filters to limit the returned market days
             generated (bool): Return the OpenAPI-generated LegacyCalendarDay instead of the deprecated Calendar.
               Defaults to False.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
             Union[List[Calendar], List[LegacyCalendarDay]]: The market days, as LegacyCalendarDay when

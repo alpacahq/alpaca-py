@@ -677,6 +677,7 @@ class RunInitiatedFrom(str, Enum):
 
     SYSTEM = "system"
     API = "api"
+    DASHBOARD = "dashboard"
 
 
 @_deprecated(
@@ -721,6 +722,7 @@ class RunType(str, Enum):
 
     FULL_REBALANCE = "full_rebalance"
     INVEST_CASH = "invest_cash"
+    PARTIAL_LIQUIDATION = "partial_liquidation"
 
 
 class TradeDocumentSubType(str, Enum):

@@ -261,6 +261,15 @@ def test_rest_client_rejects_invalid_timeouts(reqmock: Mocker, timeout):
     assert reqmock.call_count == 0
 
 
+def test_rest_client_overflowing_timeout_error_does_not_echo_value(reqmock: Mocker):
+    with pytest.raises(ValueError, match="too large") as excinfo:
+        RESTClient(BaseURL.TRADING_PAPER, "key", "secret", timeout=10**400)
+
+    assert len(str(excinfo.value)) < 300
+    assert isinstance(excinfo.value.__cause__, OverflowError)
+    assert reqmock.call_count == 0
+
+
 @pytest.mark.parametrize(
     "client_class",
     [

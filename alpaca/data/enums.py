@@ -120,7 +120,7 @@ class Exchange(str, Enum):
 class DataFeed(str, Enum):
     """Equity market data feeds. OTC and SIP are available with premium data subscriptions.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `StockHistoricalFeed` for bars, quotes, trades and auctions, or
         `StockLatestFeed` for latest data, snapshots and streams instead.
 
@@ -169,7 +169,7 @@ class CryptoFeed(str, Enum):
     """
     Crypto location
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `CryptoHistoricalLoc` for bars, quotes and trades, or
         `CryptoLatestLoc` for latest data, snapshots and streams instead.
 
@@ -190,7 +190,7 @@ class OptionsFeed(str, Enum):
     The source feed of the data.
     `opra` requires subscription
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `OptionFeed` instead.
 
     Attributes:
@@ -211,7 +211,7 @@ class MostActivesBy(str, Enum):
     """
     Most actives possible filters.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `MostActivesByParameter` instead.
 
     Attributes:

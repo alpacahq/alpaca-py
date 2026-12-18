@@ -1,4 +1,6 @@
 from datetime import datetime
+
+import pytest
 from typing import List
 
 from alpaca.broker.client import BrokerClient
@@ -74,7 +76,7 @@ def test_get_clock(reqmock, client: BrokerClient):
     assert isinstance(result, Clock)
 
 
-def test_get_clock_returns_the_broker_legacy_clock_on_request(
+def test_get_clock_returns_a_clock_that_is_the_broker_legacy_clock(
     reqmock, client: BrokerClient
 ):
     payload = {
@@ -85,13 +87,17 @@ def test_get_clock_returns_the_broker_legacy_clock_on_request(
     }
     reqmock.get(f"{BaseURL.BROKER_SANDBOX.value}/v1/clock", json=payload)
 
+    # The result is still the deprecated Clock (BrokerClock is the same class), and
+    # also the LegacyClock the Broker spec documents for this route.
     clock = client.get_clock()
-    assert type(clock) is BrokerClock is Clock
-    assert clock == build_from_response(Clock, payload)
-    # The Broker spec documents its own LegacyClock for this route.
-    generated = client.get_clock(generated=True)
-    assert type(generated) is BrokerLegacyClock
-    assert generated.is_open is False
+    assert BrokerClock is Clock
+    assert isinstance(clock, Clock)
+    assert isinstance(clock, BrokerLegacyClock)
+    assert clock.model_dump() == build_from_response(Clock, payload).model_dump()
+    assert clock.is_open is False
+
+    with pytest.raises(TypeError):
+        client.get_clock(generated=True)
 
 
 def test_get_calendar_returns_the_broker_legacy_calendar_days_on_request(
@@ -117,3 +123,6 @@ def test_get_calendar_returns_the_broker_legacy_calendar_days_on_request(
     # The Broker spec documents its own LegacyCalendarDay for this route.
     generated = client.get_calendar(generated=True)
     assert [type(day) for day in generated] == [BrokerLegacyCalendarDay]
+    assert generated[0].var_date.isoformat() == "2022-05-16"
+    assert generated[0].open == "09:30"
+    assert generated[0].close == "16:00"

@@ -291,7 +291,7 @@ class AgreementType(
     CUSTODIAL_CUSTOMER is deprecated and will be removed in the next release.
     It is no longer a valid agreement type.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``AgreementType``, which has no
         ``MARGIN``, ``ACCOUNT``, ``CUSTOMER``, ``CRYPTO``, ``OPTIONS`` or
         ``CUSTODIAL_CUSTOMER`` members. Use the ``*_AGREEMENT`` members.
@@ -352,7 +352,7 @@ class JournalEntryType(
     CASH and SECURITY are deprecated and will be removed in a future version. Use
     JNLC and JNLS. The wire values are unchanged.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``JournalEntryType``, which has no
         ``CASH`` or ``SECURITY`` members. Use ``JNLC`` and ``JNLS``.
     """
@@ -393,7 +393,7 @@ class TransferStatus(
     SETTLED is deprecated and will be removed in the next release. It is no
     longer a valid transfer status.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``TransferStatus``, which has no
         ``SETTLED`` member.
     """
@@ -425,7 +425,7 @@ class AccountEntities(str, Enum):
     ie: asking for CONTACT and IDENTITY will have the api fill those fields when returning the list of Accounts however
     other fields on the account will be nulled out where possible.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `GetAllAccountsEntitiesParameter` instead. USER_CONFIGURATIONS is
         TRADING_CONFIGURATIONS there; the wire value is unchanged.
     """
@@ -471,7 +471,7 @@ class BankAccountType(
     NONE is deprecated and will be removed in the next release. It is no
     longer a valid bank account type.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `ACHRelationshipBankAccountType` for ACH relationships returned
         by the API, or `CreateACHRelationshipRequestBankAccountType` when creating
         one, instead. Neither has a ``NONE`` member.
@@ -492,7 +492,7 @@ class CIPApprovalStatus(str, Enum):
     """
     Either `approved` or `rejected`
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `CIPKYCApprovalStatus` instead.
     """
 
@@ -559,7 +559,7 @@ class DocumentType(str, Enum):
     and https://alpaca.markets/docs/api-references/broker-api/documents/#enumuploaddocumenttype
     for more info
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `OwnerDocumentType` instead. It has no ``NULL``, ``OTHER`` or
         ``SOCIAL_SECURITY_NUMBER_VERIFICATION`` members.
     """
@@ -605,7 +605,7 @@ class EmploymentStatus(str, Enum):
 
     see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#employment-status
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `DisclosuresEmploymentStatus` instead. Its values are lowercase
         (``employed``) while this enum's are uppercase (``EMPLOYED``), so check that
         the API accepts them before switching.
@@ -628,7 +628,7 @@ class FundingSource(str, Enum):
 
     see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#funding-source
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `IdentityFundingSourceInner` instead.
     """
 
@@ -652,7 +652,7 @@ class IdentifierType(str, Enum):
     Please see https://alpaca.markets/docs/api-references/broker-api/funding/bank/#creating-a-new-bank-relationship for
     more details.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `BankBankCodeType` instead.
     """
 
@@ -671,7 +671,7 @@ class RunInitiatedFrom(str, Enum):
 
     See https://alpaca.markets/docs/docs/portfolio-rebalancing
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `PortfolioRunInitiator` instead.
     """
 
@@ -690,7 +690,7 @@ class RunStatus(str, Enum):
 
     See https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `PortfolioRunStatus` instead.
     """
 
@@ -715,7 +715,7 @@ class RunType(str, Enum):
 
     See https://docs.alpaca.markets/reference/post-v1-rebalancing-runs
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `PortfolioRunType` instead.
     """
 
@@ -759,7 +759,7 @@ class TradeDocumentType(str, Enum):
 
     please see https://alpaca.markets/docs/api-references/broker-api/documents/#enumdocumenttype for more info
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `AccountDocumentType` for documents returned by the API, or
         `GetDocsForAccountTypeParameter` to filter them, instead. Neither has the
         legacy ``TAX_1099_*`` and ``TAX_W8`` members.
@@ -847,7 +847,7 @@ class WeightType(str, Enum):
 
     See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `PortfolioWeightRequestType` instead.
     """
 
@@ -867,7 +867,7 @@ class RecipientBankStatus(str, Enum):
     This is the ``status`` query on ``GET /v1/accounts/{account_id}/recipient_banks``.
     It is separate from ``BankStatus``, which is the lifecycle state returned on a bank.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `GetRecipientBanksStatusParameter` instead.
     """
 

@@ -73,9 +73,11 @@ response fields, keep using the enum declared by the model, which can come from
 uses Trading's ``ActivityType``, which accepts ``JNL``. Broker's
 ``ActivityType`` has no ``JNL`` member.
 
-For assets, the clock, the calendar, and account configuration, pass
-``generated=True`` to receive the corresponding OpenAPI model. The defaults are
-``BrokerAsset``, ``BrokerClock``, ``Calendar``, and ``AccountConfiguration``.
+For assets and the calendar, pass ``generated=True`` to receive the
+corresponding OpenAPI model. The defaults are ``BrokerAsset`` and ``Calendar``.
+The clock and account configuration methods take no flag: the ``BrokerClock`` and
+``AccountConfiguration`` they return are already instances of the OpenAPI models
+``LegacyClock`` and ``AccountConfigurations``.
 For positions, portfolio history, watchlists, and account activities, import
 ``BrokerPosition``, ``BrokerPortfolioHistory``, ``BrokerWatchlist``,
 ``BrokerTradeActivity``, and ``BrokerNonTradeActivity`` from the Broker models.

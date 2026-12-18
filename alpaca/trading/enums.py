@@ -91,7 +91,7 @@ class TradeActivityType(str, Enum):
 
     Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#attributes
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `TradingActivitiesType` instead.
     """
 
@@ -111,7 +111,7 @@ class NonTradeActivityStatus(str, Enum):
     Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#enumaccountactivity
     for more info.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `NonTradeActivitiesStatus` instead.
     """
 
@@ -133,7 +133,7 @@ class AssetStatus(str, Enum):
     Broker ``GET /v1/assets`` also accepts ``all``, which returns both active
     and inactive assets.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `AssetsStatus` instead. It has no ``ALL`` member; for Broker
         ``GET /v1/assets`` use `GetAssetsStatusParameter` from ``alpaca.broker.enums``.
     """
@@ -169,7 +169,7 @@ class AssetExchange(
     ASCX, FTXU, CBSE, GNSS, and ERSX are deprecated and will be removed in the
     next release. They are no longer valid asset exchanges.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `Exchange` instead. It has no ``EMPTY`` member.
     """
 
@@ -203,7 +203,7 @@ class CorporateActionType(str, Enum):
 
     Learn more here: https://alpaca.markets/docs/api-references/trading-api/corporate-actions-announcements/
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `CorporateActionCaType` instead. Its values are capitalized
         (``Dividend``) while this enum's are lowercase (``dividend``), so check that
         the API accepts them before switching.
@@ -227,7 +227,7 @@ class CorporateActionSubType(str, Enum):
 
     Learn more here: https://alpaca.markets/docs/api-references/trading-api/corporate-actions-announcements/
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `AnnouncementCASubType` instead. It spells the unit split value
         ``until_split`` rather than ``unit_split``.
     """
@@ -289,7 +289,7 @@ class AccountStatus(
     REAPPROVAL_PENDING, RESUBMITTED, and SIGNED_UP are deprecated and will be
     removed in the next release. They are no longer valid account statuses.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``AccountStatus``, which has none
         of the deprecated members above.
     """
@@ -327,7 +327,7 @@ class CorporateActionDateType(str, Enum):
     """
     Which announcement date ``since`` and ``until`` apply to.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `GetV2CorporateActionsAnnouncementsDateTypeParameter` instead.
     """
 
@@ -361,7 +361,7 @@ class QueryOrderStatus(str, Enum):
     """
     Which orders ``GET /v2/orders`` returns.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `GetAllOrdersStatusParameter` instead.
     """
 
@@ -412,7 +412,7 @@ class TradeConfirmationEmail(str, Enum):
     please see https://docs.alpaca.markets/reference/getaccountconfig
     for more info.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `AccountConfigurationsTradeConfirmEmail` instead.
     """
 
@@ -429,7 +429,7 @@ class ContractType(str, Enum):
     """
     Represents the contract type of options
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `OptionContractType` instead.
     """
 
@@ -446,7 +446,7 @@ class ExerciseStyle(str, Enum):
     """
     Represents the exercise style of options
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `OptionContractStyle` instead.
     """
 
@@ -463,7 +463,7 @@ class ActivityCategory(str, Enum):
     """
     Represents the category of an Activity
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `GetAccountActivitiesCategoryParameter` instead.
     """
 
@@ -538,7 +538,7 @@ class ActivityType(
     MISC and TRANS are filter aliases. Use them in ``activity_types`` filters; a
     response reports the expanded activity type instead.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``ActivityType``, which has
         neither the deprecated members nor the filter aliases above, and no
         ``is_trade_activity`` or ``is_str_trade_activity`` helpers.
@@ -649,7 +649,7 @@ class CalendarDateType(str, Enum):
 
     ``TRADING`` selects market sessions. ``SETTLEMENT`` selects settlement dates.
 
-    .. deprecated:: 0.45.0
+    .. deprecated:: 0.50.0
         Please use `LegacyCalendarDateTypeParameter` instead.
     """
 

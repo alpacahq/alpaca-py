@@ -252,10 +252,6 @@ class Asset(ModelWithID):
     "OpenAPI-generated USDPositionValues in a future release.",
     category=None,
 )
-@_warn_on_direct_instantiation(
-    "USDPositionValues is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated USDPositionValues in a future release."
-)
 class USDPositionValues(BaseModel):
     """
     Represents an open long or short holding in an asset in USD.
@@ -293,10 +289,6 @@ class USDPositionValues(BaseModel):
     "Position is a temporary compatibility shape and will be replaced by the "
     "OpenAPI-generated Position in a future release.",
     category=None,
-)
-@_warn_on_direct_instantiation(
-    "Position is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated Position in a future release."
 )
 class Position(BaseModel):
     """
@@ -373,10 +365,6 @@ class AllAccountsPositions(BaseModel):
     "Order is a temporary compatibility shape and will be replaced by the "
     "OpenAPI-generated Order in a future release.",
     category=None,
-)
-@_warn_on_direct_instantiation(
-    "Order is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated Order in a future release."
 )
 class Order(ModelWithID):
     """
@@ -546,10 +534,6 @@ class ClosePositionResponse(BaseModel):
     "OpenAPI-generated PortfolioHistory in a future release.",
     category=None,
 )
-@_warn_on_direct_instantiation(
-    "PortfolioHistory is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated PortfolioHistory in a future release."
-)
 class PortfolioHistory(BaseModel):
     """
     Contains information about the value of a portfolio over time.
@@ -582,10 +566,6 @@ class PortfolioHistory(BaseModel):
     "Watchlist is a temporary compatibility shape and will be replaced by the "
     "OpenAPI-generated Watchlist in a future release.",
     category=None,
-)
-@_warn_on_direct_instantiation(
-    "Watchlist is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated Watchlist in a future release."
 )
 class Watchlist(ModelWithID):
     """
@@ -1075,10 +1055,6 @@ class TradeUpdate(BaseModel):
     "OpenAPI-generated OptionDeliverable in a future release.",
     category=None,
 )
-@_warn_on_direct_instantiation(
-    "OptionDeliverable is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated OptionDeliverable in a future release."
-)
 class OptionDeliverable(BaseModel):
     """
     One cash or equity deliverable tied to an option contract.
@@ -1114,10 +1090,6 @@ class OptionDeliverable(BaseModel):
     "OptionContract is a temporary compatibility shape and will be replaced by the "
     "OpenAPI-generated OptionContract in a future release.",
     category=None,
-)
-@_warn_on_direct_instantiation(
-    "OptionContract is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated OptionContract in a future release."
 )
 class OptionContract(BaseModel):
     """
@@ -1175,10 +1147,6 @@ class OptionContract(BaseModel):
     "OptionContractsResponse is a temporary compatibility shape and will be replaced by the "
     "OpenAPI-generated OptionContractsResponse in a future release.",
     category=None,
-)
-@_warn_on_direct_instantiation(
-    "OptionContractsResponse is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated OptionContractsResponse in a future release."
 )
 class OptionContractsResponse(BaseModel):
     """

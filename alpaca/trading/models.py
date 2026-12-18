@@ -1006,12 +1006,31 @@ def _account_configuration_patch_payload(configuration: BaseModel) -> Dict[str, 
     """Serialize an account configuration for a configurations PATCH.
 
     AccountConfiguration keeps its own rules (``to_patch_payload``). The generated
-    AccountConfigurations classes send only the fields the caller set, so a PATCH does
-    not reset the settings that were left out.
+    AccountConfigurations classes send only the fields the caller set to a value, so a
+    PATCH does not reset the settings that were left out.
+
+    None is never sent. A configuration built from a response
+    (``AccountConfigurations.model_validate(...)``) or from a deprecated
+    AccountConfiguration (``AccountConfigurations(**old.model_dump())``) marks its None
+    fields as set, and sending them as null could reset those settings.
+
+    Raises:
+        ValueError: If no field has a value, so the PATCH would change nothing. The
+          generated classes ignore unknown keywords, so a misspelled field name ends
+          up here instead of in a silent no-op update.
     """
     if isinstance(configuration, AccountConfiguration):
         return configuration.to_patch_payload()
-    return configuration.model_dump(mode="json", exclude_unset=True)
+    payload = configuration.model_dump(
+        mode="json", exclude_unset=True, exclude_none=True
+    )
+    if not payload:
+        raise ValueError(
+            f"{type(configuration).__name__} has no fields set to a value, so there is "
+            "nothing to update. Set at least one configuration field (check the field "
+            "names: unknown keywords are ignored)."
+        )
+    return payload
 
 
 @_deprecated(

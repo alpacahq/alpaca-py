@@ -101,7 +101,7 @@ def test_get_v3_clock_honors_raw_data_and_url_override(reqmock):
     assert urlparse(reqmock.request_history[0].url).path == "/v3/clock"
 
 
-def test_get_clock_returns_the_generated_legacy_clock_on_request(
+def test_get_clock_returns_a_clock_that_is_a_legacy_clock(
     reqmock, trading_client: TradingClient
 ):
     reqmock.get(
@@ -116,10 +116,10 @@ def test_get_clock_returns_the_generated_legacy_clock_on_request(
         """,
     )
 
-    assert type(trading_client.get_clock()) is Clock
-    generated = trading_client.get_clock(generated=True)
-    assert type(generated) is LegacyClock
-    assert generated.is_open is False
+    clock = trading_client.get_clock()
+    assert type(clock) is Clock
+    assert isinstance(clock, LegacyClock)
+    assert clock.is_open is False
 
 
 def test_get_calendar_returns_the_generated_legacy_calendar_days_on_request(
@@ -145,3 +145,9 @@ def test_get_calendar_returns_the_generated_legacy_calendar_days_on_request(
     generated = trading_client.get_calendar(generated=True)
     assert [type(day) for day in generated] == [LegacyCalendarDay]
     assert generated[0].var_date.isoformat() == "2022-05-16"
+    # Unlike Calendar, open and close stay HH:MM strings and are not combined
+    # with the date; the deprecation message says so.
+    assert not hasattr(generated[0], "date")
+    assert generated[0].open == "09:30"
+    assert generated[0].close == "16:00"
+    assert generated[0].session_open == "0400"

@@ -45,7 +45,7 @@ _MAX_REQUEST_TIMEOUT_SECONDS = (2**31 - 1) / 1000
 
 
 @contextmanager
-def _normalize_read_timeout() -> Iterator[None]:
+def _convert_timeout_errors() -> Iterator[None]:
     """Expose response-body read timeouts as Requests timeouts."""
     try:
         yield
@@ -241,7 +241,7 @@ class RESTClient(ABC):
 
         return headers
 
-    @_normalize_read_timeout()
+    @_convert_timeout_errors()
     def _one_request(self, method: str, url: str, opts: dict, retry: int) -> dict:
         """Perform one request, possibly raising RetryException in the case
         the response is 429. Otherwise, if error text contain "code" string,
@@ -299,7 +299,7 @@ class RESTClient(ABC):
             stream (bool): Whether to stream the response body.
             timeout (Optional[RequestTimeout]): Connect and read timeout in seconds, or
                 ``(connect, read)``. When ``None``, a non-streamed request uses the client
-                timeout and a stream waits forever. Streams never inherit the client timeout
+                timeout, while a stream never times out. Streams never inherit the client timeout
                 because their read timeout is the longest quiet gap between bytes.
 
         Raises:
@@ -307,7 +307,7 @@ class RESTClient(ABC):
             requests.exceptions.Timeout: Raised if connecting or reading before this
                 method returns exceeds ``timeout``. With ``stream=True``, Requests raises
                 ``ConnectionError`` for body read timeouts during iteration. Read the body
-                inside ``_normalize_read_timeout()`` to receive ``ReadTimeout``.
+                inside ``_convert_timeout_errors()`` to receive ``ReadTimeout``.
 
         Returns:
             Response: The successful response
@@ -334,7 +334,7 @@ class RESTClient(ABC):
                 time.sleep(self._retry_wait)
                 retry -= 1
 
-    @_normalize_read_timeout()
+    @_convert_timeout_errors()
     def _one_raw_request(
         self, method: str, url: str, opts: dict, retry: int
     ) -> Response:
@@ -565,11 +565,17 @@ class RESTClient(ABC):
             if isinstance(value, numbers.Real) and not isinstance(value, bool):
                 try:
                     seconds = float(value)
-                except OverflowError:
-                    pass
-                else:
-                    if 0 < seconds <= _MAX_REQUEST_TIMEOUT_SECONDS:
-                        return seconds
+                except OverflowError as error:
+                    # Do not echo the value: an integer this large can be hundreds
+                    # of digits long.
+                    raise ValueError(
+                        "timeout must be a finite positive number of seconds or a "
+                        "(connect, read) pair of finite positive numbers or None. "
+                        "A number is too large to convert to a float; each number "
+                        f"must be at most {_MAX_REQUEST_TIMEOUT_SECONDS} seconds"
+                    ) from error
+                if 0 < seconds <= _MAX_REQUEST_TIMEOUT_SECONDS:
+                    return seconds
 
             raise ValueError(
                 "timeout must be a finite positive number of seconds or a (connect, read) "

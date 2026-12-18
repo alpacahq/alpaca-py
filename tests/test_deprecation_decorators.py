@@ -114,3 +114,17 @@ def test_deprecated_classes_document_the_deprecation(path):
         assert ".. deprecated::" in (
             ast.get_docstring(node) or ""
         ), f"{path}: {node.name} needs a `.. deprecated::` line in its docstring"
+
+
+@pytest.mark.parametrize("path", MODULES)
+def test_runtime_warnings_are_visible_to_type_checkers(path):
+    tree = ast.parse((REPOSITORY_ROOT / path).read_text())
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        warning = _literal_argument(node, WARN_NAMES)
+        if warning is not None:
+            assert _literal_argument(node, DEPRECATED_NAMES) == warning, (
+                f"{path}: {node.name} warns at runtime but has no matching literal "
+                "@_deprecated, so type checkers do not see the deprecation"
+            )

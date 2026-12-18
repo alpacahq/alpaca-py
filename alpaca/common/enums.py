@@ -36,9 +36,11 @@ class PaginationType(str, Enum):
     market data (bars, quotes, trades) methods that support pagination.
 
     Attributes:
-        NONE: Return the single page the API gave us. This is the default for list methods.
-          Pass the page's ``next_page_token`` back as ``page_token`` to continue.
+        NONE: Return the single page the API gave us. This is the default for the
+          single-symbol stock and envelope methods added in 0.50.0. Pass the page's
+          ``next_page_token`` back as ``page_token`` to continue.
         FULL: Fetch every page and return one List/dict/etc containing all the results.
+          This is the default for the methods that already took ``handle_pagination``.
         ITERATOR: Return an Iterator that yields one page of results at a time.
     """
 

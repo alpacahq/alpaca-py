@@ -179,7 +179,9 @@ def test_get_news_one_page_sends_at_most_the_page_size(
 ):
     seen = _serve_news(reqmock, [[_article(1)], [_article(2)]])
 
-    newsset = news_client.get_news(NewsRequest(symbols="AAPL", limit=100))
+    newsset = news_client.get_news(
+        NewsRequest(symbols="AAPL", limit=100), handle_pagination=PaginationType.NONE
+    )
 
     assert reqmock.call_count == 1
     assert seen[0]["limit"] == ["50"]

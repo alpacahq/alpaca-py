@@ -280,3 +280,29 @@ def test_trading_activities_side_rejects_an_undocumented_side():
 
     with pytest.raises(ValidationError, match="side"):
         TradingActivities.model_validate({"activity_type": "FILL", "side": "buy_minus"})
+
+
+def test_account_activities_by_type_accepts_the_enum(reqmock, trading_client):
+    from alpaca.trading.enums import ActivityType
+
+    reqmock.get(f"{_PAPER}/v2/account/activities/FILL", json=[])
+
+    trading_client.get_account_activities_by_type(ActivityType.FILL)
+
+    assert urlparse(reqmock.last_request.url).path == "/v2/account/activities/FILL"
+
+
+def test_path_ids_cannot_reach_another_endpoint(reqmock, trading_client):
+    reqmock.get(
+        f"{_PAPER}/v2/wallets/transfers/..%2F..%2Forders",
+        json={},
+    )
+
+    trading_client.get_crypto_funding_transfer("../../orders")
+
+    assert (
+        urlparse(reqmock.last_request.url).path
+        == "/v2/wallets/transfers/..%2F..%2Forders"
+    )
+    with pytest.raises(ValueError, match="invalid path segment"):
+        trading_client.get_crypto_funding_transfer("..")

@@ -13,6 +13,7 @@ from alpaca.common.enums import BaseURL
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RequestTimeout
 from alpaca.common.utils import (
+    path_segment,
     validate_symbol_or_asset_id,
     validate_symbol_or_contract_id,
     validate_uuid_id_param,
@@ -1051,7 +1052,7 @@ class TradingClient(RESTClient):
 
     def get_account_activities_by_type(
         self,
-        activity_type: str,
+        activity_type: Union[ActivityType, str],
         filter: Optional[GetAccountActivitiesByTypeRequest] = None,
     ) -> Union[List[GetAccountActivities200ResponseInner], RawData]:
         """Returns one page of account activities of one type.
@@ -1060,14 +1061,14 @@ class TradingClient(RESTClient):
         ``NonTradeActivities``.
 
         Args:
-            activity_type (str): Activity type path value, such as ``FILL``.
+            activity_type (Union[ActivityType, str]): Activity type, such as ``ActivityType.FILL`` or ``FILL``.
             filter (Optional[GetAccountActivitiesByTypeRequest]): Date and page filters.
 
         Returns:
             Union[List[GetAccountActivities200ResponseInner], RawData]: Activities of that type.
         """
         response = self.get(
-            f"/account/activities/{activity_type}",
+            f"/account/activities/{path_segment(activity_type)}",
             self._query(filter),
         )
         return self._parse_account_activities(response)
@@ -1268,7 +1269,7 @@ class TradingClient(RESTClient):
         Returns:
             Union[CryptoTransfer, RawData]: The transfer.
         """
-        response = self.get(f"/wallets/transfers/{transfer_id}")
+        response = self.get(f"/wallets/transfers/{path_segment(transfer_id)}")
         return self._parse(CryptoTransfer, response)
 
     def search_vasps(

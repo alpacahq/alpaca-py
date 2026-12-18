@@ -145,10 +145,6 @@ class GetCalendarRequest(NonEmptyRequest):
     "by the OpenAPI-generated CreateWatchlistRequest in a future release.",
     category=None,
 )
-@_warn_on_direct_instantiation(
-    "CreateWatchlistRequest is a temporary compatibility shape and will be replaced "
-    "by the OpenAPI-generated CreateWatchlistRequest in a future release."
-)
 class CreateWatchlistRequest(NonEmptyRequest):
     """
     Represents the fields you can specify when creating a Watchlist
@@ -166,10 +162,6 @@ class CreateWatchlistRequest(NonEmptyRequest):
     "UpdateWatchlistRequest is a temporary compatibility shape and will be replaced "
     "by the OpenAPI-generated UpdateWatchlistRequest in a future release.",
     category=None,
-)
-@_warn_on_direct_instantiation(
-    "UpdateWatchlistRequest is a temporary compatibility shape and will be replaced "
-    "by the OpenAPI-generated UpdateWatchlistRequest in a future release."
 )
 class UpdateWatchlistRequest(NonEmptyRequest):
     """

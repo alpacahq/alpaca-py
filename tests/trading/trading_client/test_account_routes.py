@@ -1,7 +1,11 @@
 import json
 import pytest
 from alpaca.common.enums import BaseURL
-from alpaca.trading.models import TradeAccount, AccountConfiguration
+from alpaca.trading.models import (
+    AccountConfiguration,
+    AccountConfigurations,
+    TradeAccount,
+)
 from alpaca.trading.client import TradingClient
 from requests_mock import Mocker
 
@@ -209,3 +213,106 @@ def test_set_account_configurations_disable_overnight_trading_request_body(
         AccountConfiguration(**base, disable_overnight_trading=False)
     )
     assert reqmock.request_history[2].json()["disable_overnight_trading"] is False
+
+
+def test_set_account_configurations_accepts_the_generated_configurations(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    """With the generated AccountConfigurations only the fields set are sent, so a
+    PATCH does not reset the settings that were left out."""
+    reqmock.patch(
+        f"{BaseURL.TRADING_PAPER.value}/v2/account/configurations",
+        text="""
+        {
+          "dtbp_check": "entry",
+          "no_shorting": true,
+          "suspend_trade": false,
+          "fractional_trading": true,
+          "max_margin_multiplier": "4",
+          "pdt_check": "entry",
+          "trade_confirm_email": "none",
+          "ptp_no_exception_entry": false
+        }
+        """,
+    )
+
+    result = trading_client.set_account_configurations(
+        AccountConfigurations(no_shorting=True, trade_confirm_email="none")
+    )
+
+    assert reqmock.request_history[0].json() == {
+        "no_shorting": True,
+        "trade_confirm_email": "none",
+    }
+    assert isinstance(result, AccountConfiguration)
+    assert result.no_shorting is True
+
+
+def test_set_account_configurations_does_not_send_null_for_generated_configurations(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    """A configuration validated from a response marks its None fields as set. They
+    must not be sent as null, which could reset those settings."""
+    reqmock.patch(
+        f"{BaseURL.TRADING_PAPER.value}/v2/account/configurations",
+        text="""
+        {
+          "no_shorting": true,
+          "suspend_trade": false,
+          "fractional_trading": true,
+          "max_margin_multiplier": "4",
+          "trade_confirm_email": "all",
+          "ptp_no_exception_entry": false
+        }
+        """,
+    )
+
+    configurations = AccountConfigurations.model_validate(
+        {
+            "disable_overnight_trading": None,
+            "fractional_trading": True,
+            "max_margin_multiplier": "4",
+            "max_options_trading_level": None,
+            "no_shorting": False,
+            "ptp_no_exception_entry": False,
+            "suspend_trade": False,
+            "trade_confirm_email": "all",
+        }
+    )
+    configurations.no_shorting = True
+
+    trading_client.set_account_configurations(configurations)
+
+    sent = reqmock.request_history[0].json()
+    assert "disable_overnight_trading" not in sent
+    assert "max_options_trading_level" not in sent
+    assert sent == {
+        "fractional_trading": True,
+        "max_margin_multiplier": "4",
+        "no_shorting": True,
+        "ptp_no_exception_entry": False,
+        "suspend_trade": False,
+        "trade_confirm_email": "all",
+    }
+
+
+@pytest.mark.parametrize(
+    "configurations",
+    [
+        pytest.param(lambda: AccountConfigurations(), id="empty"),
+        pytest.param(
+            lambda: AccountConfigurations(disable_overnight_trading=None),
+            id="only-none",
+        ),
+        pytest.param(lambda: AccountConfigurations(no_shortng=True), id="misspelled"),
+    ],
+)
+def test_set_account_configurations_rejects_generated_configurations_without_values(
+    reqmock: Mocker, trading_client: TradingClient, configurations
+):
+    """An update that would send an empty body is refused instead of silently
+    changing nothing."""
+    with pytest.raises(ValueError, match="nothing to update"):
+        trading_client.set_account_configurations(configurations())
+
+    assert reqmock.call_count == 0

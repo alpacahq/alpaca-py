@@ -8,6 +8,7 @@ from alpaca.trading.models import (
     TradeAccount,
 )
 from alpaca.trading.client import TradingClient
+from alpaca.trading.enums import TradeConfirmationEmail
 from requests_mock import Mocker
 
 
@@ -249,7 +250,7 @@ def test_set_account_configurations_accepts_the_generated_configurations(
     assert result.no_shorting is True
 
 
-def test_get_account_returns_the_generated_account_on_request(
+def test_get_account_returns_a_trade_account_that_is_an_account(
     reqmock: Mocker, trading_client: TradingClient
 ):
     reqmock.get(
@@ -272,13 +273,18 @@ def test_get_account_returns_the_generated_account_on_request(
         """,
     )
 
-    assert type(trading_client.get_account()) is TradeAccount
-    generated = trading_client.get_account(generated=True)
-    assert type(generated) is Account
-    assert generated.account_number == "010203ABCD"
+    account = trading_client.get_account()
+    assert type(account) is TradeAccount
+    assert isinstance(account, Account)
+    assert account.account_number == "010203ABCD"
+    # The deprecated shape keeps its field types until it is removed.
+    assert type(account.options_approved_level) is int
+
+    with pytest.raises(TypeError):
+        trading_client.get_account(generated=True)
 
 
-def test_account_configuration_methods_return_the_generated_class_on_request(
+def test_account_configuration_methods_return_a_configuration_that_is_the_generated_class(
     reqmock: Mocker, trading_client: TradingClient
 ):
     url = f"{BaseURL.TRADING_PAPER.value}/v2/account/configurations"
@@ -313,15 +319,16 @@ def test_account_configuration_methods_return_the_generated_class_on_request(
         """,
     )
 
-    assert type(trading_client.get_account_configurations()) is AccountConfiguration
-    assert (
-        type(trading_client.get_account_configurations(generated=True))
-        is AccountConfigurations
-    )
+    config = trading_client.get_account_configurations()
+    assert type(config) is AccountConfiguration
+    assert isinstance(config, AccountConfigurations)
     update = AccountConfigurations(no_shorting=False)
-    assert (
-        type(trading_client.set_account_configurations(update)) is AccountConfiguration
-    )
-    generated = trading_client.set_account_configurations(update, generated=True)
-    assert type(generated) is AccountConfigurations
-    assert generated.max_margin_multiplier == "4"
+    result = trading_client.set_account_configurations(update)
+    assert type(result) is AccountConfiguration
+    assert isinstance(result, AccountConfigurations)
+    assert result.max_margin_multiplier == "4"
+    # The deprecated shape keeps its field types until it is removed.
+    assert result.trade_confirm_email is TradeConfirmationEmail.ALL
+
+    with pytest.raises(TypeError):
+        trading_client.get_account_configurations(generated=True)

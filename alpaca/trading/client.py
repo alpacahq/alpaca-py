@@ -19,7 +19,6 @@ from alpaca.common.utils import (
 )
 from alpaca.trading.enums import ActivityType
 from alpaca.trading.models import (
-    Account,
     AccountConfiguration,
     AccountConfigurations,
     Asset,
@@ -28,7 +27,6 @@ from alpaca.trading.models import (
     Clock,
     ClockResp,
     LegacyCalendarDay,
-    LegacyClock,
     ClosePositionResponse,
     CorporateActionAnnouncement,
     CryptoTransfer,
@@ -431,6 +429,12 @@ class TradingClient(RESTClient):
     # ############################## Assets ################################# #
 
     @overload
+    @_deprecated(
+        "Without generated=True, get_all_assets returns the deprecated Asset. Pass "
+        "generated=True to get `Assets`, which will become the default in a future "
+        "version.",
+        category=None,
+    )
     def get_all_assets(
         self,
         filter: Optional[GetAssetsRequest] = None,
@@ -446,6 +450,14 @@ class TradingClient(RESTClient):
         generated: Literal[True],
     ) -> Union[List[Assets], RawData]: ...
 
+    @overload
+    def get_all_assets(
+        self,
+        filter: Optional[GetAssetsRequest] = None,
+        *,
+        generated: bool,
+    ) -> Union[List[Asset], List[Assets], RawData]: ...
+
     def get_all_assets(
         self,
         filter: Optional[GetAssetsRequest] = None,
@@ -459,7 +471,8 @@ class TradingClient(RESTClient):
         Args:
             filter (Optional[GetAssetsRequest]): The parameters that can be assets can be queried by.
             generated (bool): Return the OpenAPI-generated Assets instead of the deprecated Asset.
-              Defaults to False.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
             Union[List[Asset], List[Assets]]: The list of assets, as Assets when ``generated`` is True.
@@ -477,6 +490,12 @@ class TradingClient(RESTClient):
         return _parse_from_response(List[Asset], response)
 
     @overload
+    @_deprecated(
+        "Without generated=True, get_asset returns the deprecated Asset. Pass "
+        "generated=True to get `Assets`, which will become the default in a future "
+        "version.",
+        category=None,
+    )
     def get_asset(
         self, symbol_or_asset_id: Union[UUID, str], *, generated: Literal[False] = False
     ) -> Union[Asset, RawData]: ...
@@ -485,6 +504,11 @@ class TradingClient(RESTClient):
     def get_asset(
         self, symbol_or_asset_id: Union[UUID, str], *, generated: Literal[True]
     ) -> Union[Assets, RawData]: ...
+
+    @overload
+    def get_asset(
+        self, symbol_or_asset_id: Union[UUID, str], *, generated: bool
+    ) -> Union[Asset, Assets, RawData]: ...
 
     def get_asset(
         self, symbol_or_asset_id: Union[UUID, str], *, generated: bool = False
@@ -496,7 +520,8 @@ class TradingClient(RESTClient):
         Args:
             symbol_or_asset_id (Union[UUID, str]): The symbol or asset id for the specified asset
             generated (bool): Return the OpenAPI-generated Assets instead of the deprecated Asset.
-              Defaults to False.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
             Union[Asset, Assets]: The asset if it exists, as Assets when ``generated`` is True.
@@ -515,27 +540,14 @@ class TradingClient(RESTClient):
 
     # ############################## CLOCK & CALENDAR ################################# #
 
-    @overload
-    def get_clock(
-        self, *, generated: Literal[False] = False
-    ) -> Union[Clock, RawData]: ...
-
-    @overload
-    def get_clock(self, *, generated: Literal[True]) -> Union[LegacyClock, RawData]: ...
-
-    def get_clock(
-        self, *, generated: bool = False
-    ) -> Union[Clock, LegacyClock, RawData]:
+    def get_clock(self) -> Union[Clock, RawData]:
         """
         Gets the current market timestamp, whether or not the market is currently open, as well as the times
         of the next market open and close.
 
-        Args:
-            generated (bool): Return the OpenAPI-generated LegacyClock instead of the deprecated Clock.
-              Defaults to False.
-
         Returns:
-            Union[Clock, LegacyClock]: The market Clock data, as LegacyClock when ``generated`` is True.
+            Clock: The market Clock data. Clock is a deprecated subclass of LegacyClock with the same fields,
+              so the result can be annotated and used as a LegacyClock; a future version returns LegacyClock.
         """
 
         response = self.get("/clock")
@@ -543,11 +555,15 @@ class TradingClient(RESTClient):
         if self._use_raw_data:
             return response
 
-        if generated:
-            return LegacyClock.model_validate(response)
         return _build_from_response(Clock, response)
 
     @overload
+    @_deprecated(
+        "Without generated=True, get_calendar returns the deprecated Calendar. Pass "
+        "generated=True to get `LegacyCalendarDay`, which will become the default in "
+        "a future version.",
+        category=None,
+    )
     def get_calendar(
         self,
         filters: Optional[GetCalendarRequest] = None,
@@ -562,6 +578,14 @@ class TradingClient(RESTClient):
         *,
         generated: Literal[True],
     ) -> Union[List[LegacyCalendarDay], RawData]: ...
+
+    @overload
+    def get_calendar(
+        self,
+        filters: Optional[GetCalendarRequest] = None,
+        *,
+        generated: bool,
+    ) -> Union[List[Calendar], List[LegacyCalendarDay], RawData]: ...
 
     def get_calendar(
         self,
@@ -579,7 +603,8 @@ class TradingClient(RESTClient):
         Args:
             filters: Any optional filters to limit the returned market days
             generated (bool): Return the OpenAPI-generated LegacyCalendarDay instead of the deprecated Calendar.
-              Defaults to False.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
             Union[List[Calendar], List[LegacyCalendarDay]]: The market days, as LegacyCalendarDay when
@@ -597,28 +622,14 @@ class TradingClient(RESTClient):
 
     # ############################## ACCOUNT ################################# #
 
-    @overload
-    def get_account(
-        self, *, generated: Literal[False] = False
-    ) -> Union[TradeAccount, RawData]: ...
-
-    @overload
-    def get_account(self, *, generated: Literal[True]) -> Union[Account, RawData]: ...
-
-    def get_account(
-        self, *, generated: bool = False
-    ) -> Union[TradeAccount, Account, RawData]:
+    def get_account(self) -> Union[TradeAccount, RawData]:
         """
         Returns account details. Contains information like buying power,
         number of day trades, and account status.
 
-        Args:
-            generated (bool): Return the OpenAPI-generated Account instead of the deprecated TradeAccount.
-              Defaults to False.
-
         Returns:
-            Union[alpaca.trading.models.TradeAccount, alpaca.trading.models.Account]: The account
-              details, as Account when ``generated`` is True.
+            alpaca.trading.models.TradeAccount: The account details. TradeAccount is a deprecated subclass of
+              Account, so the result can be annotated and used as an Account; a future version returns Account.
         """
 
         response = self.get("/account")
@@ -626,66 +637,29 @@ class TradingClient(RESTClient):
         if self._use_raw_data:
             return response
 
-        if generated:
-            return Account.model_validate(response)
         return _build_from_response(TradeAccount, response)
 
-    @overload
-    def get_account_configurations(
-        self, *, generated: Literal[False] = False
-    ) -> Union[AccountConfiguration, RawData]: ...
-
-    @overload
-    def get_account_configurations(
-        self, *, generated: Literal[True]
-    ) -> Union[AccountConfigurations, RawData]: ...
-
-    def get_account_configurations(
-        self, *, generated: bool = False
-    ) -> Union[AccountConfiguration, AccountConfigurations, RawData]:
+    def get_account_configurations(self) -> Union[AccountConfiguration, RawData]:
         """
         Returns account configuration details. Contains information like shorting, margin multiplier
         trader confirmation emails, and Pattern Day Trading (PDT) checks.
 
-        Args:
-            generated (bool): Return the OpenAPI-generated AccountConfigurations instead of the deprecated
-              AccountConfiguration. Defaults to False.
-
         Returns:
-            Union[AccountConfiguration, AccountConfigurations]: The account configuration details, as
-              AccountConfigurations when ``generated`` is True.
+            AccountConfiguration: The account configuration details. AccountConfiguration is a deprecated
+              subclass of AccountConfigurations, so the result can be annotated and used as an
+              AccountConfigurations; a future version returns AccountConfigurations.
         """
         response = self.get("/account/configurations")
 
         if self._use_raw_data:
             return response
 
-        if generated:
-            return AccountConfigurations.model_validate(response)
         return _build_from_response(AccountConfiguration, response)
 
-    @overload
     def set_account_configurations(
         self,
         account_configurations: Union[AccountConfiguration, AccountConfigurations],
-        *,
-        generated: Literal[False] = False,
-    ) -> Union[AccountConfiguration, RawData]: ...
-
-    @overload
-    def set_account_configurations(
-        self,
-        account_configurations: Union[AccountConfiguration, AccountConfigurations],
-        *,
-        generated: Literal[True],
-    ) -> Union[AccountConfigurations, RawData]: ...
-
-    def set_account_configurations(
-        self,
-        account_configurations: Union[AccountConfiguration, AccountConfigurations],
-        *,
-        generated: bool = False,
-    ) -> Union[AccountConfiguration, AccountConfigurations, RawData]:
+    ) -> Union[AccountConfiguration, RawData]:
         """
         Returns account configuration details. Contains information like shorting, margin multiplier
         trader confirmation emails, and Pattern Day Trading (PDT) checks.
@@ -693,12 +667,11 @@ class TradingClient(RESTClient):
         Args:
             account_configurations (Union[AccountConfiguration, AccountConfigurations]): The settings to update.
               With the generated AccountConfigurations, only the fields you set are sent.
-            generated (bool): Return the OpenAPI-generated AccountConfigurations instead of the deprecated
-              AccountConfiguration. Defaults to False.
 
         Returns:
-            Union[AccountConfiguration, AccountConfigurations]: The account configuration details, as
-              AccountConfigurations when ``generated`` is True.
+            AccountConfiguration: The account configuration details. AccountConfiguration is a deprecated
+              subclass of AccountConfigurations, so the result can be annotated and used as an
+              AccountConfigurations; a future version returns AccountConfigurations.
         """
         response = self.patch(
             "/account/configurations",
@@ -708,8 +681,6 @@ class TradingClient(RESTClient):
         if self._use_raw_data:
             return response
 
-        if generated:
-            return AccountConfigurations.model_validate(response)
         return _build_from_response(AccountConfiguration, response)
 
     # ############################## WATCHLIST ################################# #

@@ -2,6 +2,7 @@
 Contains tests for Trading API's asset routes.
 """
 
+import warnings
 from typing import List
 from alpaca.common.enums import BaseURL
 from alpaca.data.enums import Exchange
@@ -221,3 +222,48 @@ def test_get_all_assets_returns_the_generated_assets_on_request(
 
     assert [type(a) for a in trading_client.get_all_assets()] == [Asset]
     assert [type(a) for a in trading_client.get_all_assets(generated=True)] == [Assets]
+
+
+def test_get_asset_generated_keeps_crypto_borrow_and_increment_fields_raw(
+    reqmock, trading_client: TradingClient
+):
+    # Shape of a recorded crypto asset: easy_to_borrow false, no borrow_status,
+    # and decimal-string increments.
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/assets/DOT/USDC",
+        text="""
+        {
+          "id": "ec294909-7421-4bcd-b991-e8de5a67ecab",
+          "class": "crypto",
+          "exchange": "CRYPTO",
+          "symbol": "DOT/USDC",
+          "name": "Polkadot / USD Coin",
+          "status": "active",
+          "tradable": true,
+          "marginable": false,
+          "shortable": false,
+          "easy_to_borrow": false,
+          "fractionable": true,
+          "min_order_size": "1.188354129",
+          "min_trade_increment": "0.000000001",
+          "price_increment": "0.000000001",
+          "margin_requirement_long": "100",
+          "margin_requirement_short": "100",
+          "attributes": ["fractional_eh_enabled"]
+        }
+        """,
+    )
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        legacy = trading_client.get_asset("DOT/USDC")
+        assert legacy.easy_to_borrow is False
+    assert legacy.min_order_size == 1.188354129
+
+    # The deprecation message tells users about each of these differences.
+    generated = trading_client.get_asset("DOT/USDC", generated=True)
+    assert not hasattr(generated, "easy_to_borrow")
+    assert generated.borrow_status is None
+    assert generated.min_order_size == "1.188354129"
+    assert generated.min_trade_increment == "0.000000001"
+    assert generated.price_increment == "0.000000001"

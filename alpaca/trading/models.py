@@ -627,24 +627,24 @@ class Watchlist(ModelWithID):
 @_deprecated(
     "Clock is deprecated and will be removed in a future version. Please use "
     "`LegacyClock` instead, or `alpaca.broker.models.LegacyClock` with BrokerClient: "
-    "pass generated=True to the client methods that return Clock. The fields are "
-    "unchanged.",
+    "every Clock the client returns is already one. The fields are unchanged.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "Clock is deprecated and will be removed in a future version. Please use "
     "`LegacyClock` instead, or `alpaca.broker.models.LegacyClock` with BrokerClient: "
-    "pass generated=True to the client methods that return Clock. The fields are "
-    "unchanged."
+    "every Clock the client returns is already one. The fields are unchanged."
 )
-class Clock(BaseModel):
+class Clock(LegacyClock):
     """
     The market clock for US equity markets. Timestamps are in eastern time.
 
     .. deprecated:: 0.50.0
-        Please use `LegacyClock` instead. ``TradingClient.get_clock`` returns it with
-        ``generated=True``; ``BrokerClient.get_clock`` returns the Broker API's
-        ``alpaca.broker.models.LegacyClock``.
+        Please use `LegacyClock` instead. Clock is a subclass of LegacyClock with the
+        same fields, so the Clock that ``TradingClient.get_clock`` returns can be
+        annotated and used as a LegacyClock. ``BrokerClient.get_clock`` returns one that
+        is also an ``alpaca.broker.models.LegacyClock``. A future version returns the
+        generated class itself.
 
     Attributes:
         timestamp (datetime): The current timestamp.

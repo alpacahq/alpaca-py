@@ -153,12 +153,20 @@ from alpaca.trading.enums import (
 
 @_deprecated(
     "Asset is deprecated and will be removed in a future version. Please use `Assets` "
-    "instead: pass generated=True to the client methods that return Asset.",
+    "instead, or `alpaca.broker.models.Asset` with BrokerClient: pass generated=True "
+    "to the client methods that return Asset. The replacement has no easy_to_borrow "
+    "(read borrow_status, which is None when the API omits it, as it does for crypto), "
+    "and its min_order_size, min_trade_increment and price_increment are decimal "
+    "strings, not floats.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "Asset is deprecated and will be removed in a future version. Please use `Assets` "
-    "instead: pass generated=True to the client methods that return Asset."
+    "instead, or `alpaca.broker.models.Asset` with BrokerClient: pass generated=True "
+    "to the client methods that return Asset. The replacement has no easy_to_borrow "
+    "(read borrow_status, which is None when the API omits it, as it does for crypto), "
+    "and its min_order_size, min_trade_increment and price_increment are decimal "
+    "strings, not floats."
 )
 class Asset(ModelWithID):
     """
@@ -170,7 +178,10 @@ class Asset(ModelWithID):
     .. deprecated:: 0.50.0
         Please use `Assets` instead. ``TradingClient.get_asset`` and ``get_all_assets``
         return it with ``generated=True``; ``BrokerClient`` returns the Broker API's
-        ``alpaca.broker.models.Asset``.
+        ``alpaca.broker.models.Asset``. The replacement has no ``easy_to_borrow``:
+        read ``borrow_status``, which is ``None`` when the API omits it, as it does
+        for crypto. Its ``min_order_size``, ``min_trade_increment`` and
+        ``price_increment`` are decimal strings, not floats.
 
     Attributes:
         id (UUID): Unique id of asset
@@ -615,23 +626,25 @@ class Watchlist(ModelWithID):
 
 @_deprecated(
     "Clock is deprecated and will be removed in a future version. Please use "
-    "`LegacyClock` instead: pass generated=True to the client methods that return "
-    "Clock.",
+    "`LegacyClock` instead, or `alpaca.broker.models.LegacyClock` with BrokerClient: "
+    "every Clock the client returns is already one. The fields are unchanged.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "Clock is deprecated and will be removed in a future version. Please use "
-    "`LegacyClock` instead: pass generated=True to the client methods that return "
-    "Clock."
+    "`LegacyClock` instead, or `alpaca.broker.models.LegacyClock` with BrokerClient: "
+    "every Clock the client returns is already one. The fields are unchanged."
 )
-class Clock(BaseModel):
+class Clock(LegacyClock):
     """
     The market clock for US equity markets. Timestamps are in eastern time.
 
     .. deprecated:: 0.50.0
-        Please use `LegacyClock` instead. ``TradingClient.get_clock`` returns it with
-        ``generated=True``; ``BrokerClient.get_clock`` returns the Broker API's
-        ``alpaca.broker.models.LegacyClock``.
+        Please use `LegacyClock` instead. Clock is a subclass of LegacyClock with the
+        same fields, so the Clock that ``TradingClient.get_clock`` returns can be
+        annotated and used as a LegacyClock. ``BrokerClient.get_clock`` returns one that
+        is also an ``alpaca.broker.models.LegacyClock``. A future version returns the
+        generated class itself.
 
     Attributes:
         timestamp (datetime): The current timestamp.
@@ -648,14 +661,20 @@ class Clock(BaseModel):
 
 @_deprecated(
     "Calendar is deprecated and will be removed in a future version. Please use "
-    "`LegacyCalendarDay` instead: pass generated=True to the client methods that "
-    "return Calendar.",
+    "`LegacyCalendarDay` instead, or `alpaca.broker.models.LegacyCalendarDay` with "
+    "BrokerClient: pass generated=True to the client methods that return Calendar. "
+    "The replacement names the date var_date, keeps open and close as 'HH:MM' "
+    "strings instead of datetimes, and requires session_open, session_close and "
+    "settlement_date.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "Calendar is deprecated and will be removed in a future version. Please use "
-    "`LegacyCalendarDay` instead: pass generated=True to the client methods that "
-    "return Calendar."
+    "`LegacyCalendarDay` instead, or `alpaca.broker.models.LegacyCalendarDay` with "
+    "BrokerClient: pass generated=True to the client methods that return Calendar. "
+    "The replacement names the date var_date, keeps open and close as 'HH:MM' "
+    "strings instead of datetimes, and requires session_open, session_close and "
+    "settlement_date."
 )
 class Calendar(BaseModel):
     """
@@ -664,8 +683,11 @@ class Calendar(BaseModel):
     .. deprecated:: 0.50.0
         Please use `LegacyCalendarDay` instead. ``TradingClient.get_calendar`` returns
         it with ``generated=True``; ``BrokerClient.get_calendar`` returns the Broker
-        API's ``alpaca.broker.models.LegacyCalendarDay``. ``CalendarDay`` is the v3
-        per-market calendar, returned by ``get_v3_calendar``.
+        API's ``alpaca.broker.models.LegacyCalendarDay``. The replacement names the
+        date ``var_date`` (``date`` is only its JSON alias), keeps ``open`` and
+        ``close`` as ``"HH:MM"`` strings instead of datetimes, and requires
+        ``session_open``, ``session_close`` and ``settlement_date``. ``CalendarDay``
+        is the v3 per-market calendar, returned by ``get_v3_calendar``.
 
     Attributes:
         date (date): The trading date.
@@ -814,22 +836,26 @@ class TradeActivity(BaseActivity):
 
 @_deprecated(
     "TradeAccount is deprecated and will be removed in a future version. Please use "
-    "`Account` instead: pass generated=True to the client methods that return "
-    "TradeAccount.",
+    "`Account` instead: every TradeAccount the client returns is already an "
+    "Account.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "TradeAccount is deprecated and will be removed in a future version. Please use "
-    "`Account` instead: pass generated=True to the client methods that return "
-    "TradeAccount."
+    "`Account` instead: every TradeAccount the client returns is already an "
+    "Account."
 )
-class TradeAccount(ModelWithID):
+class TradeAccount(Account):
     """
     Represents trading account information for an Account.
 
     .. deprecated:: 0.50.0
-        Please use `Account` instead. ``TradingClient.get_account`` returns it with
-        ``generated=True``.
+        Please use `Account` instead. TradeAccount is a subclass of Account, so the
+        TradeAccount that ``TradingClient.get_account`` returns can be annotated and
+        used as an Account. A future version returns Account itself. Until then the
+        fields keep the types listed below: ``status`` and ``crypto_status`` use
+        ``alpaca.trading.enums.AccountStatus``, and the options levels are ``int``.
+        The fields Account lacks are deprecated individually.
 
     Attributes:
         id (UUID): The account ID
@@ -950,24 +976,28 @@ class TradeAccount(ModelWithID):
 
 @_deprecated(
     "AccountConfiguration is deprecated and will be removed in a future version. "
-    "Please use `AccountConfigurations` instead: pass generated=True to the client "
-    "methods that return AccountConfiguration.",
+    "Please use `AccountConfigurations` instead: every AccountConfiguration the "
+    "client returns is already an AccountConfigurations.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "AccountConfiguration is deprecated and will be removed in a future version. "
-    "Please use `AccountConfigurations` instead: pass generated=True to the client "
-    "methods that return AccountConfiguration."
+    "Please use `AccountConfigurations` instead: every AccountConfiguration the "
+    "client returns is already an AccountConfigurations."
 )
-class AccountConfiguration(BaseModel):
+class AccountConfiguration(AccountConfigurations):
     """
     Represents configuration options for a TradeAccount.
 
     .. deprecated:: 0.50.0
-        Please use `AccountConfigurations` instead. ``TradingClient.get_account_configurations``
-        and ``set_account_configurations`` return it with ``generated=True``; the
-        ``BrokerClient`` configuration methods return the Broker API's
-        ``alpaca.broker.models.AccountConfigurations``.
+        Please use `AccountConfigurations` instead. AccountConfiguration is a subclass of
+        AccountConfigurations, so the AccountConfiguration that
+        ``TradingClient.get_account_configurations`` and ``set_account_configurations``
+        return can be annotated and used as an AccountConfigurations. The ``BrokerClient``
+        configuration methods return one that is also an
+        ``alpaca.broker.models.AccountConfigurations``. A future version returns the
+        generated class itself. Until then the fields keep the types listed below, and
+        the fields AccountConfigurations lacks are deprecated individually.
 
     Attributes:
         dtbp_check (Optional[DTBPCheck]): Day Trade Buying Power Check. Controls Day Trading Margin Call (DTMC) checks.

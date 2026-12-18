@@ -170,6 +170,26 @@ from .requests import (
 )
 
 
+class _BrokerTradeAccountConfiguration(
+    TradeAccountConfiguration, _BrokerAccountConfigurations
+):
+    """The deprecated TradeAccountConfiguration, also an ``alpaca.broker.models.AccountConfigurations``.
+
+    The Broker configuration methods return it, so callers can already name the Broker
+    API's AccountConfigurations. Its fields keep TradeAccountConfiguration's types. A
+    future version returns ``alpaca.broker.models.AccountConfigurations`` itself.
+    """
+
+
+class _BrokerClock(Clock, _BrokerLegacyClock):
+    """The deprecated ``alpaca.trading.models.Clock``, also an ``alpaca.broker.models.LegacyClock``.
+
+    ``BrokerClient.get_clock`` returns it, so callers can already name the Broker API's
+    LegacyClock. The three classes have the same fields. A future version returns
+    ``alpaca.broker.models.LegacyClock`` itself.
+    """
+
+
 class BrokerClient(BrokerOperations, RESTClient):
     """
     Client for accessing Broker API services
@@ -529,39 +549,19 @@ class BrokerClient(BrokerOperations, RESTClient):
             [document.to_request_fields() for document in document_data],
         )
 
-    @overload
     def get_trade_configuration_for_account(
         self,
         account_id: Union[UUID, str],
-        *,
-        generated: Literal[False] = False,
-    ) -> Union[TradeAccountConfiguration, RawData]: ...
-
-    @overload
-    def get_trade_configuration_for_account(
-        self,
-        account_id: Union[UUID, str],
-        *,
-        generated: Literal[True],
-    ) -> Union[_BrokerAccountConfigurations, RawData]: ...
-
-    def get_trade_configuration_for_account(
-        self,
-        account_id: Union[UUID, str],
-        *,
-        generated: bool = False,
-    ) -> Union[TradeAccountConfiguration, _BrokerAccountConfigurations, RawData]:
+    ) -> Union[_BrokerTradeAccountConfiguration, RawData]:
         """
         Gets the TradeAccountConfiguration for a given Account.
 
         Args:
             account_id (Union[UUID, str]): The id of the Account you wish to get the TradeAccountConfiguration for
-            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.AccountConfigurations``
-              instead of the deprecated TradeAccountConfiguration. The spec documents this class for the PATCH of
-              the same route. Defaults to False.
 
         Returns:
-            TradeAccountConfiguration: The resulting TradeAccountConfiguration for the Account
+            TradeAccountConfiguration: The resulting TradeAccountConfiguration for the Account. It is also an ``alpaca.broker.models.AccountConfigurations``,
+              so the result can be annotated and used as one; a future version returns that class.
         """
 
         account_id = validate_uuid_id_param(account_id, "account_id")
@@ -571,35 +571,7 @@ class BrokerClient(BrokerOperations, RESTClient):
         if self._use_raw_data:
             return resp
 
-        if generated:
-            return _BrokerAccountConfigurations.model_validate(resp)
-        return _build_from_response(TradeAccountConfiguration, resp)
-
-    @overload
-    def update_trade_configuration_for_account(
-        self,
-        account_id: Union[UUID, str],
-        config: Union[
-            TradeAccountConfiguration,
-            _TradingAccountConfigurations,
-            _BrokerAccountConfigurations,
-        ],
-        *,
-        generated: Literal[False] = False,
-    ) -> Union[TradeAccountConfiguration, RawData]: ...
-
-    @overload
-    def update_trade_configuration_for_account(
-        self,
-        account_id: Union[UUID, str],
-        config: Union[
-            TradeAccountConfiguration,
-            _TradingAccountConfigurations,
-            _BrokerAccountConfigurations,
-        ],
-        *,
-        generated: Literal[True],
-    ) -> Union[_BrokerAccountConfigurations, RawData]: ...
+        return _build_from_response(_BrokerTradeAccountConfiguration, resp)
 
     def update_trade_configuration_for_account(
         self,
@@ -609,9 +581,7 @@ class BrokerClient(BrokerOperations, RESTClient):
             _TradingAccountConfigurations,
             _BrokerAccountConfigurations,
         ],
-        *,
-        generated: bool = False,
-    ) -> Union[TradeAccountConfiguration, _BrokerAccountConfigurations, RawData]:
+    ) -> Union[_BrokerTradeAccountConfiguration, RawData]:
         """
         Updates an Account with new TradeAccountConfiguration information.
 
@@ -620,11 +590,10 @@ class BrokerClient(BrokerOperations, RESTClient):
             config (Union[TradeAccountConfiguration, AccountConfigurations]): The Updated Options you wish to set on
               the Account. The Trading and Broker AccountConfigurations are both accepted; with them, only the fields
               you set are sent.
-            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.AccountConfigurations``
-              instead of the deprecated TradeAccountConfiguration. Defaults to False.
 
         Returns:
-            TradeAccountConfiguration: The resulting TradeAccountConfiguration with updates.
+            TradeAccountConfiguration: The resulting TradeAccountConfiguration with updates. It is also an ``alpaca.broker.models.AccountConfigurations``,
+              so the result can be annotated and used as one; a future version returns that class.
         """
         account_id = validate_uuid_id_param(account_id, "account_id")
 
@@ -636,9 +605,7 @@ class BrokerClient(BrokerOperations, RESTClient):
         if self._use_raw_data:
             return result
 
-        if generated:
-            return _BrokerAccountConfigurations.model_validate(result)
-        return _build_from_response(TradeAccountConfiguration, result)
+        return _build_from_response(_BrokerTradeAccountConfiguration, result)
 
     # ############################## ACCOUNT ACTIVITIES ################################# #
 
@@ -1387,19 +1354,7 @@ class BrokerClient(BrokerOperations, RESTClient):
 
     # ############################## CLOCK & CALENDAR ################################# #
 
-    @overload
-    def get_clock(
-        self, *, generated: Literal[False] = False
-    ) -> Union[Clock, RawData]: ...
-
-    @overload
-    def get_clock(
-        self, *, generated: Literal[True]
-    ) -> Union[_BrokerLegacyClock, RawData]: ...
-
-    def get_clock(
-        self, *, generated: bool = False
-    ) -> Union[Clock, _BrokerLegacyClock, RawData]:
+    def get_clock(self) -> Union[_BrokerClock, RawData]:
         """
         Gets the current market timestamp, whether or not the market is currently open, as well as the times
         of the next market open and close.
@@ -1407,12 +1362,9 @@ class BrokerClient(BrokerOperations, RESTClient):
         This method reads the legacy ``GET /v1/clock`` route. Multi-market clocks are
         available from :meth:`get_v2_clock`.
 
-        Args:
-            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.LegacyClock``
-              instead of the deprecated ``alpaca.trading.models.Clock``. Defaults to False.
-
         Returns:
-            Clock: The market Clock data
+            Clock: The market Clock data. It is also an ``alpaca.broker.models.LegacyClock``, so the result
+              can be annotated and used as one; a future version returns that class.
         """
 
         response = self.get("/clock")
@@ -1420,11 +1372,16 @@ class BrokerClient(BrokerOperations, RESTClient):
         if self._use_raw_data:
             return response
 
-        if generated:
-            return _BrokerLegacyClock.model_validate(response)
-        return _build_from_response(Clock, response)
+        return _build_from_response(_BrokerClock, response)
 
     @overload
+    @_deprecated(
+        "Without generated=True, get_calendar returns the deprecated "
+        "alpaca.trading.models.Calendar. Pass generated=True to get "
+        "`alpaca.broker.models.LegacyCalendarDay`, which will become the default in a "
+        "future version.",
+        category=None,
+    )
     def get_calendar(
         self,
         filters: Optional[Union[GetCalendarRequest, _BrokerGetCalendarRequest]] = None,
@@ -1439,6 +1396,14 @@ class BrokerClient(BrokerOperations, RESTClient):
         *,
         generated: Literal[True],
     ) -> Union[List[_BrokerLegacyCalendarDay], RawData]: ...
+
+    @overload
+    def get_calendar(
+        self,
+        filters: Optional[Union[GetCalendarRequest, _BrokerGetCalendarRequest]] = None,
+        *,
+        generated: bool,
+    ) -> Union[List[Calendar], List[_BrokerLegacyCalendarDay], RawData]: ...
 
     def get_calendar(
         self,
@@ -1459,10 +1424,13 @@ class BrokerClient(BrokerOperations, RESTClient):
         Args:
             filters: Any optional filters to limit the returned market days
             generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.LegacyCalendarDay``
-              instead of the deprecated ``alpaca.trading.models.Calendar``. Defaults to False.
+              instead of the deprecated ``alpaca.trading.models.Calendar``.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            List[Calendar]: A list of Calendar objects representing the market days.
+            Union[List[Calendar], List[LegacyCalendarDay]]: The market days, as the Broker API's
+              ``LegacyCalendarDay`` when ``generated`` is True.
         """
 
         result = self.get(
@@ -1799,6 +1767,13 @@ class BrokerClient(BrokerOperations, RESTClient):
     # ############################## Assets ################################# #
 
     @overload
+    @_deprecated(
+        "Without generated=True, get_all_assets returns the deprecated "
+        "alpaca.trading.models.Asset. Pass generated=True to get "
+        "`alpaca.broker.models.Asset`, which will become the default in a future "
+        "version.",
+        category=None,
+    )
     def get_all_assets(
         self,
         filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None,
@@ -1814,6 +1789,14 @@ class BrokerClient(BrokerOperations, RESTClient):
         generated: Literal[True],
     ) -> Union[List[_BrokerAsset], RawData]: ...
 
+    @overload
+    def get_all_assets(
+        self,
+        filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None,
+        *,
+        generated: bool,
+    ) -> Union[List[Asset], List[_BrokerAsset], RawData]: ...
+
     def get_all_assets(
         self,
         filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None,
@@ -1827,10 +1810,13 @@ class BrokerClient(BrokerOperations, RESTClient):
         Args:
             filter (Optional[GetAssetsRequest]): The parameters that can be assets can be queried by.
             generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
-              the deprecated ``alpaca.trading.models.Asset``. Defaults to False.
+              the deprecated ``alpaca.trading.models.Asset``.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            List[Asset]: The list of assets.
+            Union[List[Asset], List[alpaca.broker.models.Asset]]: The list of assets, as the Broker API's
+              ``Asset`` when ``generated`` is True.
         """
         # checking to see if we specified at least one param
         params = filter.to_request_fields() if filter is not None else {}
@@ -1845,6 +1831,13 @@ class BrokerClient(BrokerOperations, RESTClient):
         return _parse_from_response(List[Asset], response)
 
     @overload
+    @_deprecated(
+        "Without generated=True, get_asset returns the deprecated "
+        "alpaca.trading.models.Asset. Pass generated=True to get "
+        "`alpaca.broker.models.Asset`, which will become the default in a future "
+        "version.",
+        category=None,
+    )
     def get_asset(
         self, symbol_or_asset_id: Union[UUID, str], *, generated: Literal[False] = False
     ) -> Union[Asset, RawData]: ...
@@ -1853,6 +1846,11 @@ class BrokerClient(BrokerOperations, RESTClient):
     def get_asset(
         self, symbol_or_asset_id: Union[UUID, str], *, generated: Literal[True]
     ) -> Union[_BrokerAsset, RawData]: ...
+
+    @overload
+    def get_asset(
+        self, symbol_or_asset_id: Union[UUID, str], *, generated: bool
+    ) -> Union[Asset, _BrokerAsset, RawData]: ...
 
     def get_asset(
         self, symbol_or_asset_id: Union[UUID, str], *, generated: bool = False
@@ -1864,10 +1862,13 @@ class BrokerClient(BrokerOperations, RESTClient):
         Args:
             symbol_or_asset_id (Union[UUID, str]): The symbol or asset id for the specified asset
             generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
-              the deprecated ``alpaca.trading.models.Asset``. Defaults to False.
+              the deprecated ``alpaca.trading.models.Asset``.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            Asset: The asset if it exists.
+            Union[Asset, alpaca.broker.models.Asset]: The asset if it exists, as the Broker API's ``Asset``
+              when ``generated`` is True.
         """
 
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)

@@ -231,6 +231,8 @@ def test_deprecated_model_warns_when_instantiated():
     assert any(
         warning.category is DeprecationWarning
         and "LegacyCalendarDay" in str(warning.message)
+        # BrokerClient returns the Broker API's class, so the message names it too.
+        and "alpaca.broker.models.LegacyCalendarDay" in str(warning.message)
         for warning in caught
     )
 

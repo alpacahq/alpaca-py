@@ -1302,7 +1302,7 @@ def test_update_trade_configuration_for_account_accepts_the_generated_configurat
     assert isinstance(result, TradeAccountConfiguration)
 
 
-def test_trade_configuration_methods_return_the_broker_class_on_request(
+def test_trade_configuration_methods_return_a_configuration_that_is_the_broker_class(
     reqmock, client: BrokerClient
 ):
     account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
@@ -1339,27 +1339,18 @@ def test_trade_configuration_methods_return_the_broker_class_on_request(
     )
     update = BrokerAccountConfigurations(no_shorting=False)
 
-    assert (
-        type(client.get_trade_configuration_for_account(account_id))
-        is TradeAccountConfiguration
-    )
-    # The Broker spec documents its own AccountConfigurations for this route.
-    assert (
-        type(client.get_trade_configuration_for_account(account_id, generated=True))
-        is BrokerAccountConfigurations
-    )
-    assert (
-        type(client.update_trade_configuration_for_account(account_id, update))
-        is TradeAccountConfiguration
-    )
-    assert (
-        type(
-            client.update_trade_configuration_for_account(
-                account_id, update, generated=True
-            )
-        )
-        is BrokerAccountConfigurations
-    )
+    # The result is still the deprecated TradeAccountConfiguration, and also the
+    # AccountConfigurations the Broker spec documents for this route.
+    for result in (
+        client.get_trade_configuration_for_account(account_id),
+        client.update_trade_configuration_for_account(account_id, update),
+    ):
+        assert isinstance(result, TradeAccountConfiguration)
+        assert isinstance(result, BrokerAccountConfigurations)
+        assert result.max_margin_multiplier == "4"
+
+    with pytest.raises(TypeError):
+        client.get_trade_configuration_for_account(account_id, generated=True)
 
 
 def test_update_trade_configuration_for_account_validates_id(

@@ -39,6 +39,7 @@ from alpaca.trading.enums import (
     CorporateActionSubType,
     CorporateActionType,
     DTBPCheck,
+    EventOutcome,
     Exchange,
     ExerciseStyle,
     NonTradeActivityStatus,
@@ -283,6 +284,8 @@ class Position(BaseModel):
         prev_swap_rate (Optional[str]): The exchange rate as of the previous close.
         usd (USDPositionValues): Represents the position in USD values.
         qty_available (Optional[str]): Total number of shares available minus open orders.
+        event_outcome (Optional[EventOutcome]): For event contracts, whether the holding is Yes or No. Both are
+          returned with side "long". Omitted for other asset classes.
 
     """
 
@@ -310,6 +313,7 @@ class Position(BaseModel):
     prev_swap_rate: Optional[str] = None
     usd: Optional[USDPositionValues] = None
     qty_available: Optional[str] = None
+    event_outcome: Optional[EventOutcome] = None
 
 
 class AllAccountsPositions(BaseModel):
@@ -386,6 +390,8 @@ class Order(ModelWithID):
         hwm (Optional[str]): The highest (lowest) market price seen since the trailing stop order was submitted.
         position_intent  (Optional[PositionIntent]): Represents the desired position strategy.
         ratio_qty (Optional[str]): The proportional quantity of this leg in relation to the overall multi-leg order quantity.
+        event_outcome (Optional[EventOutcome]): For event contracts, which outcome (yes or no) the order is for.
+          Omitted for other asset classes.
     """
 
     __module__ = _public_module_path
@@ -431,6 +437,7 @@ class Order(ModelWithID):
     group_role: Optional[Union[OrderGroupRole, str]] = Field(
         default=None, union_mode="left_to_right"
     )
+    event_outcome: Optional[EventOutcome] = None
 
     def __init__(self, **data: Any) -> None:
         if "order_class" not in data or data["order_class"] == "":

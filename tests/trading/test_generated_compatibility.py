@@ -458,3 +458,102 @@ def test_clients_build_compatibility_shapes_without_warning():
 
     with pytest.warns(DeprecationWarning, match="Calendar is deprecated"):
         models.Calendar(**data)
+
+
+_EVENT_CONTRACT_ASSET_ID = "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11"
+
+
+def _event_contract_position(outcome: str) -> dict:
+    return {
+        "asset_id": _EVENT_CONTRACT_ASSET_ID,
+        "symbol": "KXFEDDECISION-26DEC-H0",
+        "exchange": "kalshi",
+        "asset_class": "event_contract",
+        "avg_entry_price": "0.42",
+        "qty": "10",
+        "side": "long",
+        "cost_basis": "4.2",
+        "event_outcome": outcome,
+    }
+
+
+def _event_contract_order(outcome: str) -> dict:
+    return {
+        "id": "0b11f089-722d-4ced-9beb-e2eeed3637dc",
+        "client_order_id": f"event-{outcome}",
+        "created_at": "2026-12-01T14:15:22Z",
+        "updated_at": "2026-12-01T14:15:22Z",
+        "submitted_at": "2026-12-01T14:15:22Z",
+        "asset_id": _EVENT_CONTRACT_ASSET_ID,
+        "symbol": "KXFEDDECISION-26DEC-H0",
+        "asset_class": "event_contract",
+        "qty": "10",
+        "filled_qty": "0",
+        "order_class": "simple",
+        "type": "limit",
+        "side": "buy",
+        "time_in_force": "day",
+        "limit_price": "0.42",
+        "status": "new",
+        "extended_hours": False,
+        "event_outcome": outcome,
+    }
+
+
+def test_trading_client_returns_event_outcome_on_positions(reqmock, trading_client):
+    from alpaca.common.enums import BaseURL
+
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions",
+        json=[_event_contract_position("yes"), _event_contract_position("no")],
+    )
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{_EVENT_CONTRACT_ASSET_ID}",
+        json=_event_contract_position("no"),
+    )
+
+    yes, no = trading_client.get_all_positions()
+    single = trading_client.get_open_position(_EVENT_CONTRACT_ASSET_ID)
+
+    # Both holdings are long; event_outcome is what tells them apart.
+    assert yes.side == no.side == enums.PositionSide.LONG
+    assert yes.event_outcome is enums.EventOutcome.YES
+    assert no.event_outcome is enums.EventOutcome.NO
+    assert single.event_outcome is enums.EventOutcome.NO
+
+
+def test_trading_client_returns_event_outcome_on_orders(reqmock, trading_client):
+    from alpaca.common.enums import BaseURL
+
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+        json=[_event_contract_order("yes"), _event_contract_order("no")],
+    )
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/orders/0b11f089-722d-4ced-9beb-e2eeed3637dc",
+        json=_event_contract_order("yes"),
+    )
+
+    yes, no = trading_client.get_orders()
+    single = trading_client.get_order_by_id("0b11f089-722d-4ced-9beb-e2eeed3637dc")
+
+    assert yes.event_outcome is enums.EventOutcome.YES
+    assert no.event_outcome is enums.EventOutcome.NO
+    assert single.event_outcome is enums.EventOutcome.YES
+
+
+def test_non_event_positions_omit_event_outcome():
+    position = build_from_response(
+        models.Position,
+        {
+            "asset_id": "904837e3-3b76-47ec-b432-046db621571b",
+            "symbol": "AAPL",
+            "exchange": "NASDAQ",
+            "asset_class": "us_equity",
+            "avg_entry_price": "1",
+            "qty": "1",
+            "side": "long",
+            "cost_basis": "1",
+        },
+    )
+    assert position.event_outcome is None

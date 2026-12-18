@@ -1,6 +1,17 @@
 import base64
 from enum import Enum
-from typing import Any, Callable, Dict, Iterator, List, Optional, Type, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Literal,
+    Optional,
+    Type,
+    Union,
+    overload,
+)
 from uuid import UUID
 
 from pydantic import TypeAdapter
@@ -16,6 +27,9 @@ from alpaca.broker.enums import (
 # The Broker spec generates its own AccountConfigurations; TradeAccountConfiguration's
 # deprecation names the Trading one. Both are accepted so either type-checks.
 from alpaca.broker.models import AccountConfigurations as _BrokerAccountConfigurations
+from alpaca.broker.models import Asset as _BrokerAsset
+from alpaca.broker.models import LegacyCalendarDay as _BrokerLegacyCalendarDay
+from alpaca.broker.models import LegacyClock as _BrokerLegacyClock
 from alpaca.broker.models import (
     Account,
     AccountExtended,
@@ -152,6 +166,15 @@ from .requests import (
     UploadDocumentRequest,
     UploadW8BenDocumentRequest,
 )
+
+
+class _BrokerClock(Clock, _BrokerLegacyClock):
+    """The deprecated ``alpaca.trading.models.Clock``, also an ``alpaca.broker.models.LegacyClock``.
+
+    ``BrokerClient.get_clock`` returns it, so callers can already name the Broker API's
+    LegacyClock. The three classes have the same fields. A future version returns
+    ``alpaca.broker.models.LegacyClock`` itself.
+    """
 
 
 class BrokerClient(BrokerOperations, RESTClient):
@@ -1306,7 +1329,7 @@ class BrokerClient(BrokerOperations, RESTClient):
 
     # ############################## CLOCK & CALENDAR ################################# #
 
-    def get_clock(self) -> Union[Clock, RawData]:
+    def get_clock(self) -> Union[_BrokerClock, RawData]:
         """
         Gets the current market timestamp, whether or not the market is currently open, as well as the times
         of the next market open and close.
@@ -1315,7 +1338,8 @@ class BrokerClient(BrokerOperations, RESTClient):
         available from :meth:`get_v2_clock`.
 
         Returns:
-            Clock: The market Clock data
+            Clock: The market Clock data. It is also an ``alpaca.broker.models.LegacyClock``, so the result
+              can be annotated and used as one; a future version returns that class.
         """
 
         response = self.get("/clock")
@@ -1323,12 +1347,45 @@ class BrokerClient(BrokerOperations, RESTClient):
         if self._use_raw_data:
             return response
 
-        return _build_from_response(Clock, response)
+        return _build_from_response(_BrokerClock, response)
+
+    @overload
+    @_deprecated(
+        "Without generated=True, get_calendar returns the deprecated "
+        "alpaca.trading.models.Calendar. Pass generated=True to get "
+        "`alpaca.broker.models.LegacyCalendarDay`, which will become the default in a "
+        "future version.",
+        category=None,
+    )
+    def get_calendar(
+        self,
+        filters: Optional[Union[GetCalendarRequest, _BrokerGetCalendarRequest]] = None,
+        *,
+        generated: Literal[False] = False,
+    ) -> Union[List[Calendar], RawData]: ...
+
+    @overload
+    def get_calendar(
+        self,
+        filters: Optional[Union[GetCalendarRequest, _BrokerGetCalendarRequest]] = None,
+        *,
+        generated: Literal[True],
+    ) -> Union[List[_BrokerLegacyCalendarDay], RawData]: ...
+
+    @overload
+    def get_calendar(
+        self,
+        filters: Optional[Union[GetCalendarRequest, _BrokerGetCalendarRequest]] = None,
+        *,
+        generated: bool,
+    ) -> Union[List[Calendar], List[_BrokerLegacyCalendarDay], RawData]: ...
 
     def get_calendar(
         self,
         filters: Optional[Union[GetCalendarRequest, _BrokerGetCalendarRequest]] = None,
-    ) -> Union[List[Calendar], RawData]:
+        *,
+        generated: bool = False,
+    ) -> Union[List[Calendar], List[_BrokerLegacyCalendarDay], RawData]:
         """
         The calendar API serves the full list of market days from 1970 to 2029. It can also be queried by specifying a
         start and/or end time to narrow down the results.
@@ -1341,9 +1398,14 @@ class BrokerClient(BrokerOperations, RESTClient):
 
         Args:
             filters: Any optional filters to limit the returned market days
+            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.LegacyCalendarDay``
+              instead of the deprecated ``alpaca.trading.models.Calendar``.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            List[Calendar]: A list of Calendar objects representing the market days.
+            Union[List[Calendar], List[LegacyCalendarDay]]: The market days, as the Broker API's
+              ``LegacyCalendarDay`` when ``generated`` is True.
         """
 
         result = self.get(
@@ -1353,6 +1415,8 @@ class BrokerClient(BrokerOperations, RESTClient):
         if self._use_raw_data:
             return result
 
+        if generated:
+            return TypeAdapter(List[_BrokerLegacyCalendarDay]).validate_python(result)
         return TypeAdapter(List[Calendar]).validate_python(result)
 
     # ############################## WATCHLISTS ################################# #
@@ -1677,18 +1741,57 @@ class BrokerClient(BrokerOperations, RESTClient):
 
     # ############################## Assets ################################# #
 
+    @overload
+    @_deprecated(
+        "Without generated=True, get_all_assets returns the deprecated "
+        "alpaca.trading.models.Asset. Pass generated=True to get "
+        "`alpaca.broker.models.Asset`, which will become the default in a future "
+        "version.",
+        category=None,
+    )
     def get_all_assets(
-        self, filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None
-    ) -> Union[List[Asset], RawData]:
+        self,
+        filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None,
+        *,
+        generated: Literal[False] = False,
+    ) -> Union[List[Asset], RawData]: ...
+
+    @overload
+    def get_all_assets(
+        self,
+        filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None,
+        *,
+        generated: Literal[True],
+    ) -> Union[List[_BrokerAsset], RawData]: ...
+
+    @overload
+    def get_all_assets(
+        self,
+        filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None,
+        *,
+        generated: bool,
+    ) -> Union[List[Asset], List[_BrokerAsset], RawData]: ...
+
+    def get_all_assets(
+        self,
+        filter: Optional[Union[GetAssetsRequest, _BrokerGetAssetsRequest]] = None,
+        *,
+        generated: bool = False,
+    ) -> Union[List[Asset], List[_BrokerAsset], RawData]:
         """
         The assets API serves as the master list of assets available for trade and data consumption from Alpaca.
         Some assets are not tradable with Alpaca. These assets will be marked with the flag tradable=false.
 
         Args:
             filter (Optional[GetAssetsRequest]): The parameters that can be assets can be queried by.
+            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
+              the deprecated ``alpaca.trading.models.Asset``.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            List[Asset]: The list of assets.
+            Union[List[Asset], List[alpaca.broker.models.Asset]]: The list of assets, as the Broker API's
+              ``Asset`` when ``generated`` is True.
         """
         # checking to see if we specified at least one param
         params = filter.to_request_fields() if filter is not None else {}
@@ -1698,20 +1801,51 @@ class BrokerClient(BrokerOperations, RESTClient):
         if self._use_raw_data:
             return response
 
+        if generated:
+            return TypeAdapter(List[_BrokerAsset]).validate_python(response)
         return TypeAdapter(
             List[Asset],
         ).validate_python(response)
 
-    def get_asset(self, symbol_or_asset_id: Union[UUID, str]) -> Union[Asset, RawData]:
+    @overload
+    @_deprecated(
+        "Without generated=True, get_asset returns the deprecated "
+        "alpaca.trading.models.Asset. Pass generated=True to get "
+        "`alpaca.broker.models.Asset`, which will become the default in a future "
+        "version.",
+        category=None,
+    )
+    def get_asset(
+        self, symbol_or_asset_id: Union[UUID, str], *, generated: Literal[False] = False
+    ) -> Union[Asset, RawData]: ...
+
+    @overload
+    def get_asset(
+        self, symbol_or_asset_id: Union[UUID, str], *, generated: Literal[True]
+    ) -> Union[_BrokerAsset, RawData]: ...
+
+    @overload
+    def get_asset(
+        self, symbol_or_asset_id: Union[UUID, str], *, generated: bool
+    ) -> Union[Asset, _BrokerAsset, RawData]: ...
+
+    def get_asset(
+        self, symbol_or_asset_id: Union[UUID, str], *, generated: bool = False
+    ) -> Union[Asset, _BrokerAsset, RawData]:
         """
         Returns a specific asset by its symbol or asset id. If the specified asset does not exist
         a 404 error will be thrown.
 
         Args:
             symbol_or_asset_id (Union[UUID, str]): The symbol or asset id for the specified asset
+            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
+              the deprecated ``alpaca.trading.models.Asset``.
+              Defaults to False; a future version will default to True.
+              Ignored when the client was built with ``raw_data=True``.
 
         Returns:
-            Asset: The asset if it exists.
+            Union[Asset, alpaca.broker.models.Asset]: The asset if it exists, as the Broker API's ``Asset``
+              when ``generated`` is True.
         """
 
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
@@ -1721,6 +1855,8 @@ class BrokerClient(BrokerOperations, RESTClient):
         if self._use_raw_data:
             return response
 
+        if generated:
+            return _BrokerAsset.model_validate(response)
         return _build_from_response(Asset, response)
 
     # ############################## ORDERS ################################# #

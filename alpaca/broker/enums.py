@@ -19,6 +19,7 @@ from alpaca.broker._generated.enums import (
     AcatsSortDirection,
     AcatsTransferDirection,
     AcatsTransferStatus,
+    AccountCashInterestProgramStatus,
     AccountConfigurationsMaxOptionsTradingLevel,
     AccountConfigurationsTradeConfirmEmail,
     AccountCreationRequestInvestmentObjective,
@@ -27,12 +28,14 @@ from alpaca.broker._generated.enums import (
     AccountCreationRequestRiskTolerance,
     AccountCreationType,
     AccountDocumentType,
+    AccountFPSLItemStatus,
     AccountStatus,
     AccountSubType,
     AccountType,
     ACHRelationshipBankAccountType,
     ACHRelationshipStatus,
     ActivityType,
+    ActivityTypeFilter,
     ActivityV2DetailTRDExecutionType,
     ActivityV2DetailTRDSide,
     AdminActionAcatsTransferDirection,
@@ -61,10 +64,13 @@ from alpaca.broker._generated.enums import (
     BeneficiaryTaxIdType,
     BeneficiaryType,
     BondStatus,
+    BrokerReason,
     CalendarTimezoneParameter,
     CallType,
     CIPKYCApprovalStatus,
     CIPPhotoStatus,
+    CIPResult,
+    CIPStatus,
     CommissionType,
     CommonCDIVActivityV2Foreign,
     CommonCDIVActivityV2Special,
@@ -78,12 +84,14 @@ from alpaca.broker._generated.enums import (
     CreateFundingWalletRecipientBankRequestRoutingCodeType,
     CreateWhitelistedAddressRequestChain,
     CryptoTransferStatus,
+    CustodialAccountType,
     DayCount,
     DisclosureContextAnnotationContextType,
     DisclosuresEmploymentSector,
     DisclosuresEmploymentStatus,
     EnabledAssetClass,
     Exchange,
+    FeePaymentMethod,
     FeePaymentType,
     FeeType,
     FixedIncomeInterestType,
@@ -111,6 +119,8 @@ from alpaca.broker._generated.enums import (
     GetTokenizationRequestsBrokerStatusParameter,
     GetTokenizationRequestsBrokerTypeParameter,
     GetTransfersForAccountDirectionParameter,
+    GetV1GetEodCashInterestReportDirectionParameter,
+    GetV1InstantFundingReportsReportTypeParameter,
     GetV1RebalancingPortfoliosStatusParameter,
     GetV1TradingAccountsAccountIdAccountPortfolioHistoryIntradayReportingParameter,
     GetV1TradingAccountsAccountIdAccountPortfolioHistoryPnlResetParameter,
@@ -136,6 +146,7 @@ from alpaca.broker._generated.enums import (
     JournalStatus,
     JournalStatusEventV2IdempotencyKeyType,
     JournalStatusFromOneOf,
+    KYCResultsSummary,
     LegacyCalendarDateTypeParameter,
     ListACATSTransfersSortByParameter,
     ListIPOOfferingsAvailabilityParameter,
@@ -144,6 +155,7 @@ from alpaca.broker._generated.enums import (
     NonTradeActivityEventStatus,
     NonTradeActivityStatus,
     OathClientResponseStatus,
+    OnfidoSDKOutcome,
     OptionContractStatus,
     OptionContractStyle,
     OptionContractType,
@@ -160,13 +172,15 @@ from alpaca.broker._generated.enums import (
     OrderSide,
     OrderStatus,
     OrderType,
+    Origin,
     OwnerDocumentType,
+    OwnerDocumentUploadRequestMimeType,
     PartyAgreementType,
     PartyErrorResponseError,
     PerAccountAgreementType,
     Phase,
     PortfolioHistoryTimeframe,
-    PortfolioRunInitiatedFrom,
+    PortfolioRunInitiator,
     PortfolioRunStatus,
     PortfolioRunType,
     PortfolioStatus,
@@ -174,13 +188,25 @@ from alpaca.broker._generated.enums import (
     PositionIntent,
     PositionSide,
     PostV1RebalancingRunsRequestType,
+    RebalancerEventRebalanceConditionSubType,
+    RebalancerEventRebalanceConditionType,
+    RebalancerEventRunStatus,
+    RebalancerPortfolioStatusChangedEventEventType,
+    RebalancerRunCreatedEventEventType,
+    RebalancerRunStatusChangedEventEventType,
+    RebalancingConditionsResponseType,
+    RebalancingConditionsSubType,
+    RebalancingConditionsType,
     RequestListOptionsApprovalsApprovedLevelParameter,
     RequestListOptionsApprovalsRequestedLevelParameter,
     SettlementStatus,
     SignedAgreementType,
+    SkippedOrderSide,
     SortOrder,
     SpOutlook,
+    StatusFundingEventEntityType,
     SystemEventV2Type,
+    TaxIdType,
     TimeInForce,
     TokenizationIssuer,
     TokenizationNetwork,
@@ -191,6 +217,7 @@ from alpaca.broker._generated.enums import (
     TradeAccountOptionsTradingLevel,
     TradeActivitySide,
     TradeActivityType,
+    TradeMarker,
     TradeUpdateEventType,
     TransferDirection,
     TransferType,
@@ -200,7 +227,6 @@ from alpaca.broker._generated.enums import (
     TreasurySubtype,
     V1AccountsAccountIdWalletsChainParameter,
     V1AccountsAccountIdWalletsNetworkParameter,
-    V1AccountsActivitiesActivityTypeActivityTypeParameter,
     WhitelistedAddressStatus,
 )
 
@@ -276,6 +302,14 @@ class AgreementType(
     CUSTOMER_AGREEMENT = "customer_agreement"
     CRYPTO_AGREEMENT = "crypto_agreement"
     OPTIONS_AGREEMENT = "options_agreement"
+    CUSTODIAN_CUSTOMER_AGREEMENT = "custodian_customer_agreement"
+    TRUSTED_CONTACT_CONSENT = "trusted_contact_consent"
+    MASTER_SECURITIES_LENDING_AGREEMENT = "master_securities_lending_agreement"
+    CERTIFICATIONS_AND_RESOLUTIONS_STATEMENT = (
+        "certifications_and_resolutions_statement"
+    )
+    JOINT_ACCOUNT_AGREEMENT = "joint_account_agreement"
+    FOREIGN_MARKETS_ADDENDUM = "foreign_markets_addendum"
     # Deprecated names for the members above. Same wire values.
     MARGIN = MARGIN_AGREEMENT
     ACCOUNT = ACCOUNT_AGREEMENT
@@ -328,71 +362,6 @@ class JournalEntryType(
     # Deprecated names for the members above. Same wire values.
     CASH = JNLC
     SECURITY = JNLS
-
-
-# The generated twin spells ARG_AR_CUIT as ARG_AG_CUIT, which looks like a spec
-# typo (see docs/openapi-spec-discrepancies.md), so ARG_AR_CUIT is not deprecated
-# and the switch waits for the spec fix.
-@_deprecated(
-    "TaxIdType is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated TaxIdType in a future release. The switch waits for the "
-    "spec to spell ARG_AR_CUIT correctly; it currently has ARG_AG_CUIT.",
-    category=None,
-)
-class TaxIdType(str, Enum):
-    """The various country specific tax identification numbers
-
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#tax-id-type
-
-    .. deprecated:: 0.50.0
-        Will be replaced by the OpenAPI-generated ``TaxIdType`` once the spec spells
-        ``ARG_AR_CUIT`` correctly; it currently has ``ARG_AG_CUIT``.
-    """
-
-    USA_SSN = "USA_SSN"
-    USA_ITIN = "USA_ITIN"
-    ARG_AR_CUIT = "ARG_AR_CUIT"
-    AUS_TFN = "AUS_TFN"
-    AUS_ABN = "AUS_ABN"
-    BOL_NIT = "BOL_NIT"
-    BRA_CPF = "BRA_CPF"
-    CHL_RUT = "CHL_RUT"
-    COL_NIT = "COL_NIT"
-    CRI_NITE = "CRI_NITE"
-    DEU_TAX_ID = "DEU_TAX_ID"
-    DOM_RNC = "DOM_RNC"
-    ECU_RUC = "ECU_RUC"
-    FRA_SPI = "FRA_SPI"
-    GBR_UTR = "GBR_UTR"
-    GBR_NINO = "GBR_NINO"
-    GTM_NIT = "GTM_NIT"
-    HND_RTN = "HND_RTN"
-    HUN_TIN = "HUN_TIN"
-    IDN_KTP = "IDN_KTP"
-    IND_PAN = "IND_PAN"
-    ISR_TAX_ID = "ISR_TAX_ID"
-    ITA_TAX_ID = "ITA_TAX_ID"
-    JPN_TAX_ID = "JPN_TAX_ID"
-    MEX_RFC = "MEX_RFC"
-    NIC_RUC = "NIC_RUC"
-    NLD_TIN = "NLD_TIN"
-    PAN_RUC = "PAN_RUC"
-    PER_RUC = "PER_RUC"
-    PRY_RUC = "PRY_RUC"
-    SGP_NRIC = "SGP_NRIC"
-    SGP_FIN = "SGP_FIN"
-    SGP_ASGD = "SGP_ASGD"
-    SGP_ITR = "SGP_ITR"
-    SLV_NIT = "SLV_NIT"
-    SWE_TAX_ID = "SWE_TAX_ID"
-    URY_RUT = "URY_RUT"
-    VEN_RIF = "VEN_RIF"
-    NATIONAL_ID = "NATIONAL_ID"
-    PASSPORT = "PASSPORT"
-    PERMANENT_RESIDENT = "PERMANENT_RESIDENT"
-    DRIVER_LICENSE = "DRIVER_LICENSE"
-    OTHER_GOV_ID = "OTHER_GOV_ID"
-    NOT_SPECIFIED = "NOT_SPECIFIED"
 
 
 _DEPRECATED_TRANSFER_STATUSES = {
@@ -546,26 +515,6 @@ class CIPProvider(str, Enum):
     GETMATI = "getmati"
 
 
-class CIPResult(str, Enum):
-    """
-    see https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#cip-result for more info
-    """
-
-    CLEAR = "clear"
-    CONSIDER = "consider"
-
-
-class CIPStatus(str, Enum):
-    """
-    An enum representing the status of the CIPInfo
-
-    see https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#cip-status for more info
-    """
-
-    COMPLETE = "complete"
-    WITHDRAWN = "withdrawn"
-
-
 class CalendarSubType(str, Enum):
     """
     The possible values of the Rebalancing Conditions subtype for drift_band.
@@ -668,18 +617,6 @@ class EmploymentStatus(str, Enum):
     RETIRED = "RETIRED"
 
 
-class FeePaymentMethod(str, Enum):
-    """
-    Represents who is responsible for paying fees associated with the transfer.
-
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/transfers/#enumfeepaymentmethod for more
-    details.
-    """
-
-    USER = "user"
-    INVOICE = "invoice"
-
-
 @_deprecated(
     "FundingSource is deprecated and will be removed in a future version. "
     "Please use `IdentityFundingSourceInner` instead.",
@@ -723,20 +660,9 @@ class IdentifierType(str, Enum):
     BIC = "BIC"
 
 
-class RebalancingConditionsType(str, Enum):
-    """
-    The possible values of the Rebalancing Conditions type.
-
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
-    """
-
-    DRIFT_BAND = "drift_band"
-    CALENDAR = "calendar"
-
-
 @_deprecated(
     "RunInitiatedFrom is deprecated and will be removed in a future version. "
-    "Please use `PortfolioRunInitiatedFrom` instead.",
+    "Please use `PortfolioRunInitiator` instead.",
     stacklevel=2,
 )
 class RunInitiatedFrom(str, Enum):
@@ -746,11 +672,12 @@ class RunInitiatedFrom(str, Enum):
     See https://alpaca.markets/docs/docs/portfolio-rebalancing
 
     .. deprecated:: 0.50.0
-        Please use `PortfolioRunInitiatedFrom` instead.
+        Please use `PortfolioRunInitiator` instead.
     """
 
     SYSTEM = "system"
     API = "api"
+    DASHBOARD = "dashboard"
 
 
 @_deprecated(
@@ -795,6 +722,7 @@ class RunType(str, Enum):
 
     FULL_REBALANCE = "full_rebalance"
     INVEST_CASH = "invest_cash"
+    PARTIAL_LIQUIDATION = "partial_liquidation"
 
 
 class TradeDocumentSubType(str, Enum):

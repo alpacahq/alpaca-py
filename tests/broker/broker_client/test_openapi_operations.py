@@ -1503,3 +1503,15 @@ def test_cip_methods_issue_http_requests(reqmock):
 
     assert loaded == {"provider_name": ["alpaca"]}
     assert [request.method for request in reqmock.request_history] == ["GET", "POST"]
+
+
+def test_broker_path_segments_use_enum_values_and_stay_in_place(reqmock, client):
+    from alpaca.broker.enums import ActivityType
+    from alpaca.common.enums import BaseURL
+
+    reqmock.get(f"{BaseURL.BROKER_SANDBOX.value}/v1/accounts/activities/FILL", json=[])
+    client.get_account_activities_by_type(ActivityType.FILL)
+    assert reqmock.last_request.url.endswith("/v1/accounts/activities/FILL")
+
+    with pytest.raises(ValueError, match="invalid path segment"):
+        client.get_account_activities_by_type("..")

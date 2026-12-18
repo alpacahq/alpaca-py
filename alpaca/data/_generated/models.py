@@ -33,10 +33,15 @@ from alpaca.data._generated.enums import (
     CorporateActionEventStockMergerAllOfEventType,
     CorporateActionEventUnitSplitAllOfEventType,
     CorporateActionEventWorthlessRemovalAllOfEventType,
+    CryptoTakerSide,
+    EventContractContractContractType,
+    EventContractContractStatus,
+    EventContractTakerSide,
     MarketType,
     NewsImageSize,
     PartialCallLotteryType,
     StockTape,
+    StockTradeUpdate,
 )
 
 
@@ -592,6 +597,10 @@ class CaEventStockDividend(ValidateBaseModel):
     process_date: date = Field(
         description="The date when the corporate action is processed by Alpaca."
     )
+    additional_rate: Optional[StrictStr] = Field(
+        default=None,
+        description='Additional shares received per share held, as a decimal string. A 5% stock dividend is "0.05". Equal to `rate` minus 1. ',
+    )
     currency: Optional[StrictStr] = Field(
         default=None,
         description="The ISO 4217 currency code associated with the corporate action. Empty value can mean USD, non-applicable (e.g. for name changes) or unknown (can change later to a valid currency). ",
@@ -609,7 +618,7 @@ class CaEventStockDividend(ValidateBaseModel):
         description="The date when the corporate action benefit is paid or distributed.",
     )
     rate: StrictStr = Field(
-        description="Extra shares received per share held, as a decimal string."
+        description='Post-distribution share ratio, as a decimal string. A 5% stock dividend is "1.05" (one share held plus the additional shares). '
     )
     record_date: Optional[date] = Field(
         default=None,
@@ -1269,9 +1278,14 @@ class CryptoQuote(ValidateBaseModel):
     """
 
     ap: Union[StrictFloat, StrictInt] = Field(description="Ask price.")
-    var_as: Union[StrictFloat, StrictInt] = Field(description="Ask size.", alias="as")
+    var_as: Union[StrictFloat, StrictInt] = Field(
+        description="Ask size in the base asset (left side of the pair), with no lot multiplier.",
+        alias="as",
+    )
     bp: Union[StrictFloat, StrictInt] = Field(description="Bid price.")
-    bs: Union[StrictFloat, StrictInt] = Field(description="Bid size.")
+    bs: Union[StrictFloat, StrictInt] = Field(
+        description="Bid size in the base asset (left side of the pair), with no lot multiplier."
+    )
     t: datetime = Field(
         description="Timestamp in RFC-3339 format with nanosecond precision."
     )
@@ -1319,7 +1333,7 @@ class CryptoTrade(ValidateBaseModel):
     t: datetime = Field(
         description="Timestamp in RFC-3339 format with nanosecond precision."
     )
-    tks: StrictStr = Field(description="Taker side: B for buyer, S for seller ")
+    tks: CryptoTakerSide
 
 
 class CryptoTradesResp(ValidateBaseModel):
@@ -1331,6 +1345,302 @@ class CryptoTradesResp(ValidateBaseModel):
         description="Pagination token for the next page."
     )
     trades: Dict[str, List[CryptoTrade]]
+
+
+class EventContractBar(ValidateBaseModel):
+    """
+    An event contract bar. The price is always the YES price.
+    """
+
+    c: StrictStr = Field(description="Closing YES price.")
+    h: StrictStr = Field(description="High YES price.")
+    l: StrictStr = Field(description="Low YES price.")
+    n: StrictInt = Field(description="Trade count in the bar.")
+    o: StrictStr = Field(description="Opening YES price.")
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+    v: StrictStr = Field(description="Number of contracts traded in the bar.")
+    vw: StrictStr = Field(description="Volume weighted average YES price.")
+
+
+class EventContractBarsResp(ValidateBaseModel):
+    """
+    EventContractBarsResp
+    """
+
+    bars: Dict[str, List[EventContractBar]]
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+
+
+class EventContractContract(ValidateBaseModel):
+    """
+    A single tradable prediction-market contract.
+    """
+
+    can_close_early: StrictBool = Field(
+        description="Whether the contract may settle before the scheduled window."
+    )
+    categories: List[StrictStr] = Field(
+        description="Vendor-assigned categories for the contract."
+    )
+    close_ts: Optional[datetime] = Field(
+        default=None, description="When the contract stopped, or will stop, trading."
+    )
+    contract_type: EventContractContractContractType
+    currency: StrictStr = Field(
+        description="ISO 4217 or extended currency code (e.g. USD, USDC)."
+    )
+    event_symbol: StrictStr = Field(
+        description="Parent event symbol on the same exchange."
+    )
+    exchange: StrictStr = Field(description='Exchange name. Currently only "kalshi".')
+    exchange_status: Optional[StrictStr] = Field(
+        default=None, description="Raw status string from the source exchange."
+    )
+    expected_resolution_ts: Optional[datetime] = Field(
+        default=None, description="Expected resolution timestamp from the vendor."
+    )
+    latest_resolution_ts: Optional[datetime] = Field(
+        default=None,
+        description="Latest allowed resolution time if the event can slip.",
+    )
+    open_ts: Optional[datetime] = Field(
+        default=None, description="When the contract opened, or will open, for trading."
+    )
+    result: Optional[StrictStr] = Field(
+        default=None, description="e.g. yes, no, or a scalar value as a string."
+    )
+    rules_primary: Optional[StrictStr] = Field(
+        default=None, description="Primary rule text from the vendor."
+    )
+    rules_secondary: Optional[StrictStr] = Field(
+        default=None, description="Secondary rule text or addendum from the vendor."
+    )
+    settlement_ts: Optional[datetime] = Field(
+        default=None, description="When the contract was settled, if applicable."
+    )
+    settlement_value: Optional[StrictStr] = Field(
+        default=None, description="Final settlement value, when applicable."
+    )
+    status: EventContractContractStatus
+    subtitle: Optional[StrictStr] = Field(
+        default=None, description="Short labels (e.g. yes/no)."
+    )
+    symbol: StrictStr = Field(
+        description="Vendor market identifier; unique per vendor, not globally."
+    )
+    tags: List[StrictStr] = Field(description="Vendor-assigned tags for the contract.")
+    title: StrictStr = Field(
+        description="Human-readable contract title from the vendor."
+    )
+    updated_at: datetime = Field(
+        description="Time the contract's reference data was last updated."
+    )
+
+
+class EventContractContractsPage(ValidateBaseModel):
+    """
+    A paginated list of event contracts.
+    """
+
+    contracts: List[EventContractContract] = Field(
+        description="The event contracts returned by the query."
+    )
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+
+
+class EventContractEvent(ValidateBaseModel):
+    """
+    An event grouping one or more contracts that resolve from the same real-world outcome.
+    """
+
+    contracts: Optional[List[EventContractContract]] = Field(
+        default=None,
+        description="Present when include_contracts is true on list requests. Full contract objects for this event; items never include a nested contracts field. ",
+    )
+    exchange: StrictStr = Field(description='Exchange name. Currently only "kalshi".')
+    series_symbol: Optional[StrictStr] = Field(
+        default=None,
+        description="Parent series on the same exchange; omit if no series.",
+    )
+    subtitle: Optional[StrictStr] = None
+    symbol: StrictStr = Field(
+        description="Vendor event identifier; unique per exchange."
+    )
+    title: StrictStr
+    updated_at: datetime
+
+
+class EventContractEventsPage(ValidateBaseModel):
+    """
+    A paginated list of event contract events.
+    """
+
+    events: List[EventContractEvent] = Field(
+        description="The event contract events returned by the query."
+    )
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+
+
+class EventContractLatestBarsResp(ValidateBaseModel):
+    """
+    EventContractLatestBarsResp
+    """
+
+    bars: Dict[str, EventContractBar]
+
+
+class EventContractLatestQuotesResp(ValidateBaseModel):
+    """
+    EventContractLatestQuotesResp
+    """
+
+    quotes: Dict[str, EventContractQuote]
+
+
+class EventContractLatestTradesResp(ValidateBaseModel):
+    """
+    EventContractLatestTradesResp
+    """
+
+    trades: Dict[str, EventContractTrade]
+
+
+class EventContractQuote(ValidateBaseModel):
+    """
+    The best bid and ask for both outcomes of an event contract.
+    """
+
+    nap: StrictStr = Field(
+        description="Best NO ask price, between 0 and 1, derived as one minus the best YES bid price."
+    )
+    nas: StrictStr = Field(
+        description="Best NO ask size, equal to the best YES bid size."
+    )
+    nbp: StrictStr = Field(description="Best NO bid price, between 0 and 1.")
+    nbs: StrictStr = Field(description="Best NO bid size.")
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+    x: StrictStr = Field(description='Exchange name. Currently only "kalshi".')
+    yap: StrictStr = Field(
+        description="Best YES ask price, between 0 and 1, derived as one minus the best NO bid price."
+    )
+    yas: StrictStr = Field(
+        description="Best YES ask size, equal to the best NO bid size."
+    )
+    ybp: StrictStr = Field(description="Best YES bid price, between 0 and 1.")
+    ybs: StrictStr = Field(description="Best YES bid size.")
+
+
+class EventContractQuotesResp(ValidateBaseModel):
+    """
+    EventContractQuotesResp
+    """
+
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+    quotes: Dict[str, List[EventContractQuote]]
+
+
+class EventContractSeries(ValidateBaseModel):
+    """
+    A prediction-market series grouping recurring events.
+    """
+
+    categories: List[StrictStr] = Field(
+        description="Vendor-assigned categories for the series."
+    )
+    description: Optional[StrictStr] = None
+    exchange: StrictStr = Field(description='Exchange name. Currently only "kalshi".')
+    recurrence_label: Optional[StrictStr] = Field(
+        default=None, description="e.g. weekly, monthly."
+    )
+    series_type: Optional[StrictStr] = None
+    subtitle: Optional[StrictStr] = None
+    symbol: StrictStr = Field(
+        description="Vendor series identifier; unique per exchange."
+    )
+    tags: List[StrictStr]
+    title: StrictStr
+    updated_at: datetime
+    volume: Optional[StrictStr] = Field(
+        default=None, description="Lifetime traded volume reported by the vendor."
+    )
+
+
+class EventContractSeriesPage(ValidateBaseModel):
+    """
+    A paginated list of event contract series.
+    """
+
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+    series: List[EventContractSeries] = Field(
+        description="The event contract series returned by the query."
+    )
+
+
+class EventContractSnapshot(ValidateBaseModel):
+    """
+    A snapshot provides the latest trade, latest quote and the minute, daily and previous daily bars. Missing fields are omitted.
+    """
+
+    daily_bar: Optional[EventContractBar] = Field(default=None, alias="dailyBar")
+    latest_quote: Optional[EventContractQuote] = Field(
+        default=None, alias="latestQuote"
+    )
+    latest_trade: Optional[EventContractTrade] = Field(
+        default=None, alias="latestTrade"
+    )
+    minute_bar: Optional[EventContractBar] = Field(default=None, alias="minuteBar")
+    prev_daily_bar: Optional[EventContractBar] = Field(
+        default=None, alias="prevDailyBar"
+    )
+
+
+class EventContractSnapshotsResp(ValidateBaseModel):
+    """
+    EventContractSnapshotsResp
+    """
+
+    snapshots: Dict[str, EventContractSnapshot]
+
+
+class EventContractTrade(ValidateBaseModel):
+    """
+    An event contract trade. The price is always the YES price.
+    """
+
+    p: StrictStr = Field(
+        description="YES price, between 0 and 1, including when the taker side is NO."
+    )
+    s: StrictStr = Field(description="Number of contracts traded.")
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+    tks: EventContractTakerSide
+    x: StrictStr = Field(description='Exchange name. Currently only "kalshi".')
+
+
+class EventContractTradesResp(ValidateBaseModel):
+    """
+    EventContractTradesResp
+    """
+
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+    trades: Dict[str, List[EventContractTrade]]
 
 
 class FixedIncomeLatestPricesResp(ValidateBaseModel):
@@ -1438,6 +1748,69 @@ class ForwardSplit(ValidateBaseModel):
     symbol: StrictStr
 
 
+class IndexBar(ValidateBaseModel):
+    """
+    OHLC aggregate of an index's values in a given interval.
+    """
+
+    c: Union[StrictFloat, StrictInt] = Field(description="Closing value.")
+    h: Union[StrictFloat, StrictInt] = Field(description="High value.")
+    l: Union[StrictFloat, StrictInt] = Field(description="Low value.")
+    o: Union[StrictFloat, StrictInt] = Field(description="Opening value.")
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+
+
+class IndexBarsResp(ValidateBaseModel):
+    """
+    The response object of the historical index bars.
+    """
+
+    bars: Dict[str, List[IndexBar]]
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+
+
+class IndexLatestBarsResp(ValidateBaseModel):
+    """
+    The response object of the latest index bars.
+    """
+
+    bars: Dict[str, IndexBar]
+
+
+class IndexLatestValuesResp(ValidateBaseModel):
+    """
+    The response object of the latest index values.
+    """
+
+    values: Dict[str, IndexValue]
+
+
+class IndexValue(ValidateBaseModel):
+    """
+    The value of an index at a given point in time.
+    """
+
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+    v: Union[StrictFloat, StrictInt] = Field(description="Index value.")
+
+
+class IndexValuesResp(ValidateBaseModel):
+    """
+    IndexValuesResp
+    """
+
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+    values: Dict[str, List[IndexValue]]
+
+
 class MostActive(ValidateBaseModel):
     """
     A stock that is most active by either volume or trade count.
@@ -1529,11 +1902,11 @@ class News(ValidateBaseModel):
     Model representing a news article.
     """
 
-    author: Annotated[str, Field(min_length=1, strict=True)] = Field(
-        description="Original author of news article."
+    author: StrictStr = Field(
+        description="Original author of news article (may be empty)."
     )
-    content: Annotated[str, Field(min_length=1, strict=True)] = Field(
-        description="Content of the news article (might contain HTML)."
+    content: StrictStr = Field(
+        description="Content of the news article (might contain HTML, may be empty)."
     )
     created_at: datetime = Field(description="Date article was created (RFC-3339).")
     headline: Annotated[str, Field(min_length=1, strict=True)] = Field(
@@ -1544,10 +1917,10 @@ class News(ValidateBaseModel):
         description="List of images (URLs) related to given article (may be empty)."
     )
     source: Annotated[str, Field(min_length=1, strict=True)] = Field(
-        description="Source where the news originated from (e.g. Benzinga)."
+        description="Source from which the news originated."
     )
-    summary: Annotated[str, Field(min_length=1, strict=True)] = Field(
-        description="Summary text for the article (may be first sentence of content)."
+    summary: StrictStr = Field(
+        description="Summary text for the article (may be first sentence of content or may be empty)."
     )
     symbols: List[StrictStr] = Field(
         description="List of related or mentioned symbols."
@@ -2090,6 +2463,10 @@ class StockDividend(ValidateBaseModel):
     Stock dividend.
     """
 
+    additional_rate: Optional[Union[StrictFloat, StrictInt]] = Field(
+        default=None,
+        description="Additional shares received per share held. A 5% stock dividend is `0.05`. Equal to `rate` minus 1. ",
+    )
     currency: Optional[StrictStr] = Field(
         default=None,
         description="The ISO 4217 currency code associated with the corporate action. Empty value can mean USD, non-applicable (e.g. for name changes) or unknown (can change later to a valid currency). ",
@@ -2112,7 +2489,9 @@ class StockDividend(ValidateBaseModel):
     process_date: date = Field(
         description="The date when the corporate action is processed by Alpaca."
     )
-    rate: Union[StrictFloat, StrictInt]
+    rate: Union[StrictFloat, StrictInt] = Field(
+        description="Post-distribution share ratio. A 5% stock dividend is `1.05` (one share held plus the additional shares). "
+    )
     record_date: Optional[date] = Field(
         default=None,
         description="The date shareholders must own shares to receive the benefit.",
@@ -2307,16 +2686,17 @@ class StockTrade(ValidateBaseModel):
     c: List[StrictStr] = Field(
         description="Condition flags. See `v2/stocks/meta/conditions/trade` for more details."
     )
+    f: Optional[Annotated[str, Field(min_length=1, strict=True, max_length=1)]] = Field(
+        default=None,
+        description="Trade reporting facility, as the one-character SIP code. Omitted when the print has none. Historical responses include this field from 1 January 2027. Known values include:  - `B`: FINRA/Nasdaq TRF Chicago  - `N`: FINRA/NYSE TRF  - `Q`: FINRA/Nasdaq TRF Carteret (Nasdaq-listed stocks)  - `T`: FINRA/Nasdaq TRF Carteret (other US stocks)  - a single space: FINRA ADF ",
+    )
     i: StrictInt = Field(description="Trade ID sent by the exchange.")
     p: Union[StrictFloat, StrictInt] = Field(description="Trade price.")
     s: StrictInt = Field(description="Trade size.")
     t: datetime = Field(
         description="Timestamp in RFC-3339 format with nanosecond precision."
     )
-    u: Optional[StrictStr] = Field(
-        default=None,
-        description="Update to the trade. This field is optional, if it's missing, the trade is valid. Otherwise, it can have these values:  - canceled: indicates that the trade has been canceled  - incorrect: indicates that the trade has been corrected and the given trade is no longer valid  - corrected: indicates that this trade is the correction of a previous (incorrect) trade ",
-    )
+    u: Optional[StockTradeUpdate] = None
     x: StrictStr = Field(
         description="Exchange code. See `v2/stocks/meta/exchanges` for more details."
     )
@@ -2346,6 +2726,165 @@ class StockTradesRespSingle(ValidateBaseModel):
     )
     symbol: StrictStr
     trades: List[StockTrade]
+
+
+class StockV3Bar(ValidateBaseModel):
+    """
+    OHLC aggregate of trades in an interval. Bars are not adjusted after splits or dividends. Symbol mapping is also not supported: in case of a name change the symbol active at the time must be used. Bars may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.
+    """
+
+    c: StrictStr = Field(
+        description="Price of the last trade in the bar, in the native quotation currency."
+    )
+    h: StrictStr = Field(
+        description="Highest trade price in the bar, in the native quotation currency."
+    )
+    l: StrictStr = Field(
+        description="Lowest trade price in the bar, in the native quotation currency."
+    )
+    n: StrictStr = Field(description="Number of trades in the bar.")
+    o: StrictStr = Field(
+        description="Price of the first trade in the bar, in the native quotation currency."
+    )
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+    v: StrictStr = Field(description="Number of shares traded in the bar.")
+    vw: StrictStr = Field(
+        description="Volume-weighted average price of the trades in the bar, in the native quotation currency."
+    )
+
+
+class StockV3BarsResp(ValidateBaseModel):
+    """
+    StockV3BarsResp
+    """
+
+    bars: Dict[str, List[StockV3Bar]] = Field(
+        description="Bars keyed by symbol (`TICKER:MIC`)."
+    )
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+
+
+class StockV3LatestBarsResp(ValidateBaseModel):
+    """
+    StockV3LatestBarsResp
+    """
+
+    bars: Dict[str, StockV3Bar] = Field(
+        description="The latest minute bars keyed by symbol (`TICKER:MIC`)."
+    )
+
+
+class StockV3LatestQuotesResp(ValidateBaseModel):
+    """
+    StockV3LatestQuotesResp
+    """
+
+    quotes: Dict[str, StockV3Quote] = Field(
+        description="The latest quotes keyed by symbol (`TICKER:MIC`)."
+    )
+
+
+class StockV3LatestTradesResp(ValidateBaseModel):
+    """
+    StockV3LatestTradesResp
+    """
+
+    trades: Dict[str, StockV3Trade] = Field(
+        description="The latest trades keyed by symbol (`TICKER:MIC`)."
+    )
+
+
+class StockV3Quote(ValidateBaseModel):
+    """
+    The best bid and offer (BBO) for the symbol.
+    """
+
+    ap: StrictStr = Field(
+        description="Best ask price, in the native quotation currency."
+    )
+    var_as: StrictStr = Field(
+        description="Number of shares available at the best ask price.", alias="as"
+    )
+    bp: StrictStr = Field(
+        description="Best bid price, in the native quotation currency."
+    )
+    bs: StrictStr = Field(
+        description="Number of shares available at the best bid price."
+    )
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+
+
+class StockV3QuotesResp(ValidateBaseModel):
+    """
+    StockV3QuotesResp
+    """
+
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+    quotes: Dict[str, List[StockV3Quote]] = Field(
+        description="Quotes keyed by symbol (`TICKER:MIC`)."
+    )
+
+
+class StockV3Snapshot(ValidateBaseModel):
+    """
+    The latest trade, latest quote, minute bar, current daily bar, and previous daily bar for one symbol. Bars are not adjusted after splits or dividends. Symbol mapping is also not supported: in case of a name change the symbol active at the time must be used. Trades and bars may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.
+    """
+
+    daily_bar: Optional[StockV3Bar] = None
+    latest_quote: Optional[StockV3Quote] = None
+    latest_trade: Optional[StockV3Trade] = None
+    minute_bar: Optional[StockV3Bar] = None
+    prev_daily_bar: Optional[StockV3Bar] = None
+
+
+class StockV3SnapshotsResp(ValidateBaseModel):
+    """
+    StockV3SnapshotsResp
+    """
+
+    snapshots: Dict[str, StockV3Snapshot] = Field(
+        description="Snapshots keyed by symbol (`TICKER:MIC`)."
+    )
+
+
+class StockV3Trade(ValidateBaseModel):
+    """
+    A trade print published by an execution venue. Trades may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.
+    """
+
+    i: Optional[StrictStr] = Field(
+        default=None,
+        description="Trade ID. Omitted when the venue does not publish one.",
+    )
+    m: StrictStr = Field(
+        description="MIC of the execution venue that published the print. It can differ from the listing MIC in the symbol."
+    )
+    p: StrictStr = Field(description="Trade price, in the native quotation currency.")
+    s: StrictStr = Field(description="Number of shares traded.")
+    t: datetime = Field(
+        description="Timestamp in RFC-3339 format with nanosecond precision."
+    )
+
+
+class StockV3TradesResp(ValidateBaseModel):
+    """
+    StockV3TradesResp
+    """
+
+    next_page_token: Optional[StrictStr] = Field(
+        description="Pagination token for the next page."
+    )
+    trades: Dict[str, List[StockV3Trade]] = Field(
+        description="Trades keyed by symbol (`TICKER:MIC`)."
+    )
 
 
 class UnitSplit(ValidateBaseModel):
@@ -2447,8 +2986,13 @@ CryptoLatestQuotesResp.model_rebuild()
 CryptoLatestTradesResp.model_rebuild()
 CryptoSnapshot.model_rebuild()
 CryptoSnapshotsResp.model_rebuild()
+EventContractLatestQuotesResp.model_rebuild()
+EventContractLatestTradesResp.model_rebuild()
+EventContractSnapshot.model_rebuild()
+EventContractSnapshotsResp.model_rebuild()
 FixedIncomeLatestPricesResp.model_rebuild()
 FixedIncomeLatestQuotesResp.model_rebuild()
+IndexLatestValuesResp.model_rebuild()
 News.model_rebuild()
 NewsResp.model_rebuild()
 OptionLatestQuotesResp.model_rebuild()
@@ -2463,3 +3007,7 @@ StockLatestTradesResp.model_rebuild()
 StockLatestTradesRespSingle.model_rebuild()
 StockSnapshot.model_rebuild()
 StockSnapshotsRespSingle.model_rebuild()
+StockV3LatestQuotesResp.model_rebuild()
+StockV3LatestTradesResp.model_rebuild()
+StockV3Snapshot.model_rebuild()
+StockV3SnapshotsResp.model_rebuild()

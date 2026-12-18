@@ -7,20 +7,24 @@ from alpaca.trading._generated.enums import AssetAttribute
 from alpaca.trading._generated.enums import AssetClass as _GeneratedAssetClass
 from alpaca.trading._generated.enums import (
     AccountConfigurationsMaxOptionsTradingLevel,
+    AccountConfigurationsTradeConfirmEmail,
     AccountOptionsApprovedLevel,
     AccountOptionsTradingLevel,
+    ActivityTypeFilter,
     ActivityV2DetailTRDExecutionType,
     ActivityV2DetailTRDSide,
     AdvancedInstructionsAlgorithm,
     AdvancedInstructionsDestination,
     AssetBorrowStatus,
     AssetsStatus,
+    BrokerReason,
     CalendarTimezoneParameter,
     CommonCDIVActivityV2Foreign,
     CommonCDIVActivityV2Special,
     CorporateActionCaType,
     CryptoChain,
     CryptoTransferStatus,
+    EventOutcome,
     Exchange,
     ExchangeForPosition,
     FixedIncomeInterestType,
@@ -46,7 +50,9 @@ from alpaca.trading._generated.enums import (
     OptionDeliverableSettlementType,
     OptionDeliverableType,
     OrderGroupRole,
+    Origin,
     PortfolioHistoryTimeframe,
+    TradingActivitiesSide,
     TradingActivitiesType,
     TokenizationIssuer,
     TokenizationNetwork,
@@ -61,6 +67,7 @@ from alpaca.trading._generated.enums import (
     WhitelistedAddressStatus,
 )
 from alpaca.trading._generated.enums import OrderClass as _GeneratedOrderClass
+from alpaca.trading._generated.enums import OrderStatus as _GeneratedOrderStatus
 from alpaca.trading._generated.enums import OrderType as _GeneratedOrderType
 from alpaca.trading._generated.enums import Phase
 from alpaca.trading._generated.enums import PositionIntent as _GeneratedPositionIntent
@@ -254,7 +261,7 @@ _DEPRECATED_ACCOUNT_STATUSES = {
 }
 
 
-# AccountStatus, ActivityType and OrderStatus share their name with a generated
+# AccountStatus and ActivityType share their name with a generated
 # twin, so users have nothing else to migrate to. Their deprecation is static only
 # (category=None): type checkers and IDEs flag them, naming what the twin lacks,
 # while runtime warnings come only from the deprecated members. The public name
@@ -488,6 +495,7 @@ class OrderSide(str, Enum):
 # existing serialized values.
 AssetClass = _GeneratedAssetClass
 OrderClass = _GeneratedOrderClass
+OrderStatus = _GeneratedOrderStatus
 OrderType = _GeneratedOrderType
 PositionIntent = _GeneratedPositionIntent
 PositionSide = _GeneratedPositionSide
@@ -495,19 +503,23 @@ TimeInForce = _GeneratedTimeInForce
 
 
 _DEPRECATED_ACTIVITY_TYPES = {
-    name: (
-        f"ActivityType.{name} is deprecated and will be removed in the next release. "
+    "INTPNL": (
+        "ActivityType.INTPNL is deprecated and will be removed in the next release. "
         "It is no longer a valid activity type."
-    )
-    for name in ("CIL", "DIVWH", "EXTRD", "FXTRD", "INTPNL", "MEM", "SWP", "VOF", "WH")
+    ),
+    "SWP": (
+        "ActivityType.SWP is deprecated and will be removed in the next release. "
+        "The API still accepts it in activity_types filters but never returns SWP "
+        "activities."
+    ),
 }
 
 
 @_deprecated(
     "ActivityType is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated ActivityType in a future release. That enum has no CIL, "
-    "DIVWH, EXTRD, FXTRD, INTPNL, MEM, SWP, VOF or WH members, and no "
-    "is_trade_activity or is_str_trade_activity helpers.",
+    "OpenAPI-generated ActivityType in a future release. That enum has no INTPNL "
+    "or SWP members, no MISC or TRANS filter aliases, and no is_trade_activity or "
+    "is_str_trade_activity helpers.",
     category=None,
 )
 class ActivityType(
@@ -519,22 +531,29 @@ class ActivityType(
     Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#enumactivitytype
     for descriptions of each of the types
 
-    CIL, DIVWH, EXTRD, FXTRD, INTPNL, MEM, SWP, VOF, and WH are deprecated and
-    will be removed in the next release. They are no longer valid activity types.
+    INTPNL and SWP are deprecated and will be removed in the next release. INTPNL
+    is no longer a valid activity type. The API still accepts SWP in
+    ``activity_types`` filters but never returns SWP activities.
+
+    MISC and TRANS are filter aliases. Use them in ``activity_types`` filters; a
+    response reports the expanded activity type instead.
 
     .. deprecated:: 0.50.0
-        Will be replaced by the OpenAPI-generated ``ActivityType``, which has none of
-        the deprecated members above and no ``is_trade_activity`` or
-        ``is_str_trade_activity`` helpers.
+        Will be replaced by the OpenAPI-generated ``ActivityType``, which has
+        neither the deprecated members nor the filter aliases above, and no
+        ``is_trade_activity`` or ``is_str_trade_activity`` helpers.
     """
 
     FILL = "FILL"
     ACATC = "ACATC"
     ACATS = "ACATS"
+    ALLOC = "ALLOC"
     CFEE = "CFEE"
     CGD = "CGD"
     CIL = "CIL"
+    CORR = "CORR"
     CSD = "CSD"
+    CSR = "CSR"
     CSW = "CSW"
     DIV = "DIV"
     DIVCGL = "DIVCGL"
@@ -546,14 +565,20 @@ class ActivityType(
     DIVTW = "DIVTW"
     DIVTXEX = "DIVTXEX"
     DIVWH = "DIVWH"
+    DTCS = "DTCS"
+    DVF = "DVF"
+    ECEXP = "ECEXP"
     EXTRD = "EXTRD"
     FEE = "FEE"
+    FIMAT = "FIMAT"
     FOPT = "FOPT"
+    FXCNV = "FXCNV"
     FXTRD = "FXTRD"
     INT = "INT"
     INTNRA = "INTNRA"
     INTPNL = "INTPNL"
     INTTW = "INTTW"
+    INVPNL = "INVPNL"
     JNL = "JNL"
     JNLC = "JNLC"
     JNLS = "JNLS"
@@ -572,8 +597,13 @@ class ActivityType(
     PTR = "PTR"
     REO = "REO"
     REORG = "REORG"
+    SC = "SC"
+    SEG = "SEG"
     SPIN = "SPIN"
     SPLIT = "SPLIT"
+    SSO = "SSO"
+    SSP = "SSP"
+    SUB = "SUB"
     SWP = "SWP"
     TRANS = "TRANS"
     VOF = "VOF"
@@ -606,56 +636,6 @@ class ActivityType(
         """
 
         return value == ActivityType.FILL
-
-
-_DEPRECATED_ORDER_STATUSES = {
-    "PENDING_REVIEW": (
-        "OrderStatus.PENDING_REVIEW is deprecated and will be removed in the next "
-        "release. It is no longer a valid order status."
-    )
-}
-
-
-@_deprecated(
-    "OrderStatus is a temporary compatibility shape and will be replaced by the "
-    "OpenAPI-generated OrderStatus in a future release. That enum has no "
-    "PENDING_REVIEW member.",
-    category=None,
-)
-class OrderStatus(
-    str, Enum, metaclass=_DeprecatingEnumMeta, deprecations=_DEPRECATED_ORDER_STATUSES
-):
-    """
-    Represents the various states an Order can be in.
-
-    please see https://alpaca.markets/docs/api-references/broker-api/trading/orders/#order-status for more info
-
-    PENDING_REVIEW is deprecated and will be removed in the next release.
-    It is no longer a valid order status.
-
-    .. deprecated:: 0.50.0
-        Will be replaced by the OpenAPI-generated ``OrderStatus``, which has no
-        ``PENDING_REVIEW`` member.
-    """
-
-    NEW = "new"
-    PARTIALLY_FILLED = "partially_filled"
-    FILLED = "filled"
-    DONE_FOR_DAY = "done_for_day"
-    CANCELED = "canceled"
-    EXPIRED = "expired"
-    REPLACED = "replaced"
-    PENDING_CANCEL = "pending_cancel"
-    PENDING_REPLACE = "pending_replace"
-    PENDING_REVIEW = "pending_review"
-    ACCEPTED = "accepted"
-    PENDING_NEW = "pending_new"
-    ACCEPTED_FOR_BIDDING = "accepted_for_bidding"
-    STOPPED = "stopped"
-    REJECTED = "rejected"
-    SUSPENDED = "suspended"
-    CALCULATED = "calculated"
-    HELD = "held"
 
 
 @_deprecated(

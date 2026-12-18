@@ -262,3 +262,47 @@ def test_get_account_activities_requires_activity_type(
 
     with pytest.raises(ValueError, match="activity_type"):
         trading_client.get_account_activities()
+
+
+@pytest.mark.parametrize("side", ["buy", "sell", "sell_short"])
+def test_trading_activities_side_parses_the_documented_sides(side):
+    from alpaca.trading._generated.enums import TradingActivitiesSide
+
+    activity = TradingActivities.model_validate({"activity_type": "FILL", "side": side})
+
+    assert activity.side is TradingActivitiesSide(side)
+
+
+def test_trading_activities_side_rejects_an_undocumented_side():
+    # The spec lists side as a closed enum. If the API starts sending another side,
+    # this fails first: widen the type on purpose instead of letting parsing break.
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="side"):
+        TradingActivities.model_validate({"activity_type": "FILL", "side": "buy_minus"})
+
+
+def test_account_activities_by_type_accepts_the_enum(reqmock, trading_client):
+    from alpaca.trading.enums import ActivityType
+
+    reqmock.get(f"{_PAPER}/v2/account/activities/FILL", json=[])
+
+    trading_client.get_account_activities_by_type(ActivityType.FILL)
+
+    assert urlparse(reqmock.last_request.url).path == "/v2/account/activities/FILL"
+
+
+def test_path_ids_cannot_reach_another_endpoint(reqmock, trading_client):
+    reqmock.get(
+        f"{_PAPER}/v2/wallets/transfers/..%2F..%2Forders",
+        json={},
+    )
+
+    trading_client.get_crypto_funding_transfer("../../orders")
+
+    assert (
+        urlparse(reqmock.last_request.url).path
+        == "/v2/wallets/transfers/..%2F..%2Forders"
+    )
+    with pytest.raises(ValueError, match="invalid path segment"):
+        trading_client.get_crypto_funding_transfer("..")

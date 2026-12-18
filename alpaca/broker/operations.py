@@ -18,6 +18,7 @@ from requests import HTTPError
 
 from alpaca.broker._generated.models import CIPInfo as GeneratedCIPInfo
 from alpaca.broker._generated.models import Order as GeneratedOrder
+from alpaca.broker.enums import ActivityType
 from alpaca.broker.models import (
     AcatsAsset,
     AcatsInitiateTransferResponse,
@@ -136,11 +137,21 @@ from alpaca.broker.requests import (
 from alpaca.common import RawData
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import _convert_timeout_errors
+from alpaca.common.utils import path_segment
 
 
 def _resource_id(value: Union[UUID, str]) -> str:
-    """Render a path id without requiring it to be a UUID."""
-    return str(value)
+    """Render a path id without requiring it to be a UUID.
+
+    Enum members are sent as their value, and the id is percent-encoded so it
+    cannot reach another endpoint.
+    """
+    return path_segment(value)
+
+
+def _symbol_segment(value: Union[UUID, str]) -> str:
+    """Render a symbol path value. Like ``_resource_id`` but keeps ``/`` (``BTC/USD``)."""
+    return path_segment(value, allow_slash=True)
 
 
 def _object_or_list(model: type) -> object:
@@ -314,7 +325,7 @@ class BrokerOperations:
 
     def get_account_activities_by_type(
         self,
-        activity_type: Union[UUID, str],
+        activity_type: Union[ActivityType, str],
         filter: Optional[GetAccountActivitiesByTypeRequest] = None,
     ) -> Union[List[Activity], RawData]:
         """Retrieve Account Activities of Specific Type."""
@@ -794,7 +805,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Do Not Exercise an Options Position."""
         response = self.post(
-            f"/trading/accounts/{_resource_id(account_id)}/positions/{_resource_id(symbol_or_contract_id)}/do-not-exercise",
+            f"/trading/accounts/{_resource_id(account_id)}/positions/{_symbol_segment(symbol_or_contract_id)}/do-not-exercise",
             {},
         )
         return response
@@ -804,7 +815,9 @@ class BrokerOperations:
     ) -> Union[PublicCalendarResp, RawData]:
         """Get Market Calendar."""
         response = self.get(
-            f"/calendar/{_resource_id(market)}", self._query(filter), api_version="v2"
+            f"/calendar/{_symbol_segment(market)}",
+            self._query(filter),
+            api_version="v2",
         )
         return self._parse(PublicCalendarResp, response)
 
@@ -826,7 +839,7 @@ class BrokerOperations:
         self, symbol_or_id: Union[UUID, str]
     ) -> Union[OptionContract, RawData]:
         """Get an option contract by ID or Symbol (BETA)."""
-        response = self.get(f"/options/contracts/{_resource_id(symbol_or_id)}")
+        response = self.get(f"/options/contracts/{_symbol_segment(symbol_or_id)}")
         return self._parse(OptionContract, response)
 
     def get_option_contracts(
@@ -850,7 +863,7 @@ class BrokerOperations:
         Returns:
             bytes: The logo image.
         """
-        url = self._base_url + "/v1beta1/logos/" + _resource_id(symbol)
+        url = self._base_url + "/v1beta1/logos/" + _symbol_segment(symbol)
         return self._read_download(url, self._query(logo_filter) or None)
 
     def get_us_corporate_bonds(

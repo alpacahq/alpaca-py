@@ -32,10 +32,10 @@ from alpaca.broker.models.documents import AccountDocument
 from alpaca.common._deprecation import (
     deprecate_compatibility_shape as _deprecate_compatibility_shape,
 )
+from alpaca.common._legacy_models import TradeAccount as BaseTradeAccount
 from alpaca.common.models import ModelWithID
 from alpaca.common.models import ValidateBaseModel as BaseModel
 from alpaca.trading.enums import AccountStatus, AssetClass, TradeConfirmationEmail
-from alpaca.trading.models import TradeAccount as BaseTradeAccount
 
 # Present while an account payload is parsed from the API.
 _TRUSTED_CONTACT_RESPONSE_KEY = "trusted_contact_from_response"

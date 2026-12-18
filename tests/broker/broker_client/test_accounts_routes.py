@@ -10,6 +10,7 @@ from alpaca.broker.client import BrokerClient
 from alpaca.broker.enums import AccountEntities, AccountSubType, AccountType
 from alpaca.broker.models import (
     Account,
+    AccountConfiguration,
     AccountExtended,
     Contact,
     CashInterest,
@@ -1339,12 +1340,13 @@ def test_trade_configuration_methods_return_a_configuration_that_is_the_broker_c
     )
     update = BrokerAccountConfigurations(no_shorting=False)
 
-    # The result is still the deprecated TradeAccountConfiguration, and also the
-    # AccountConfigurations the Broker spec documents for this route.
+    # The result is still the deprecated configuration (the Broker and Trading names
+    # are one class), and also the AccountConfigurations the Broker spec documents.
     for result in (
         client.get_trade_configuration_for_account(account_id),
         client.update_trade_configuration_for_account(account_id, update),
     ):
+        assert isinstance(result, AccountConfiguration)
         assert isinstance(result, TradeAccountConfiguration)
         assert isinstance(result, BrokerAccountConfigurations)
         assert result.max_margin_multiplier == "4"

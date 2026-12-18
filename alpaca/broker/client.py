@@ -20,23 +20,37 @@ from typing_extensions import deprecated as _deprecated
 
 from alpaca.broker.enums import (
     ACHRelationshipStatus,
+    ActivityType as _BrokerActivityType,
     GetRecipientBanksStatusParameter,
     RecipientBankStatus,
 )
 
-# The Broker spec generates its own AccountConfigurations; TradeAccountConfiguration's
-# deprecation names the Trading one. Both are accepted so either type-checks.
-from alpaca.broker.models import AccountConfigurations as _BrokerAccountConfigurations
+from alpaca.broker.models import AccountConfiguration as TradeAccountConfiguration
+from alpaca.broker.models import (
+    AccountConfigurations as _BrokerAccountConfigurations,
+)
 from alpaca.broker.models import Asset as _BrokerAsset
+from alpaca.broker.models import BrokerAsset as Asset
+from alpaca.broker.models import BrokerClock as Clock
+from alpaca.broker.models import BrokerNonTradeActivity as NonTradeActivity
+from alpaca.broker.models import BrokerPortfolioHistory as PortfolioHistory
+from alpaca.broker.models import BrokerPosition as Position
+from alpaca.broker.models import BrokerTradeActivity as TradeActivity
+from alpaca.broker.models import BrokerWatchlist as Watchlist
 from alpaca.broker.models import LegacyCalendarDay as _BrokerLegacyCalendarDay
 from alpaca.broker.models import LegacyClock as _BrokerLegacyClock
 from alpaca.broker.models import (
     Account,
     AccountExtended,
     ACHRelationship,
+    AllAccountsPositions,
     Bank,
+    BaseActivity,
     BaseModel,
     BatchJournalResponse,
+    Calendar,
+    ClosePositionResponse,
+    CorporateActionAnnouncement,
     Journal,
     OptionExerciseResponse,
     Order,
@@ -48,6 +62,10 @@ from alpaca.broker.models import (
     TradeAccount,
     TradeDocument,
     Transfer,
+)
+from alpaca.broker.models.compatibility import (
+    _AccountConfigurationInput,
+    _account_configuration_patch_payload,
 )
 from alpaca.broker.operations import BrokerOperations
 
@@ -112,24 +130,12 @@ from alpaca.common.utils import (
     validate_symbol_or_contract_id,
     validate_uuid_id_param,
 )
-from alpaca.trading.enums import ActivityType
-from alpaca.trading.models import AccountConfiguration as TradeAccountConfiguration
-from alpaca.trading.models import AccountConfigurations as _TradingAccountConfigurations
-from alpaca.trading.models import _account_configuration_patch_payload
-from alpaca.trading.models import (
-    AllAccountsPositions,
-    Asset,
-    BaseActivity,
-    Calendar,
-    Clock,
-    ClosePositionResponse,
-    CorporateActionAnnouncement,
-    NonTradeActivity,
-    PortfolioHistory,
-    Position,
-    TradeActivity,
-    Watchlist,
+
+# Keep the historical input type and deprecated enum aliases for existing imports.
+from alpaca.trading._generated.models import (
+    AccountConfigurations as _TradingAccountConfigurations,
 )
+from alpaca.trading.enums import ActivityType as ActivityType
 from alpaca.trading.requests import (
     CancelOrderResponse,
     ClosePositionRequest,
@@ -576,11 +582,7 @@ class BrokerClient(BrokerOperations, RESTClient):
     def update_trade_configuration_for_account(
         self,
         account_id: Union[UUID, str],
-        config: Union[
-            TradeAccountConfiguration,
-            _TradingAccountConfigurations,
-            _BrokerAccountConfigurations,
-        ],
+        config: _AccountConfigurationInput,
     ) -> Union[_BrokerTradeAccountConfiguration, RawData]:
         """
         Updates an Account with new TradeAccountConfiguration information.
@@ -757,7 +759,7 @@ class BrokerClient(BrokerOperations, RESTClient):
                 "Failed parsing raw activity data, `activity_type` is not present in fields"
             )
 
-        if ActivityType.is_str_trade_activity(data["activity_type"]):
+        if data["activity_type"] == _BrokerActivityType.FILL:
             return _parse_from_response(TradeActivity, data)
         else:
             return _parse_from_response(NonTradeActivity, data)
@@ -1423,8 +1425,8 @@ class BrokerClient(BrokerOperations, RESTClient):
 
         Args:
             filters: Any optional filters to limit the returned market days
-            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.LegacyCalendarDay``
-              instead of the deprecated ``alpaca.trading.models.Calendar``.
+            generated (bool): Pass True for ``alpaca.broker.models.LegacyCalendarDay``.
+              The default response model is ``alpaca.broker.models.Calendar``.
               Defaults to False; a future version will default to True.
               Ignored when the client was built with ``raw_data=True``.
 
@@ -1809,8 +1811,8 @@ class BrokerClient(BrokerOperations, RESTClient):
 
         Args:
             filter (Optional[GetAssetsRequest]): The parameters that can be assets can be queried by.
-            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
-              the deprecated ``alpaca.trading.models.Asset``.
+            generated (bool): Pass True for ``alpaca.broker.models.Asset``.
+              The default response model is ``alpaca.broker.models.BrokerAsset``.
               Defaults to False; a future version will default to True.
               Ignored when the client was built with ``raw_data=True``.
 
@@ -1861,8 +1863,8 @@ class BrokerClient(BrokerOperations, RESTClient):
 
         Args:
             symbol_or_asset_id (Union[UUID, str]): The symbol or asset id for the specified asset
-            generated (bool): Return the Broker API's OpenAPI-generated ``alpaca.broker.models.Asset`` instead of
-              the deprecated ``alpaca.trading.models.Asset``.
+            generated (bool): Pass True for ``alpaca.broker.models.Asset``.
+              The default response model is ``alpaca.broker.models.BrokerAsset``.
               Defaults to False; a future version will default to True.
               Ignored when the client was built with ``raw_data=True``.
 

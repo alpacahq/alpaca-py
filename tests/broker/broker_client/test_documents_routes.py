@@ -6,6 +6,7 @@ from datetime import date
 from typing import List
 
 import pytest
+from requests.exceptions import ReadTimeout
 
 from alpaca.broker.client import BrokerClient
 from alpaca.broker.enums import DocumentType, TradeDocumentType, UploadDocumentMimeType
@@ -264,6 +265,57 @@ def test_download_trade_document_for_account_by_id(reqmock, client: BrokerClient
 
         with open(tempname, mode="r") as file:
             assert file.read() == fake_dl_text
+
+
+def test_download_trade_document_for_account_by_id_ignores_client_timeout(
+    reqmock, tmp_path
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
+    fake_dl_url = f"https://fake-dl.com/{document_id}"
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value
+        + f"/v1/accounts/{account_id}/documents/{document_id}/download",
+        status_code=301,
+        headers={"Location": fake_dl_url},
+    )
+    reqmock.get(fake_dl_url, text="document")
+    client = BrokerClient("key-id", "secret-key", sandbox=True, timeout=2.5)
+
+    client.download_trade_document_for_account_by_id(
+        account_id=account_id,
+        document_id=document_id,
+        file_path=str(tmp_path / "test.pdf"),
+    )
+
+    assert [sent.timeout for sent in reqmock.request_history] == [None, None]
+
+
+@pytest.mark.parametrize("existing_file", [False, True])
+def test_w8ben_download_timeout_preserves_destination(
+    reqmock, stalled_response_body, tmp_path, existing_file
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value
+        + f"/v1/accounts/{account_id}/documents/w8ben/{document_id}/download",
+        raw=stalled_response_body,
+    )
+    client = BrokerClient("key-id", "secret-key", sandbox=True, timeout=0.5)
+    destination = tmp_path / "test.pdf"
+    if existing_file:
+        destination.write_bytes(b"original PDF")
+
+    with pytest.raises(ReadTimeout, match="Read timed out"):
+        client.download_w8ben_document_for_account_by_id(
+            account_id, document_id, str(destination)
+        )
+
+    assert reqmock.call_count == 1
+    if existing_file:
+        assert destination.read_bytes() == b"original PDF"
+    assert list(tmp_path.iterdir()) == ([destination] if existing_file else [])
 
 
 def test_download_trade_document_for_account_by_id_raises_when_retries_exhausted(

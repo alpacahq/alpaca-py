@@ -1564,9 +1564,7 @@ class NewsImage(ValidateBaseModel):
     """
 
     size: NewsImageSize
-    url: Annotated[str, Field(min_length=1, strict=True)] = Field(
-        description="URL to image from news article."
-    )
+    url: StrictStr = Field(description="URL to image from news article.")
 
 
 class NewsResp(ValidateBaseModel):

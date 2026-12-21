@@ -53,9 +53,9 @@ def builds_from_response(func: _F) -> _F:
 def build_from_response(cls: "type[_M]", data: Mapping[str, Any]) -> _M:
     """Build ``cls`` from an API response through its normal ``__init__``.
 
-    Compatibility shapes warn when users instantiate them directly. Clients use this
-    helper so returning a shape stays silent, while custom ``__init__`` logic (such
-    as Calendar's time parsing) still runs.
+    Deprecated types with a renamed replacement warn when users instantiate them
+    directly. Clients use this helper so returning one stays silent, while custom
+    ``__init__`` logic (such as Calendar's time parsing) still runs.
     """
     with building_from_response():
         return cls(**data)
@@ -86,23 +86,27 @@ def compatibility_shape_message(name: str) -> str:
 def deprecate_compatibility_shape(cls: _T) -> _T:
     """Mark a hand-written public type that shares a name with a generated replacement.
 
-    Temporary: type checkers (PEP 702) do not see the ``deprecated`` applied here.
-    New code should use a literal ``@deprecated(MESSAGE, category=None)`` above
-    ``@warn_on_direct_instantiation(MESSAGE)`` instead. This shim exists only so
-    later branches in the release stack that still import it keep working, and
-    should be removed once those callers are migrated.
+    The deprecation is static only (``category=None``): there is no runtime warning.
+    The generated replacement has the same name and is not public yet, so users have
+    nothing to migrate to, and a warning they cannot act on only breaks callers that
+    run with warnings as errors. The public name switches to the generated type once
+    it replaces the shape. Same-name enums follow the same rule.
 
-    Not for enums: enum lookup never calls ``__init__``, so nothing would warn, and an
-    enum shape deprecates only the members its generated twin lacks.
+    Temporary: type checkers (PEP 702) do not see the ``deprecated`` applied here.
+    New code should use a literal ``@deprecated(MESSAGE, category=None)`` instead.
+    This shim exists only so later branches in the release stack that still import
+    it keep working, and should be removed once those callers are migrated.
     """
-    message = compatibility_shape_message(cls.__name__)
-    return warn_on_direct_instantiation(message)(
-        deprecated(message, category=None)(cls)
-    )
+    return deprecated(compatibility_shape_message(cls.__name__), category=None)(cls)
 
 
 def warn_on_direct_instantiation(message: str):
-    """Warn when the decorated compatibility class itself is instantiated.
+    """Warn when the decorated deprecated class itself is instantiated.
+
+    Use it only for types whose replacement has a different public name (for example
+    MarketOrderRequest, replaced by CreateOrderRequest), so the warning tells users
+    what to switch to. Same-name compatibility shapes stay static-only; see
+    ``deprecate_compatibility_shape``.
 
     Unlike ``typing_extensions.deprecated``, this does not warn when a subclass is
     declared. That distinction matters for compatibility bases such as OrderRequest,
@@ -114,7 +118,7 @@ def warn_on_direct_instantiation(message: str):
 
         @deprecated(MESSAGE, category=None)
         @warn_on_direct_instantiation(MESSAGE)
-        class CreateWatchlistRequest: ...
+        class MarketOrderRequest: ...
 
     Not for enums: enum lookup never calls ``__init__``, so nothing would warn, and an
     enum shape deprecates only the members its generated twin lacks.

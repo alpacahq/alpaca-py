@@ -177,6 +177,8 @@ Document the parameter as "Defaults to False; a future version will default to T
 
 The flag is a one-step migration for users. A later release changes the default to `True`; calls that pass `generated=True` keep working unchanged, and `generated=False` keeps returning the deprecated model until it is removed. Add a case for each new method, with either pattern, to `tests/type_checks/generated_overloads.py`.
 
+Models and requests follow the same split. A class replaced by a differently named one, such as `MarketOrderRequest` (replaced by `CreateOrderRequest`), gets a literal `@_deprecated(message, category=None)` and `@_warn_on_direct_instantiation(message)` with the same message: users see a runtime warning that tells them what to switch to when they instantiate it, and clients stay silent when they build it from an API response. A class that keeps its public name when its generated twin replaces it (a compatibility shape, such as `Order` in `alpaca/trading/models.py`) gets only the literal `@_deprecated(message, category=None)`, with the shape sentence as its message. There is nothing to migrate to yet, so a runtime warning would only break callers that run with warnings as errors, for example test suites that build fake `Order` objects.
+
 To deprecate a model field, use Pydantic's `Field(deprecated="...")` and keep the field's existing type and default. Pydantic warns when the field is read and stays silent during parsing and serialization, as `Asset.easy_to_borrow` in `alpaca/trading/models.py` does.
 
 ### OpenAPI code generation

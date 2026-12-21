@@ -119,9 +119,19 @@ def test_include_event_id_reads_cursor_from_payload(
 
     assert all(isinstance(event, StreamEvent) for event in events)
     assert [event.cursor for event in events] == [ULID_1, ULID_2]
-    # Documented frames carry no SSE id, so ``id`` stays empty.
-    assert [event.id for event in events] == [None, None]
     assert [event.event for event in events] == ["message", "message"]
+
+
+def test_stream_event_has_no_id_attribute(reqmock, client: BrokerClient):
+    # Documented frames carry no SSE id. Resuming from an ``id`` attribute would
+    # silently send no cursor, so it does not exist: using it fails loudly.
+    reqmock.get(f"{BASE}/v2/events/trades", text=V2_BODY)
+
+    event = next(client.get_trade_events(include_event_id=True))
+
+    assert "id" not in StreamEvent.model_fields
+    with pytest.raises(AttributeError):
+        event.id  # noqa: B018
 
 
 @pytest.mark.parametrize(

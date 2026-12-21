@@ -252,8 +252,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
           "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       },
       {
@@ -261,8 +260,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
           "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ],
@@ -272,8 +270,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
           "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       },
       {
@@ -281,8 +278,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
           "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ],
@@ -292,8 +288,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
           "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       },
       {
@@ -301,8 +296,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
           "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ],
@@ -312,8 +306,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6D",
           "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ],
@@ -323,8 +316,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
           "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       },
       {
@@ -332,8 +324,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
           "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ],
@@ -343,8 +334,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
           "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       },
       {
@@ -352,8 +342,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6D",
           "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ],
@@ -363,8 +352,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
           "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       },
       {
@@ -372,8 +360,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
           "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ],
@@ -383,8 +370,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
           "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       },
       {
@@ -392,8 +378,7 @@
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
           "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message",
-          "id": null
+          "event": "message"
         }
       }
     ]

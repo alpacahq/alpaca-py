@@ -1,6 +1,17 @@
 import base64
 import json
-from typing import Any, Callable, Dict, Iterator, List, Optional, Type, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Literal,
+    Optional,
+    Type,
+    Union,
+    overload,
+)
 from uuid import UUID
 
 import sseclient
@@ -1972,12 +1983,36 @@ class BrokerClient(RESTClient):
 
     # ############################## EVENTS ################################# #
 
+    @overload
+    def get_account_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Iterator: ...
+
+    @overload
+    def get_account_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Iterator[StreamEvent]: ...
+
+    @overload
+    def get_account_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Iterator[Union[str, StreamEvent]]: ...
+
     def get_account_status_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator:
+    ) -> Iterator[Union[str, StreamEvent]]:
         """
         Subscribes to SSE stream for account status events.
 
@@ -1998,12 +2033,36 @@ class BrokerClient(RESTClient):
             strict=include_event_id,
         )
 
+    @overload
+    def get_trade_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Iterator: ...
+
+    @overload
+    def get_trade_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Iterator[StreamEvent]: ...
+
+    @overload
+    def get_trade_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Iterator[Union[str, StreamEvent]]: ...
+
     def get_trade_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator:
+    ) -> Iterator[Union[str, StreamEvent]]:
         """
         Subscribes to SSE stream for trade events.
 
@@ -2051,13 +2110,40 @@ class BrokerClient(RESTClient):
             strict=legacy_v1 or include_event_id,
         )
 
+    @overload
+    def get_journal_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+        api_version: Optional[str] = None,
+    ) -> Iterator: ...
+
+    @overload
+    def get_journal_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+        api_version: Optional[str] = None,
+    ) -> Iterator[StreamEvent]: ...
+
+    @overload
+    def get_journal_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+        api_version: Optional[str] = None,
+    ) -> Iterator[Union[str, StreamEvent]]: ...
+
     def get_journal_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
         api_version: Optional[str] = None,
-    ) -> Iterator:
+    ) -> Iterator[Union[str, StreamEvent]]:
         """
         Subscribes to SSE stream for journal status events.
 
@@ -2101,6 +2187,30 @@ class BrokerClient(RESTClient):
             strict=include_event_id or api_version is not None,
         )
 
+    @overload
+    def get_transfer_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Iterator: ...
+
+    @overload
+    def get_transfer_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Iterator[StreamEvent]: ...
+
+    @overload
+    def get_transfer_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Iterator[Union[str, StreamEvent]]: ...
+
     @_deprecated(
         "get_transfer_events is deprecated and will be removed in a future version. "
         "The legacy transfer events endpoint (GET /v1/events/transfers/status) is deprecated; "
@@ -2111,7 +2221,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator:
+    ) -> Iterator[Union[str, StreamEvent]]:
         """
         .. deprecated:: 0.45.0
             The legacy transfer events endpoint this method calls (GET /v1/events/transfers/status)
@@ -2137,12 +2247,36 @@ class BrokerClient(RESTClient):
             strict=include_event_id,
         )
 
+    @overload
+    def get_non_trading_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Iterator: ...
+
+    @overload
+    def get_non_trading_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Iterator[StreamEvent]: ...
+
+    @overload
+    def get_non_trading_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Iterator[Union[str, StreamEvent]]: ...
+
     def get_non_trading_activity_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator:
+    ) -> Iterator[Union[str, StreamEvent]]:
         """
         Subscribes to SSE stream for non trading activity events.
 
@@ -2223,7 +2357,6 @@ class BrokerClient(RESTClient):
             if include_event_id:
                 yield StreamEvent(
                     cursor=self._event_cursor(event.data, event.id),
-                    id=event.id,
                     event=event.event,
                     data=event.data,
                 )

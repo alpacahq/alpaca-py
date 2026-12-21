@@ -9,6 +9,7 @@ from alpaca.common import RawData
 from alpaca.common.enums import BaseURL
 from alpaca.common.rest import RESTClient
 from alpaca.common.utils import (
+    encode_path_symbol,
     validate_symbol_or_asset_id,
     validate_symbol_or_contract_id,
     validate_uuid_id_param,
@@ -261,7 +262,7 @@ class TradingClient(RESTClient):
             Position: Open position of the asset.
         """
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
-        response = self.get(f"/positions/{symbol_or_asset_id}")
+        response = self.get(f"/positions/{encode_path_symbol(symbol_or_asset_id)}")
 
         if self._use_raw_data:
             return response
@@ -314,7 +315,7 @@ class TradingClient(RESTClient):
         """
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
         response = self.delete(
-            f"/positions/{symbol_or_asset_id}",
+            f"/positions/{encode_path_symbol(symbol_or_asset_id)}",
             close_options.to_request_fields() if close_options else {},
         )
 
@@ -410,7 +411,7 @@ class TradingClient(RESTClient):
 
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
 
-        response = self.get(f"/assets/{symbol_or_asset_id}")
+        response = self.get(f"/assets/{encode_path_symbol(symbol_or_asset_id)}")
 
         if self._use_raw_data:
             return response
@@ -665,7 +666,7 @@ class TradingClient(RESTClient):
         """
         watchlist_id = validate_uuid_id_param(watchlist_id, "watchlist_id")
 
-        result = self.delete(f"/watchlists/{watchlist_id}/{symbol}")
+        result = self.delete(f"/watchlists/{watchlist_id}/{encode_path_symbol(symbol)}")
 
         if self._use_raw_data:
             return result

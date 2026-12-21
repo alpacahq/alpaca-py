@@ -13,7 +13,9 @@ class StreamEvent(BaseModel):
     with ``include_event_id=True``.
 
     To resume a stream after a disconnect, pass the ``cursor`` of the last event you
-    processed as ``GetEventsRequest.since_ulid``. Alpaca documents that a restarted
+    processed as ``GetEventsRequest.since_ulid`` and call the same method with
+    ``include_event_id=True`` again: that is what makes the client send it under the
+    v2 name (``since_id``) on v2 endpoints. Alpaca documents that a restarted
     stream can deliver some events again, so skip events whose cursor you have
     already handled.
 

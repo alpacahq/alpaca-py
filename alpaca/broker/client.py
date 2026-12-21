@@ -2013,9 +2013,11 @@ class BrokerClient(RESTClient):
         ``/{api_version}/events/trades`` as before.
 
         Use ``since``/``until`` (dates) or ``since_ulid``/``until_ulid`` (event ULIDs)
-        on the filter to choose where in the event history to start. On the v2
-        endpoint the ULIDs are sent as ``since_id``/``until_id``, which is what v2
-        expects.
+        on the filter to choose where in the event history to start. v2 takes ULIDs
+        as ``since_id``/``until_id``, so the ULIDs are sent under those names when the
+        client is on ``v1`` (the default) or ``include_event_id`` is set. A client
+        built with ``api_version="v2"`` that does not set ``include_event_id`` sends
+        them unchanged, as before.
 
         Raises:
             ValueError: On the v2 endpoint, when the client is on ``v1`` or

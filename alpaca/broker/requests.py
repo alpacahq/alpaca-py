@@ -1145,10 +1145,14 @@ class GetEventsRequest(NonEmptyRequest):
         until_id (Optional[int]): Only return events at or before this id. Deprecated and available only to
           select broker partners; will be removed in a future release, before the 2027-02-15 sunset.
           Use until_ulid instead.
-        since_ulid (Optional[str]): Only return events at or after this ULID. On v2 events
-          endpoints the client sends this as ``since_id``, which is the name v2 uses for ULIDs.
-        until_ulid (Optional[str]): Only return events at or before this ULID. On v2 events
-          endpoints the client sends this as ``until_id``.
+        since_ulid (Optional[str]): Only return events at or after this ULID. v2 events
+          endpoints take ULIDs as ``since_id`` instead. ``BrokerClient`` renames it for v2
+          when the call sets ``include_event_id=True``, when ``get_journal_events`` is
+          given an explicit ``api_version``, and for ``get_trade_events`` on a client on
+          the default ``v1`` API version. Other calls send it unchanged, as before, so on a
+          client built with ``api_version="v2"`` pass ``include_event_id=True``.
+        until_ulid (Optional[str]): Only return events at or before this ULID. Renamed to
+          ``until_id`` for v2 in the same cases as ``since_ulid``.
     """
 
     id: Optional[str] = None

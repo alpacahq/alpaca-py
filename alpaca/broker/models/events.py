@@ -26,8 +26,10 @@ class StreamEvent(BaseModel):
     Attributes:
         cursor (Optional[str]): The event ULID to resume from. Read from the event
           payload (``event_ulid``, or a string ``event_id`` on v2 endpoints), falling
-          back to the SSE ``id`` field. ``None`` when the event carries no ULID, so
-          check it before resuming from it.
+          back to the SSE ``id`` field. Every documented event payload carries its
+          ULID, so this is set for normal events. It is ``None`` only for a frame
+          the client cannot read a ULID from, such as one whose ``data`` is not a
+          JSON object; resuming from it would send no cursor.
         event (str): The SSE event type. Defaults to ``"message"`` when the server does not
           send one.
         data (str): The raw event payload, usually a JSON document.

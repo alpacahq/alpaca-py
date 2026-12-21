@@ -2068,15 +2068,15 @@ class BrokerClient(RESTClient):
 
         The legacy v1 trade events endpoint has been removed and returns 404, so a
         client on the default ``v1`` API version uses GET /v2/events/trades. A client
-        built with another ``api_version`` (e.g. ``"v2"``) keeps calling
-        ``/{api_version}/events/trades`` as before.
+        built with another ``api_version`` (e.g. ``"v2"``) calls
+        ``/{api_version}/events/trades``.
 
         Use ``since``/``until`` (dates) or ``since_ulid``/``until_ulid`` (event ULIDs)
         on the filter to choose where in the event history to start. v2 takes ULIDs
         as ``since_id``/``until_id``, so the ULIDs are sent under those names when the
         client is on ``v1`` (the default) or ``include_event_id`` is set. A client
         built with ``api_version="v2"`` that does not set ``include_event_id`` sends
-        them unchanged, as before.
+        them as ``since_ulid``/``until_ulid``, which v2 does not recognize.
 
         Raises:
             ValueError: On the v2 endpoint, when the client is on ``v1`` or

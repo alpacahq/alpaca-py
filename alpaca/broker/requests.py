@@ -1149,8 +1149,9 @@ class GetEventsRequest(NonEmptyRequest):
           endpoints take ULIDs as ``since_id`` instead. ``BrokerClient`` renames it for v2
           when the call sets ``include_event_id=True``, when ``get_journal_events`` is
           given an explicit ``api_version``, and for ``get_trade_events`` on a client on
-          the default ``v1`` API version. Other calls send it unchanged, as before, so on a
-          client built with ``api_version="v2"`` pass ``include_event_id=True``.
+          the default ``v1`` API version. Other calls send it as ``since_ulid``, which v2
+          endpoints do not recognize, so on a client built with ``api_version="v2"`` pass
+          ``include_event_id=True``.
         until_ulid (Optional[str]): Only return events at or before this ULID. Renamed to
           ``until_id`` for v2 in the same cases as ``since_ulid``.
     """

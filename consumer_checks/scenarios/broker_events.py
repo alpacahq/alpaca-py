@@ -41,26 +41,26 @@ POSITIONS = {
 @scenario(
     covers=[
         "BrokerClient.get_account_status_events",
-        "BrokerClient.get_trade_events",
         "BrokerClient.get_journal_events",
         "BrokerClient.get_transfer_events",
         "BrokerClient.get_non_trading_activity_events",
     ],
     credentials=BROKER,
-    stub_responses=[SSE, SSE, SSE, SSE, SSE],
+    stub_responses=[SSE, SSE, SSE, SSE],
 )
 def event_stream_requests(ctx: Context) -> Dict[str, Any]:
     window = GetEventsRequest(since=date(2024, 3, 1), until=date(2024, 3, 8))
+    # get_trade_events moved to /v2/events/trades (v1 returns 404), so it has
+    # its own scenario in broker_events_v2, recorded with the release that has it.
     streams = [
         ctx.broker.get_account_status_events(window),
-        ctx.broker.get_trade_events(window),
         ctx.broker.get_journal_events(window),
         ctx.broker.get_transfer_events(window),
         ctx.broker.get_non_trading_activity_events(window),
     ]
     # The client yields the SSE ``data`` field, already a string.
     events = [next(stream) for stream in streams]
-    assert events == ['{"status": "ACTIVE"}'] * 5
+    assert events == ['{"status": "ACTIVE"}'] * 4
     return {"events": events}
 
 

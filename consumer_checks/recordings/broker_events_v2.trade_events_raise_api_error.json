@@ -1,0 +1,62 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/trades"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "code": 42210000,
+            "message": "invalid since_id"
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 422
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "code": 42210000,
+    "status_code": 422
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "broker_events_v2.trade_events_raise_api_error",
+  "scenario_sha256": "188e790bf6310688e9b50973ade0ddb4b2276eaf0695a3a80b98f78c64b98774",
+  "vars": {}
+}

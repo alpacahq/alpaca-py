@@ -1,0 +1,412 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v1/events/accounts/status"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}\n\n:heartbeat\n\ndata: {\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v1/events/journals/status"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}\n\n:heartbeat\n\ndata: {\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v1/events/transfers/status"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}\n\n:heartbeat\n\ndata: {\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_ulid",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v1/events/nta"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}\n\n:heartbeat\n\ndata: {\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/trades"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/journals/status"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6C"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/trades"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "account_status": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
+          "event": "message",
+          "id": null
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ],
+    "journals_v1": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
+          "event": "message",
+          "id": null
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ],
+    "journals_v2": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}",
+          "event": "message",
+          "id": null
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ],
+    "new": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6D",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ],
+    "nta": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
+          "event": "message",
+          "id": null
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ],
+    "resumed": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
+          "event": "message",
+          "id": null
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6D",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ],
+    "trades": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}",
+          "event": "message",
+          "id": null
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ],
+    "transfers": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
+          "event": "message",
+          "id": null
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
+          "event": "message",
+          "id": null
+        }
+      }
+    ]
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "broker_events_v2.event_streams_resume_from_event_id",
+  "scenario_sha256": "0a1d271bf476b1b0922bae986c74fb0a8944b11f3c89392c455a55df709609a8",
+  "vars": {}
+}

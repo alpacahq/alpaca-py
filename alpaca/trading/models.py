@@ -153,12 +153,20 @@ from alpaca.trading.enums import (
 
 @_deprecated(
     "Asset is deprecated and will be removed in a future version. Please use `Assets` "
-    "instead.",
+    "instead, or `alpaca.broker.models.Asset` with BrokerClient: pass generated=True "
+    "to the client methods that return Asset. The replacement has no easy_to_borrow "
+    "(read borrow_status, which is None when the API omits it, as it does for crypto), "
+    "and its min_order_size, min_trade_increment and price_increment are decimal "
+    "strings, not floats.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "Asset is deprecated and will be removed in a future version. Please use `Assets` "
-    "instead."
+    "instead, or `alpaca.broker.models.Asset` with BrokerClient: pass generated=True "
+    "to the client methods that return Asset. The replacement has no easy_to_borrow "
+    "(read borrow_status, which is None when the API omits it, as it does for crypto), "
+    "and its min_order_size, min_trade_increment and price_increment are decimal "
+    "strings, not floats."
 )
 class Asset(ModelWithID):
     """
@@ -168,7 +176,12 @@ class Asset(ModelWithID):
     For more info, visit https://alpaca.markets/docs/api-references/trading-api/assets/
 
     .. deprecated:: 0.50.0
-        Please use `Assets` instead.
+        Please use `Assets` instead. ``TradingClient.get_asset`` and ``get_all_assets``
+        return it with ``generated=True``; ``BrokerClient`` returns the Broker API's
+        ``alpaca.broker.models.Asset``. The replacement has no ``easy_to_borrow``:
+        read ``borrow_status``, which is ``None`` when the API omits it, as it does
+        for crypto. Its ``min_order_size``, ``min_trade_increment`` and
+        ``price_increment`` are decimal strings, not floats.
 
     Attributes:
         id (UUID): Unique id of asset
@@ -593,19 +606,25 @@ class Watchlist(ModelWithID):
 
 @_deprecated(
     "Clock is deprecated and will be removed in a future version. Please use "
-    "`LegacyClock` instead.",
+    "`LegacyClock` instead, or `alpaca.broker.models.LegacyClock` with BrokerClient: "
+    "every Clock the client returns is already one. The fields are unchanged.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "Clock is deprecated and will be removed in a future version. Please use "
-    "`LegacyClock` instead."
+    "`LegacyClock` instead, or `alpaca.broker.models.LegacyClock` with BrokerClient: "
+    "every Clock the client returns is already one. The fields are unchanged."
 )
-class Clock(BaseModel):
+class Clock(LegacyClock):
     """
     The market clock for US equity markets. Timestamps are in eastern time.
 
     .. deprecated:: 0.50.0
-        Please use `LegacyClock` instead.
+        Please use `LegacyClock` instead. Clock is a subclass of LegacyClock with the
+        same fields, so the Clock that ``TradingClient.get_clock`` returns can be
+        annotated and used as a LegacyClock. ``BrokerClient.get_clock`` returns one that
+        is also an ``alpaca.broker.models.LegacyClock``. A future version returns the
+        generated class itself.
 
     Attributes:
         timestamp (datetime): The current timestamp.
@@ -622,19 +641,33 @@ class Clock(BaseModel):
 
 @_deprecated(
     "Calendar is deprecated and will be removed in a future version. Please use "
-    "`CalendarDay` instead.",
+    "`LegacyCalendarDay` instead, or `alpaca.broker.models.LegacyCalendarDay` with "
+    "BrokerClient: pass generated=True to the client methods that return Calendar. "
+    "The replacement names the date var_date, keeps open and close as 'HH:MM' "
+    "strings instead of datetimes, and requires session_open, session_close and "
+    "settlement_date.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "Calendar is deprecated and will be removed in a future version. Please use "
-    "`CalendarDay` instead."
+    "`LegacyCalendarDay` instead, or `alpaca.broker.models.LegacyCalendarDay` with "
+    "BrokerClient: pass generated=True to the client methods that return Calendar. "
+    "The replacement names the date var_date, keeps open and close as 'HH:MM' "
+    "strings instead of datetimes, and requires session_open, session_close and "
+    "settlement_date."
 )
 class Calendar(BaseModel):
     """
     The market calendar for equity markets. Describes the market open and close time on a given day.
 
     .. deprecated:: 0.50.0
-        Please use `CalendarDay` instead.
+        Please use `LegacyCalendarDay` instead. ``TradingClient.get_calendar`` returns
+        it with ``generated=True``; ``BrokerClient.get_calendar`` returns the Broker
+        API's ``alpaca.broker.models.LegacyCalendarDay``. The replacement names the
+        date ``var_date`` (``date`` is only its JSON alias), keeps ``open`` and
+        ``close`` as ``"HH:MM"`` strings instead of datetimes, and requires
+        ``session_open``, ``session_close`` and ``settlement_date``. ``CalendarDay``
+        is the v3 per-market calendar, returned by ``get_v3_calendar``.
 
     Attributes:
         date (date): The trading date.

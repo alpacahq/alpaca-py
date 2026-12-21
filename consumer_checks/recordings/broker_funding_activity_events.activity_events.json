@@ -1,0 +1,154 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since",
+            "2025-01-21T21:00:00Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2beta1/events/activities"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FEE\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FILL\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2beta1/events/activities"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FEE\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FILL\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2beta1/events/activities"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "code": 42210000,
+            "message": "invalid since_id"
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 422
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "by_cursor": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FEE\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}",
+          "event": "message"
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FILL\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}",
+          "event": "message"
+        }
+      }
+    ],
+    "by_time": [
+      "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FEE\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}",
+      "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FILL\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}"
+    ],
+    "error": {
+      "code": 42210000,
+      "status_code": 422
+    }
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "broker_funding_activity_events.activity_events",
+  "scenario_sha256": "9ae63805d499d5c525bcc2185e7e6550bc2c29abb972149de9b4104eae3a45b1",
+  "vars": {}
+}

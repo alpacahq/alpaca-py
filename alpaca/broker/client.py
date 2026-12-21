@@ -2214,7 +2214,7 @@ class BrokerClient(RESTClient):
     @_deprecated(
         "get_transfer_events is deprecated and will be removed in a future version. "
         "The legacy transfer events endpoint (GET /v1/events/transfers/status) is deprecated; "
-        "use GET /v2/events/funding/status instead",
+        "use get_funding_status_events (GET /v2/events/funding/status) instead",
     )
     def get_transfer_events(
         self,
@@ -2226,7 +2226,8 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             The legacy transfer events endpoint this method calls (GET /v1/events/transfers/status)
             is deprecated and only available to existing broker partners.
-            Please use GET /v2/events/funding/status instead.
+            Please use ``get_funding_status_events`` (GET /v2/events/funding/status)
+            instead. Its events use a different schema.
 
         Subscribes to SSE stream for transfer status events.
 
@@ -2280,6 +2281,10 @@ class BrokerClient(RESTClient):
         """
         Subscribes to SSE stream for non trading activity events.
 
+        Alpaca documents the activities stream (``get_activity_events``, GET
+        /v2beta1/events/activities) as the successor of this stream, with a richer
+        schema that also covers trade activities.
+
         Args:
             filter: The arguments for filtering the events stream.
             include_event_id: If True, yield ``StreamEvent`` objects that carry the SSE
@@ -2295,6 +2300,128 @@ class BrokerClient(RESTClient):
             filter,
             include_event_id,
             strict=include_event_id,
+        )
+
+    @overload
+    def get_funding_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Iterator[str]: ...
+
+    @overload
+    def get_funding_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Iterator[StreamEvent]: ...
+
+    @overload
+    def get_funding_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Iterator[Union[str, StreamEvent]]: ...
+
+    def get_funding_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool = False,
+    ) -> Iterator[Union[str, StreamEvent]]:
+        """
+        Subscribes to SSE stream for funding status events.
+
+        Uses GET /v2/events/funding/status, which streams status changes of funding
+        entities (such as ACH relationships, banks and transfers) as Alpaca's
+        backoffice processes them, for end-user and firm accounts. It replaces the
+        deprecated ``get_transfer_events``, with a different event schema.
+
+        Use ``since``/``until`` (dates) or ``since_ulid``/``until_ulid`` (event ULIDs)
+        to choose where in the event history to start. Without ``since`` or
+        ``since_ulid`` the stream only sends new events.
+
+        Args:
+            filter: The arguments for filtering the events stream. Pass a ULID cursor
+              as ``since_ulid``/``until_ulid``; it is sent as ``since_id``/``until_id``,
+              the names this endpoint uses.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event cursor to resume from, instead of the bare event data strings.
+
+        Raises:
+            ValueError: If the filter sets integer ``since_id``/``until_id`` (this
+              endpoint only accepts ULIDs), or a date and a ULID for the same bound.
+            APIError: If the API returns an error status.
+
+        Returns:
+            Iterator: Yields events as they arrive
+        """
+        yield from self._stream_events(
+            "/v2/events/funding/status", filter, include_event_id, strict=True
+        )
+
+    @overload
+    def get_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Iterator[str]: ...
+
+    @overload
+    def get_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Iterator[StreamEvent]: ...
+
+    @overload
+    def get_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Iterator[Union[str, StreamEvent]]: ...
+
+    def get_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool = False,
+    ) -> Iterator[Union[str, StreamEvent]]:
+        """
+        Subscribes to SSE stream for account activity events.
+
+        Uses GET /v2beta1/events/activities, which streams account activities
+        (trade and non-trade, such as fees). Alpaca documents it as the successor of
+        the non-trading activities stream (``get_non_trading_activity_events``).
+
+        Use ``since``/``until`` (``YYYY-MM-DD`` dates, or RFC3339 timestamps as
+        strings) or ``since_ulid``/``until_ulid`` (event ULIDs) to choose where in
+        the event history to start. Without ``since`` or ``since_ulid`` the stream
+        only sends new events.
+
+        Args:
+            filter: The arguments for filtering the events stream. Pass a ULID cursor
+              as ``since_ulid``/``until_ulid``; it is sent as ``since_id``/``until_id``,
+              the names this endpoint uses.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event cursor to resume from, instead of the bare event data strings.
+
+        Raises:
+            ValueError: If the filter sets integer ``since_id``/``until_id`` (this
+              endpoint only accepts ULIDs), or a date and a ULID for the same bound.
+            APIError: If the API returns an error status.
+
+        Returns:
+            Iterator: Yields events as they arrive
+        """
+        yield from self._stream_events(
+            "/v2beta1/events/activities", filter, include_event_id, strict=True
         )
 
     def _stream_events(

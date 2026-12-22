@@ -697,13 +697,14 @@ class GetCorporateAnnouncementsRequest(NonEmptyRequest):
 
     @model_validator(mode="before")
     def root_validator(cls, values: dict) -> dict:
-        since = pd.Timestamp(values.get("since")).date()
-        until = pd.Timestamp(values.get("until")).date()
+        # A missing or null date becomes NaT. Skip it here so Pydantic reports the field.
+        since = pd.Timestamp(values.get("since"))
+        until = pd.Timestamp(values.get("until"))
 
         if (
-            since is not None
-            and until is not None
-            and (until - since) > timedelta(days=90)
+            not pd.isna(since)
+            and not pd.isna(until)
+            and (until.date() - since.date()) > timedelta(days=90)
         ):
             raise ValueError("The date range is limited to 90 days.")
 

@@ -1,0 +1,158 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since",
+            "2025-01-01"
+          ],
+          [
+            "until",
+            "2025-01-31"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/funding/status"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"QUEUED\", \"status_to\": \"SUBMITTED\"}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"SUBMITTED\", \"status_to\": \"COMPLETE\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/funding/status"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"QUEUED\", \"status_to\": \"SUBMITTED\"}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"SUBMITTED\", \"status_to\": \"COMPLETE\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6B"
+          ],
+          [
+            "until_id",
+            "01K66Z3M4X8Q2R7T9V1W3Y5A6Z"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/funding/status"
+      },
+      "response": {
+        "body": {
+          "json": {
+            "code": 42210000,
+            "message": "invalid since_id"
+          }
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 422
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "by_cursor": [
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"QUEUED\", \"status_to\": \"SUBMITTED\"}",
+          "event": "message"
+        }
+      },
+      {
+        "__type__": "StreamEvent",
+        "fields": {
+          "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"SUBMITTED\", \"status_to\": \"COMPLETE\"}",
+          "event": "message"
+        }
+      }
+    ],
+    "by_date": [
+      "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"QUEUED\", \"status_to\": \"SUBMITTED\"}",
+      "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"SUBMITTED\", \"status_to\": \"COMPLETE\"}"
+    ],
+    "error": {
+      "code": 42210000,
+      "status_code": 422
+    }
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "broker_funding_activity_events.funding_status_events",
+  "scenario_sha256": "342cf0507a6dee8a723dbad95b014799a9f5fc3eb5d6d1e95b22b991828cb1c4",
+  "vars": {}
+}

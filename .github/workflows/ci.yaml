@@ -93,7 +93,8 @@ jobs:
         run: poetry run pytest
 
   # poetry.lock pins a newer websockets release, but pyproject.toml allows
-  # websockets>=15.0, so verify the stream handshake and unit tests on the floor.
+  # websockets>=15.0, so run the full suite (including the local handshake tests)
+  # on the floor.
   tests-ci-websockets-floor:
     runs-on: ubuntu-latest
     steps:
@@ -109,13 +110,8 @@ jobs:
         run: poetry install
       - name: install websockets==15.0
         run: poetry run pip install "websockets==15.0"
-      - name: run websocket floor tests
-        run: >-
-          poetry run pytest
-          tests/data/test_websockets.py
-          tests/trading/test_trading_stream.py
-          tests/test_websockets_local_handshake.py
-          tests/live/test_streaming_helpers.py
+      - name: run tests
+        run: poetry run pytest
 
   api-breakage:
     # Report only: some breaking changes are intended. Findings go to the job summary

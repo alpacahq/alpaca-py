@@ -1,5 +1,3 @@
-from typing import Optional
-
 from alpaca.common.models import ValidateBaseModel as BaseModel
 
 __all__ = ["StreamEvent"]
@@ -10,31 +8,31 @@ class StreamEvent(BaseModel):
     A single event received from a Broker API events SSE stream.
 
     Returned by the ``get_*_events`` methods of ``BrokerClient`` when they are called
-    with ``include_event_id=True``.
+    with ``include_event_id=True``. The event itself is in ``data``, as JSON: for
+    example, a trade event's lifecycle step (``new``, ``fill``, ...) is
+    ``json.loads(event.data)["event"]``.
 
-    To resume a stream after a disconnect, pass the ``cursor`` of the last event you
-    processed as ``GetEventsRequest.since_ulid`` and call the same method with
-    ``include_event_id=True`` again: that is what makes the client send it under the
-    v2 name (``since_id``) on v2 endpoints. Alpaca documents that a restarted
-    stream can deliver some events again, so skip events whose cursor you have
-    already handled.
+    To resume a stream after a disconnect, call the same method again with
+    ``include_event_id=True`` and a ``GetEventsRequest`` that starts a little before
+    the last event you handled, then skip events whose ``cursor`` you have already
+    handled. Starting exactly at the last cursor (``since_ulid=cursor``) can miss
+    events: ULIDs of events created in the same millisecond can sort either way, so
+    an event you have not received yet can sort before the cursor. Alpaca recommends
+    starting a few minutes earlier: use an RFC3339 ``since`` where the endpoint
+    accepts one, or otherwise ``since`` set to the day of the last event. Passing
+    ``include_event_id=True`` is what makes the client send ``since_ulid`` under the
+    v2 name (``since_id``) on v2 endpoints.
 
-    There is deliberately no ``id`` attribute: Alpaca's documented frames do not send
-    an SSE ``id:`` field, so resuming from it would silently send no cursor. The SSE
-    ``id``, when a server sends one, is only used as a fallback for ``cursor``.
+    There is deliberately no ``id`` attribute: Alpaca's events service does not send
+    an SSE ``id:`` field, so resuming from it would silently send no cursor.
 
     Attributes:
-        cursor (Optional[str]): The event ULID to resume from. Read from the event
-          payload (``event_ulid``, or a string ``event_id`` on v2 endpoints), falling
-          back to the SSE ``id`` field. Every documented event payload carries its
-          ULID, so this is set for normal events. It is ``None`` only for a frame
-          the client cannot read a ULID from, such as one whose ``data`` is not a
-          JSON object; resuming from it would send no cursor.
-        event (str): The SSE event type. Defaults to ``"message"`` when the server does not
-          send one.
-        data (str): The raw event payload, usually a JSON document.
+        cursor (str): The event ULID, read from the event payload (``event_ulid``, or
+          a string ``event_id`` on v2 endpoints). Every event Alpaca sends carries
+          one; the client raises ``ValueError`` on an event that does not, instead of
+          yielding it without a cursor.
+        data (str): The raw event payload, a JSON document.
     """
 
-    cursor: Optional[str] = None
-    event: str = "message"
+    cursor: str
     data: str

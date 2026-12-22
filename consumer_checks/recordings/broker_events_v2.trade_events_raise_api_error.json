@@ -23,15 +23,14 @@
       "response": {
         "body": {
           "json": {
-            "code": 42210000,
-            "message": "invalid since_id"
+            "message": "since_id is required if until_id is specified"
           }
         },
         "headers": {
           "Content-Type": "application/json"
         },
         "reason": "",
-        "status": 422
+        "status": 400
       }
     }
   ],
@@ -45,8 +44,8 @@
     "requests": "2.34.2"
   },
   "result": {
-    "code": 42210000,
-    "status_code": 422
+    "message": "since_id is required if until_id is specified",
+    "status_code": 400
   },
   "result_from": {
     "alpaca-py": "0.0.0",
@@ -57,6 +56,6 @@
     "requests": "2.34.2"
   },
   "scenario": "broker_events_v2.trade_events_raise_api_error",
-  "scenario_sha256": "188e790bf6310688e9b50973ade0ddb4b2276eaf0695a3a80b98f78c64b98774",
+  "scenario_sha256": "3c3cae45bb57bb53d7dc56950fddbfc94f29c57c9c6c4134eca05cc306557f03",
   "vars": {}
 }

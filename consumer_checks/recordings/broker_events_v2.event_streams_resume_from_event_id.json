@@ -251,16 +251,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message"
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message"
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}"
         }
       }
     ],
@@ -269,16 +267,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message"
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message"
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}"
         }
       }
     ],
@@ -287,16 +283,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}"
         }
       }
     ],
@@ -305,8 +299,7 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6D",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}"
         }
       }
     ],
@@ -315,16 +308,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message"
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message"
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}"
         }
       }
     ],
@@ -333,16 +324,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6D",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6D\", \"event\": \"canceled\"}"
         }
       }
     ],
@@ -351,16 +340,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}"
         }
       }
     ],
@@ -369,16 +356,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}",
-          "event": "message"
+          "data": "{\"event_id\": 101, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"status_to\": \"ACTIVE\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}",
-          "event": "message"
+          "data": "{\"event_id\": 102, \"event_ulid\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"status_to\": \"CLOSED\"}"
         }
       }
     ]
@@ -392,6 +377,6 @@
     "requests": "2.34.2"
   },
   "scenario": "broker_events_v2.event_streams_resume_from_event_id",
-  "scenario_sha256": "0a1d271bf476b1b0922bae986c74fb0a8944b11f3c89392c455a55df709609a8",
+  "scenario_sha256": "60df4887ec8583850a9d0dab30acc9f67e64a27f5b381365ede7a2f13b53e297",
   "vars": {}
 }

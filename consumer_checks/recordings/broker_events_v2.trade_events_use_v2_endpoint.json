@@ -57,6 +57,6 @@
     "requests": "2.34.2"
   },
   "scenario": "broker_events_v2.trade_events_use_v2_endpoint",
-  "scenario_sha256": "d40502204ae449fa177e62d10768df3c8602a7724fdf2c19d18a9ccbcba03a25",
+  "scenario_sha256": "f97f2ba6b26fd0799d9e184b461fe3f09f32e2356d9055fe386b680aea188cc2",
   "vars": {}
 }

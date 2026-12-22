@@ -10,8 +10,8 @@ Freezes what a user resuming a stream depends on:
   renames them there and leaves v1 requests as they were;
 * ``get_journal_events(api_version="v2")`` opts in to
   ``/v2/events/journals/status``;
-* ``get_trade_events`` calls ``/v2/events/trades`` (v1 returns 404), with the
-  same date window ``broker_events.event_stream_requests`` uses, and raises
+* ``get_trade_events(api_version="v2")`` opts in to ``/v2/events/trades``, with
+  the same date window ``broker_events.event_stream_requests`` uses, and raises
   ``APIError`` on an error status.
 
 Stubbed like ``broker_events``: the streams do not end, so each serves fixed
@@ -104,7 +104,9 @@ def event_streams_resume_from_event_id(ctx: Context) -> Dict[str, Any]:
     )
 
     # v2 streams: the same filter is sent as since_id/until_id.
-    trades = _read_two(ctx.broker.get_trade_events(window, include_event_id=True))
+    trades = _read_two(
+        ctx.broker.get_trade_events(window, include_event_id=True, api_version="v2")
+    )
     journals_v2 = _read_two(
         ctx.broker.get_journal_events(window, include_event_id=True, api_version="v2")
     )
@@ -112,13 +114,13 @@ def event_streams_resume_from_event_id(ctx: Context) -> Dict[str, Any]:
     # Resume from the last event seen, the way a user reconnects, skipping
     # events already handled.
     cursor = trades[-1].cursor
-    assert cursor is not None
     seen = {event.cursor for event in trades}
     stream = ctx.broker.get_trade_events(
-        GetEventsRequest(since_ulid=cursor), include_event_id=True
+        GetEventsRequest(since_ulid=cursor), include_event_id=True, api_version="v2"
     )
     resumed = [next(stream), next(stream)]
-    assert all(event.cursor is not None and event.cursor >= cursor for event in resumed)
+    # Events can come again after a restart (and ULIDs from the same millisecond
+    # are not ordered), so skip by cursor instead of comparing cursors.
     new = [event for event in resumed if event.cursor not in seen]
     assert [event.cursor for event in new] == [ULID_3]
 
@@ -143,7 +145,7 @@ def event_streams_resume_from_event_id(ctx: Context) -> Dict[str, Any]:
 def trade_events_use_v2_endpoint(ctx: Context) -> Dict[str, Any]:
     window = GetEventsRequest(since=date(2024, 3, 1), until=date(2024, 3, 8))
     # The client yields the SSE ``data`` field, already a string.
-    event = next(ctx.broker.get_trade_events(window))
+    event = next(ctx.broker.get_trade_events(window, api_version="v2"))
     assert json.loads(event)["event_id"] == ULID_1
     return {"event": event}
 
@@ -152,15 +154,24 @@ def trade_events_use_v2_endpoint(ctx: Context) -> Dict[str, Any]:
     covers=["BrokerClient.get_trade_events"],
     since=SINCE,
     credentials=BROKER,
+    # The events service rejects bad params with HTTP 400 and a message-only body
+    # (echo's default error body): there is no ``code``.
     stub_responses=[
-        {"status": 422, "json": {"code": 42210000, "message": "invalid since_id"}}
+        {
+            "status": 400,
+            "json": {"message": "since_id is required if until_id is specified"},
+        }
     ],
 )
 def trade_events_raise_api_error(ctx: Context) -> Dict[str, Any]:
     # v2 trades raise APIError on an error status instead of ending silently.
     try:
-        next(ctx.broker.get_trade_events(GetEventsRequest(since_ulid=ULID_1)))
+        next(
+            ctx.broker.get_trade_events(
+                GetEventsRequest(since_ulid=ULID_1), api_version="v2"
+            )
+        )
     except APIError as error:
-        assert error.status_code == 422
-        return {"status_code": error.status_code, "code": error.code}
+        assert error.status_code == 400
+        return {"status_code": error.status_code, "message": error.message}
     raise AssertionError("get_trade_events did not raise APIError")

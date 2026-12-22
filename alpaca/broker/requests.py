@@ -184,8 +184,8 @@ class CreateAccountRequest(NonEmptyRequest):
     def validate_cash_interest_currencies(cls, value: Any) -> Any:
         return _validate_cash_interest_currencies(value)
 
-    @model_validator(mode="before")
-    def validate_parameters_only_optional_in_response(cls, values: dict) -> dict:
+    @model_validator(mode="after")
+    def validate_parameters_only_optional_in_response(self) -> "CreateAccountRequest":
         """
         Validate parameters that are optional in the response but not in the request.
 
@@ -202,9 +202,9 @@ class CreateAccountRequest(NonEmptyRequest):
         }
         for model, fields in nullable_fields_by_model.items():
             for field in fields:
-                if dict(values[model]).get(field, None) is None:
+                if getattr(getattr(self, model), field) is None:
                     raise ValueError(f"{field} is required to create a new account.")
-        return values
+        return self
 
 
 class UpdatableContact(Contact):

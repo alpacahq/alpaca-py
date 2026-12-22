@@ -64,6 +64,7 @@ from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import HTTPResult, RESTClient
 from alpaca.common.utils import (
+    encode_path_symbol,
     validate_symbol_or_asset_id,
     validate_symbol_or_contract_id,
     validate_uuid_id_param,
@@ -1204,7 +1205,7 @@ class BrokerClient(RESTClient):
         account_id = validate_uuid_id_param(account_id)
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
         response = self.get(
-            f"/trading/accounts/{account_id}/positions/{symbol_or_asset_id}"
+            f"/trading/accounts/{account_id}/positions/{encode_path_symbol(symbol_or_asset_id)}"
         )
 
         if self._use_raw_data:
@@ -1262,7 +1263,7 @@ class BrokerClient(RESTClient):
         account_id = validate_uuid_id_param(account_id)
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
         response = self.delete(
-            f"/trading/accounts/{account_id}/positions/{symbol_or_asset_id}",
+            f"/trading/accounts/{account_id}/positions/{encode_path_symbol(symbol_or_asset_id)}",
             close_options.to_request_fields() if close_options else {},
         )
 
@@ -1522,7 +1523,7 @@ class BrokerClient(RESTClient):
         watchlist_id = validate_uuid_id_param(watchlist_id, "watchlist_id")
 
         result = self.delete(
-            f"/trading/accounts/{account_id}/watchlists/{watchlist_id}/{symbol}"
+            f"/trading/accounts/{account_id}/watchlists/{watchlist_id}/{encode_path_symbol(symbol)}"
         )
 
         if self._use_raw_data:
@@ -1704,7 +1705,7 @@ class BrokerClient(RESTClient):
 
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
 
-        response = self.get(f"/assets/{symbol_or_asset_id}")
+        response = self.get(f"/assets/{encode_path_symbol(symbol_or_asset_id)}")
 
         if self._use_raw_data:
             return response

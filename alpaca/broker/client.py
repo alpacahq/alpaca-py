@@ -138,11 +138,8 @@ from .requests import (
     UploadW8BenDocumentRequest,
 )
 
-# API versions whose events endpoints take ULIDs as ``since_id``/``until_id``.
-# ``v2beta1`` is the original name of the v2 journal events endpoint.
-_V2_EVENT_VERSIONS = ("v2", "v2beta1")
-_JOURNAL_EVENT_VERSIONS = ("v1", *_V2_EVENT_VERSIONS)
-_TRADE_EVENT_VERSIONS = ("v1", "v2")
+# The values ``get_trade_events`` and ``get_journal_events`` accept as ``api_version``.
+_EVENT_API_VERSIONS = ("v1", "v2")
 
 # SSE comments Alpaca's events service uses to report lost events or a failing
 # stream (the same ones alpaca-trade-api-js treats as errors). Other comments,
@@ -2164,13 +2161,7 @@ class BrokerClient(RESTClient):
         Returns:
             Iterator: Yields events as they arrive
         """
-        if api_version is not None and api_version not in _TRADE_EVENT_VERSIONS:
-            raise ValueError(
-                f"api_version must be one of {', '.join(_TRADE_EVENT_VERSIONS)} "
-                f"for trade events, got {api_version!r}"
-            )
-
-        version = api_version or self._api_version
+        version = self._event_api_version(api_version)
         if version == "v1":
             warnings.warn(
                 "GET /v1/events/trades has been removed and returns 404. Use "
@@ -2236,8 +2227,7 @@ class BrokerClient(RESTClient):
               raises ``APIError`` on error responses, ``EventStreamError`` when the
               server reports dropped events or a failure, and ``ValueError`` on an
               event without a ULID. Defaults to False.
-            api_version: ``"v1"``, ``"v2"`` or ``"v2beta1"`` (the original name of
-              the v2 endpoint). Defaults to the client's API version.
+            api_version: ``"v1"`` or ``"v2"``. Defaults to the client's API version.
 
         Raises:
             ValueError: If ``api_version`` is not one of the values above, or (when
@@ -2253,13 +2243,7 @@ class BrokerClient(RESTClient):
         Returns:
             Iterator: Yields events as they arrive
         """
-        if api_version is not None and api_version not in _JOURNAL_EVENT_VERSIONS:
-            raise ValueError(
-                f"api_version must be one of {', '.join(_JOURNAL_EVENT_VERSIONS)} "
-                f"for journal events, got {api_version!r}"
-            )
-
-        version = api_version or self._api_version
+        version = self._event_api_version(api_version)
 
         yield from self._stream_events(
             f"/{version}/events/journals/status",
@@ -2380,6 +2364,23 @@ class BrokerClient(RESTClient):
             strict=include_event_id,
         )
 
+    def _event_api_version(self, api_version: Optional[str]) -> str:
+        """
+        Returns the API version an events call uses: ``api_version`` if given,
+        otherwise the client's.
+
+        Raises:
+            ValueError: If ``api_version`` is given and is not ``"v1"`` or ``"v2"``.
+        """
+        if api_version is None:
+            return self._api_version
+        if api_version not in _EVENT_API_VERSIONS:
+            raise ValueError(
+                f"api_version must be one of {', '.join(_EVENT_API_VERSIONS)}, "
+                f"got {api_version!r}"
+            )
+        return api_version
+
     def _stream_events(
         self,
         path: str,
@@ -2394,7 +2395,7 @@ class BrokerClient(RESTClient):
         return, so it is only set on calls that opt in to something new
         (``include_event_id``, an explicit ``api_version``). Under ``strict``:
 
-        * on v2 endpoints, ULID cursors are renamed to the v2 param names, and a
+        * on endpoints other than v1, ULID cursors are renamed to the v2 param names, and a
           filter v2 cannot accept raises ``ValueError`` before anything is sent
           (see ``_to_v2_event_cursor_params``);
         * an error status raises ``APIError`` instead of ending the stream silently;
@@ -2416,8 +2417,8 @@ class BrokerClient(RESTClient):
         """
         params = filter.to_request_fields() if filter else {}
 
-        version = path.split("/", 2)[1]
-        if strict and version in _V2_EVENT_VERSIONS:
+        # Only the v1 endpoints take ULIDs as ``since_ulid``/``until_ulid``.
+        if strict and not path.startswith("/v1/"):
             params = self._to_v2_event_cursor_params(params)
 
         response = self._session.get(
@@ -2487,9 +2488,9 @@ class BrokerClient(RESTClient):
         Renames ULID cursor params to the names the v2 events endpoints expect.
 
         The v1 endpoints take event ULIDs as ``since_ulid``/``until_ulid`` (and
-        deprecated integer ids as ``since_id``/``until_id``). The v2 endpoints, and
-        their original ``v2beta1`` name, take ULIDs as ``since_id``/``until_id`` and
-        have no ``*_ulid`` params, so callers keep using ``since_ulid``/``until_ulid``
+        deprecated integer ids as ``since_id``/``until_id``). Later versions (``v2``,
+        ``v2beta1``) take ULIDs as ``since_id``/``until_id`` and have no ``*_ulid``
+        params, so callers keep using ``since_ulid``/``until_ulid``
         and this maps them. Only used on strict paths (see ``_stream_events``).
 
         Raises:

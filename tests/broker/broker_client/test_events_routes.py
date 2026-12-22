@@ -442,25 +442,24 @@ def test_journal_events_default_to_client_api_version(reqmock, client):
     assert reqmock.request_history[0].path == "/v1/events/journals/status"
 
 
-@pytest.mark.parametrize("version", ["v2", "v2beta1"])
-def test_journal_events_opt_in_to_v2(reqmock, client: BrokerClient, version):
-    reqmock.get(f"{BASE}/{version}/events/journals/status", text=V2_BODY)
+def test_journal_events_opt_in_to_v2(reqmock, client: BrokerClient):
+    reqmock.get(f"{BASE}/v2/events/journals/status", text=V2_BODY)
 
     event = next(
         client.get_journal_events(
             GetEventsRequest(since_ulid=ULID_1),
             include_event_id=True,
-            api_version=version,
+            api_version="v2",
         )
     )
 
     assert event.cursor == ULID_1
-    assert reqmock.request_history[0].path == f"/{version}/events/journals/status"
-    # v2beta1 is the original name of the v2 endpoint and takes the same params.
+    assert reqmock.request_history[0].path == "/v2/events/journals/status"
     assert query(reqmock) == {"since_id": [ULID_1]}
 
 
-@pytest.mark.parametrize("version", ["V2", "v3", "2", ""])
+# v2beta1 was the interim name of the v2 journals endpoint and is being retired.
+@pytest.mark.parametrize("version", ["v2beta1", "V2", "v3", "2", ""])
 def test_journal_events_reject_unknown_api_version(reqmock, client, version):
     with pytest.raises(ValueError, match="api_version"):
         next(client.get_journal_events(api_version=version))

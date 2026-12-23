@@ -816,19 +816,26 @@ class TradeActivity(BaseActivity):
 
 @_deprecated(
     "TradeAccount is deprecated and will be removed in a future version. Please use "
-    "`Account` instead.",
+    "`Account` instead: every TradeAccount the client returns is already an "
+    "Account.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "TradeAccount is deprecated and will be removed in a future version. Please use "
-    "`Account` instead."
+    "`Account` instead: every TradeAccount the client returns is already an "
+    "Account."
 )
-class TradeAccount(ModelWithID):
+class TradeAccount(Account):
     """
     Represents trading account information for an Account.
 
     .. deprecated:: 0.50.0
-        Please use `Account` instead.
+        Please use `Account` instead. TradeAccount is a subclass of Account, so the
+        TradeAccount that ``TradingClient.get_account`` returns can be annotated and
+        used as an Account. A future version returns Account itself. Until then the
+        fields keep the types listed below: ``status`` and ``crypto_status`` use
+        ``alpaca.trading.enums.AccountStatus``, and the options levels are ``int``.
+        The fields Account lacks are deprecated individually.
 
     Attributes:
         id (UUID): The account ID
@@ -949,19 +956,28 @@ class TradeAccount(ModelWithID):
 
 @_deprecated(
     "AccountConfiguration is deprecated and will be removed in a future version. "
-    "Please use `AccountConfigurations` instead.",
+    "Please use `AccountConfigurations` instead: every AccountConfiguration the "
+    "client returns is already an AccountConfigurations.",
     category=None,
 )
 @_warn_on_direct_instantiation(
     "AccountConfiguration is deprecated and will be removed in a future version. "
-    "Please use `AccountConfigurations` instead."
+    "Please use `AccountConfigurations` instead: every AccountConfiguration the "
+    "client returns is already an AccountConfigurations."
 )
-class AccountConfiguration(BaseModel):
+class AccountConfiguration(AccountConfigurations):
     """
     Represents configuration options for a TradeAccount.
 
     .. deprecated:: 0.50.0
-        Please use `AccountConfigurations` instead.
+        Please use `AccountConfigurations` instead. AccountConfiguration is a subclass of
+        AccountConfigurations, so the AccountConfiguration that
+        ``TradingClient.get_account_configurations`` and ``set_account_configurations``
+        return can be annotated and used as an AccountConfigurations. The ``BrokerClient``
+        configuration methods return one that is also an
+        ``alpaca.broker.models.AccountConfigurations``. A future version returns the
+        generated class itself. Until then the fields keep the types listed below, and
+        the fields AccountConfigurations lacks are deprecated individually.
 
     Attributes:
         dtbp_check (Optional[DTBPCheck]): Day Trade Buying Power Check. Controls Day Trading Margin Call (DTMC) checks.

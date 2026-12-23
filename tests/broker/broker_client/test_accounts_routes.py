@@ -1302,6 +1302,57 @@ def test_update_trade_configuration_for_account_accepts_the_generated_configurat
     assert isinstance(result, TradeAccountConfiguration)
 
 
+def test_trade_configuration_methods_return_a_configuration_that_is_the_broker_class(
+    reqmock, client: BrokerClient
+):
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+    url = f"{BaseURL.BROKER_SANDBOX.value}/v1/trading/accounts/{account_id}/account/configurations"
+    reqmock.get(
+        url,
+        text="""
+        {
+          "dtbp_check": "entry",
+          "no_shorting": false,
+          "suspend_trade": false,
+          "fractional_trading": true,
+          "max_margin_multiplier": "4",
+          "pdt_check": "entry",
+          "trade_confirm_email": "all",
+          "ptp_no_exception_entry": false
+        }
+        """,
+    )
+    reqmock.patch(
+        url,
+        text="""
+        {
+          "dtbp_check": "entry",
+          "no_shorting": false,
+          "suspend_trade": false,
+          "fractional_trading": true,
+          "max_margin_multiplier": "4",
+          "pdt_check": "entry",
+          "trade_confirm_email": "all",
+          "ptp_no_exception_entry": false
+        }
+        """,
+    )
+    update = BrokerAccountConfigurations(no_shorting=False)
+
+    # The result is still the deprecated TradeAccountConfiguration, and also the
+    # AccountConfigurations the Broker spec documents for this route.
+    for result in (
+        client.get_trade_configuration_for_account(account_id),
+        client.update_trade_configuration_for_account(account_id, update),
+    ):
+        assert isinstance(result, TradeAccountConfiguration)
+        assert isinstance(result, BrokerAccountConfigurations)
+        assert result.max_margin_multiplier == "4"
+
+    with pytest.raises(TypeError):
+        client.get_trade_configuration_for_account(account_id, generated=True)
+
+
 @pytest.mark.parametrize(
     "configurations_cls", [TradingAccountConfigurations, BrokerAccountConfigurations]
 )

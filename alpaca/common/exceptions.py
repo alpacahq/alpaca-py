@@ -12,15 +12,30 @@ class APIError(Exception):
         self._error = error
         self._http_error = http_error
 
+    def _error_payload(self):
+        if not isinstance(self._error, str):
+            return None
+        try:
+            payload = json.loads(self._error)
+        except json.JSONDecodeError:
+            return None
+        return payload if isinstance(payload, dict) else None
+
     @property
     def code(self):
-        error = json.loads(self._error)
-        return error["code"]
+        payload = self._error_payload()
+        if payload is None:
+            return None
+        return payload.get("code")
 
     @property
     def message(self):
-        error = json.loads(self._error)
-        return error["message"]
+        payload = self._error_payload()
+        if payload is None:
+            if isinstance(self._error, str):
+                return self._error
+            return None
+        return payload.get("message")
 
     @property
     def status_code(self):

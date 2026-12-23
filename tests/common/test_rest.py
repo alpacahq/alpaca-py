@@ -105,6 +105,25 @@ def test_request_raises_after_exhausting_retries(
     assert reqmock.call_count == DEFAULT_RETRY_ATTEMPTS + 1
 
 
+def test_api_error_non_json_body_does_not_raise_on_code_or_message():
+    error = APIError("<html><body>502 Bad Gateway</body></html>")
+    assert error.code is None
+    assert error.message == "<html><body>502 Bad Gateway</body></html>"
+
+
+def test_api_error_gateway_html_via_client(reqmock: Mocker, trading_client: TradingClient):
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/clock",
+        status_code=502,
+        text="<html><body>502 Bad Gateway</body></html>",
+    )
+    with pytest.raises(APIError) as raised:
+        trading_client.get_clock()
+    assert raised.value.status_code == 502
+    assert raised.value.code is None
+    assert "502 Bad Gateway" in raised.value.message
+
+
 def test_zero_retries_raise_on_first_rate_limit(reqmock: Mocker, monkeypatch):
     sleeps = []
     monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)

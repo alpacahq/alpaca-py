@@ -1,4 +1,6 @@
 import asyncio
+from enum import Enum
+from urllib.parse import quote
 import random
 import threading
 from dataclasses import dataclass, field
@@ -192,6 +194,35 @@ def validate_symbol_or_contract_id(
     raise ValueError(
         "symbol_or_contract_id must be a UUID of a contract id or a string of a symbol."
     )
+
+
+def path_segment(value: Union[UUID, str, Enum], allow_slash: bool = False) -> str:
+    """Render a caller-supplied value as a URL path segment.
+
+    Enum members are sent as their value (``str()`` on a ``(str, Enum)`` member
+    yields ``ClassName.MEMBER``). The result is percent-encoded so it stays inside
+    its segment. ``allow_slash`` keeps ``/`` for symbols such as ``BTC/USD``.
+
+    Args:
+        value: The id, symbol, or enum member to place in the path.
+        allow_slash: Leave ``/`` unencoded.
+
+    Raises:
+        ValueError: If the value is empty or contains a ``.`` or ``..`` segment,
+          which URL normalization would resolve to a different endpoint. With
+          ``allow_slash``, also if a leading, trailing, or doubled ``/`` leaves
+          an empty segment.
+
+    Returns:
+        str: The encoded path segment.
+    """
+    if isinstance(value, Enum):
+        value = value.value
+    text = str(value)
+    parts = text.split("/") if allow_slash else [text]
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError(f"invalid path segment: {text!r}")
+    return quote(text, safe="/" if allow_slash else "")
 
 
 def tz_aware(dt: datetime) -> bool:

@@ -9,6 +9,72 @@
     },
     {
       "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "EventContractBars",
+      "path": "/v1/event_contracts/bars"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "ListEventContractCategories",
+      "path": "/v1/event_contracts/categories"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "ListEventContractContracts",
+      "path": "/v1/event_contracts/contracts"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "ListEventContractEvents",
+      "path": "/v1/event_contracts/events"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "EventContractLatestBars",
+      "path": "/v1/event_contracts/latest/bars"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "EventContractLatestQuotes",
+      "path": "/v1/event_contracts/latest/quotes"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "EventContractLatestTrades",
+      "path": "/v1/event_contracts/latest/trades"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "EventContractQuotes",
+      "path": "/v1/event_contracts/quotes"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "ListEventContractSeries",
+      "path": "/v1/event_contracts/series"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "EventContractSnapshots",
+      "path": "/v1/event_contracts/snapshots"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "EventContractTrades",
+      "path": "/v1/event_contracts/trades"
+    },
+    {
+      "httpMethod": "GET",
       "methodName": "get_corporate_action_events",
       "operationId": "SubscribeToCorporateActionsEventsSSE",
       "path": "/v1beta1/events/corporate-actions"
@@ -24,6 +90,30 @@
       "methodName": "get_fixed_income_latest_quotes",
       "operationId": "FixedIncomeLatestQuotes",
       "path": "/v1beta1/fixed_income/latest/quotes"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "IndexBars",
+      "path": "/v1beta1/indices/bars"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "IndexLatestBars",
+      "path": "/v1beta1/indices/latest/bars"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "IndexLatestValues",
+      "path": "/v1beta1/indices/latest/values"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "IndexValues",
+      "path": "/v1beta1/indices/values"
     },
     {
       "httpMethod": "GET",
@@ -252,6 +342,48 @@
       "methodName": "get_stock_latest_trade_for_symbol",
       "operationId": "StockLatestTradeSingle",
       "path": "/v2/stocks/{symbol}/trades/latest"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "StockV3Bars",
+      "path": "/v3/stocks/{feed}/bars"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "StockV3LatestBars",
+      "path": "/v3/stocks/{feed}/latest/bars"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "StockV3LatestQuotes",
+      "path": "/v3/stocks/{feed}/latest/quotes"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "StockV3LatestTrades",
+      "path": "/v3/stocks/{feed}/latest/trades"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "StockV3Quotes",
+      "path": "/v3/stocks/{feed}/quotes"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "StockV3Snapshots",
+      "path": "/v3/stocks/{feed}/snapshots"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "StockV3Trades",
+      "path": "/v3/stocks/{feed}/trades"
     }
   ]
 }

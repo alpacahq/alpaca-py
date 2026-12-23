@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from requests_mock import Mocker
 
 from alpaca.broker.client import BrokerClient
-from alpaca.broker.enums import WeightType
+from alpaca.broker.enums import RebalancingConditionsType, WeightType
 from alpaca.broker.models import (
     Portfolio,
     RebalancingRun,
@@ -20,6 +20,7 @@ from alpaca.broker.requests import (
     GetPortfoliosRequest,
     GetRunsRequest,
     GetSubscriptionsRequest,
+    RebalancingConditions,
     UpdatePortfolioRequest,
 )
 from alpaca.common.enums import BaseURL, PaginationType
@@ -93,6 +94,58 @@ def test_create_portfolio(reqmock: Mocker, client: BrokerClient) -> None:
 
     assert reqmock.called_once
     assert isinstance(ptf, Portfolio)
+
+
+def test_create_portfolio_with_on_portfolio_update_condition(
+    reqmock: Mocker, client: BrokerClient
+) -> None:
+    """on_portfolio_update has no sub-type: the request omits it and the response's
+    empty string parses as None."""
+    reqmock.post(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/rebalancing/portfolios",
+        text="""
+        {
+            "id": "6819ecd2-db92-4688-821d-8fac2a8f4744",
+            "name": "Balanced",
+            "description": "A balanced portfolio of stocks and bonds",
+            "status": "active",
+            "cooldown_days": 7,
+            "created_at": "2022-08-06T19:12:13.555858187-04:00",
+            "updated_at": "2022-08-06T19:12:13.628551899-04:00",
+            "weights": [{"type": "asset", "symbol": "SPY", "percent": "100"}],
+            "rebalance_conditions": [
+                {
+                    "type": "on_portfolio_update",
+                    "sub_type": "",
+                    "percent": null,
+                    "day": null
+                }
+            ]
+        }
+        """,
+    )
+
+    portfolio = client.create_portfolio(
+        CreatePortfolioRequest(
+            name="Balanced",
+            description="A balanced portfolio of stocks and bonds",
+            weights=[{"type": "asset", "symbol": "SPY", "percent": "100"}],
+            cooldown_days=7,
+            rebalance_conditions=[
+                RebalancingConditions(
+                    type=RebalancingConditionsType.ON_PORTFOLIO_UPDATE
+                )
+            ],
+        )
+    )
+
+    assert reqmock.last_request.json()["rebalance_conditions"] == [
+        {"type": "on_portfolio_update"}
+    ]
+    assert isinstance(portfolio, Portfolio)
+    condition = portfolio.rebalance_conditions[0]
+    assert condition.type is RebalancingConditionsType.ON_PORTFOLIO_UPDATE
+    assert condition.sub_type is None
 
 
 def test_get_all_portfolios(reqmock: Mocker, client: BrokerClient) -> None:
@@ -1051,3 +1104,43 @@ def test_get_subscriptions_none_rejects_non_dict_body(
 
     with pytest.raises(ValidationError):
         client.get_subscriptions(handle_pagination=PaginationType.NONE)
+
+
+@pytest.mark.parametrize("side", ["buy", "sell", "sell_short"])
+def test_skipped_order_side_parses_the_documented_sides(side):
+    from alpaca.broker._generated.enums import SkippedOrderSide
+    from alpaca.broker.models import SkippedOrder
+
+    order = SkippedOrder.model_validate(
+        {"symbol": "SPY", "side": side, "reason": "x", "reason_details": "y"}
+    )
+
+    assert order.side is SkippedOrderSide(side)
+
+
+def test_skipped_order_side_rejects_an_undocumented_side():
+    # The spec lists side as a closed enum, and one unknown side fails the whole
+    # RebalancingRun. If the API starts sending another side, this fails first.
+    with pytest.raises(ValidationError, match="side"):
+        RebalancingRun.model_validate(
+            {
+                "id": "2ad28f83-796c-4c5e-895e-b63b93cd0b23",
+                "type": "full_rebalance",
+                "initiated_from": "system",
+                "status": "QUEUED",
+                "account_id": "bf2b0f93-f296-4276-a9cf-acd0c1d1e1d4",
+                "portfolio_id": "57d4ec79-9658-4916-9eb1-7c672be97e3e",
+                "weights": [{"type": "asset", "symbol": "SPY", "percent": "100"}],
+                "orders": [],
+                "created_at": "2023-10-17T10:15:30.000000Z",
+                "updated_at": "2023-10-17T10:15:30.000000Z",
+                "skipped_orders": [
+                    {
+                        "symbol": "SPY",
+                        "side": "buy_to_cover",
+                        "reason": "x",
+                        "reason_details": "y",
+                    }
+                ],
+            }
+        )

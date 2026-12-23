@@ -2,3 +2,8 @@
 """Request models generated from the official Alpaca OpenAPI specification."""
 
 from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Union
+
+StockV3BarsStartParameter = Union[date, datetime]

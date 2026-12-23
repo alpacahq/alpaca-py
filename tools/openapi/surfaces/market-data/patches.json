@@ -31,6 +31,23 @@
         "type": "string"
       },
       "reason": "drops minLength: 1 so responses do not fail on an empty image URL: released SDKs parsed url as a plain str, and one empty url would make the whole NewsSet fail validation. Switch to an op: remove of minLength once the generator supports it"
+    },
+    {
+      "path": [
+        "components",
+        "parameters",
+        "stock_v3_sort",
+        "schema"
+      ],
+      "value": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/sort"
+          }
+        ],
+        "type": "string"
+      },
+      "reason": "same allOf shape as the sort parameter, which makes openapi-generator synthesize an empty StockV3BarsSortParameter model instead of reusing the Sort enum; the single-branch form resolves to Sort"
     }
   ]
 }

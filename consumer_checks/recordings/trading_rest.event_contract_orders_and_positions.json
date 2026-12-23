@@ -1,0 +1,409 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [],
+        "url": "https://paper-api.alpaca.markets/v2/orders"
+      },
+      "response": {
+        "body": {
+          "json": [
+            {
+              "asset_class": "event_contract",
+              "asset_id": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11",
+              "client_order_id": "event-yes",
+              "created_at": "2026-01-02T15:04:05Z",
+              "event_outcome": "yes",
+              "extended_hours": false,
+              "filled_qty": "0",
+              "id": "b5abe576-6a8a-49f3-a353-46b72c1ccae9",
+              "limit_price": "0.42",
+              "order_class": "simple",
+              "qty": "10",
+              "side": "buy",
+              "status": "new",
+              "submitted_at": "2026-01-02T15:04:05Z",
+              "symbol": "KXFEDDECISION-26DEC-H0",
+              "time_in_force": "day",
+              "type": "limit",
+              "updated_at": "2026-01-02T15:04:05Z"
+            },
+            {
+              "asset_class": "event_contract",
+              "asset_id": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11",
+              "client_order_id": "event-no",
+              "created_at": "2026-01-02T15:04:05Z",
+              "event_outcome": "no",
+              "extended_hours": false,
+              "filled_qty": "0",
+              "id": "550e8400-e29b-41d4-a716-446655440000",
+              "limit_price": "0.42",
+              "order_class": "simple",
+              "qty": "10",
+              "side": "buy",
+              "status": "new",
+              "submitted_at": "2026-01-02T15:04:05Z",
+              "symbol": "KXFEDDECISION-26DEC-H0",
+              "time_in_force": "day",
+              "type": "limit",
+              "updated_at": "2026-01-02T15:04:05Z"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [],
+        "url": "https://paper-api.alpaca.markets/v2/positions"
+      },
+      "response": {
+        "body": {
+          "json": [
+            {
+              "asset_class": "event_contract",
+              "asset_id": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11",
+              "avg_entry_price": "0.42",
+              "cost_basis": "4.2",
+              "event_outcome": "yes",
+              "exchange": "kalshi",
+              "qty": "10",
+              "side": "long",
+              "symbol": "KXFEDDECISION-26DEC-H0"
+            },
+            {
+              "asset_class": "event_contract",
+              "asset_id": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11",
+              "avg_entry_price": "0.42",
+              "cost_basis": "4.2",
+              "event_outcome": "no",
+              "exchange": "kalshi",
+              "qty": "10",
+              "side": "long",
+              "symbol": "KXFEDDECISION-26DEC-H0"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 200
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "orders": [
+      {
+        "__type__": "Order",
+        "fields": {
+          "asset_class": {
+            "__type__": "AssetClass",
+            "name": "EVENT_CONTRACT",
+            "value": "event_contract"
+          },
+          "asset_id": {
+            "__type__": "UUID",
+            "value": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11"
+          },
+          "canceled_at": null,
+          "client_order_id": "event-yes",
+          "created_at": {
+            "__type__": "datetime",
+            "value": "2026-01-02T15:04:05+00:00"
+          },
+          "event_outcome": {
+            "__type__": "EventOutcome",
+            "name": "YES",
+            "value": "yes"
+          },
+          "expired_at": null,
+          "expires_at": null,
+          "extended_hours": false,
+          "failed_at": null,
+          "filled_at": null,
+          "filled_avg_price": null,
+          "filled_qty": "0",
+          "group_id": null,
+          "group_role": null,
+          "hwm": null,
+          "id": {
+            "__type__": "UUID",
+            "value": "b5abe576-6a8a-49f3-a353-46b72c1ccae9"
+          },
+          "legs": null,
+          "limit_price": "0.42",
+          "notional": null,
+          "order_class": {
+            "__type__": "OrderClass",
+            "name": "SIMPLE",
+            "value": "simple"
+          },
+          "order_type": null,
+          "position_intent": null,
+          "qty": "10",
+          "ratio_qty": null,
+          "replaced_at": null,
+          "replaced_by": null,
+          "replaces": null,
+          "side": {
+            "__type__": "OrderSide",
+            "name": "BUY",
+            "value": "buy"
+          },
+          "status": {
+            "__type__": "OrderStatus",
+            "name": "NEW",
+            "value": "new"
+          },
+          "stop_price": null,
+          "submitted_at": {
+            "__type__": "datetime",
+            "value": "2026-01-02T15:04:05+00:00"
+          },
+          "symbol": "KXFEDDECISION-26DEC-H0",
+          "time_in_force": {
+            "__type__": "TimeInForce",
+            "name": "DAY",
+            "value": "day"
+          },
+          "trail_percent": null,
+          "trail_price": null,
+          "type": {
+            "__type__": "OrderType",
+            "name": "LIMIT",
+            "value": "limit"
+          },
+          "updated_at": {
+            "__type__": "datetime",
+            "value": "2026-01-02T15:04:05+00:00"
+          }
+        }
+      },
+      {
+        "__type__": "Order",
+        "fields": {
+          "asset_class": {
+            "__type__": "AssetClass",
+            "name": "EVENT_CONTRACT",
+            "value": "event_contract"
+          },
+          "asset_id": {
+            "__type__": "UUID",
+            "value": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11"
+          },
+          "canceled_at": null,
+          "client_order_id": "event-no",
+          "created_at": {
+            "__type__": "datetime",
+            "value": "2026-01-02T15:04:05+00:00"
+          },
+          "event_outcome": {
+            "__type__": "EventOutcome",
+            "name": "NO",
+            "value": "no"
+          },
+          "expired_at": null,
+          "expires_at": null,
+          "extended_hours": false,
+          "failed_at": null,
+          "filled_at": null,
+          "filled_avg_price": null,
+          "filled_qty": "0",
+          "group_id": null,
+          "group_role": null,
+          "hwm": null,
+          "id": {
+            "__type__": "UUID",
+            "value": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "legs": null,
+          "limit_price": "0.42",
+          "notional": null,
+          "order_class": {
+            "__type__": "OrderClass",
+            "name": "SIMPLE",
+            "value": "simple"
+          },
+          "order_type": null,
+          "position_intent": null,
+          "qty": "10",
+          "ratio_qty": null,
+          "replaced_at": null,
+          "replaced_by": null,
+          "replaces": null,
+          "side": {
+            "__type__": "OrderSide",
+            "name": "BUY",
+            "value": "buy"
+          },
+          "status": {
+            "__type__": "OrderStatus",
+            "name": "NEW",
+            "value": "new"
+          },
+          "stop_price": null,
+          "submitted_at": {
+            "__type__": "datetime",
+            "value": "2026-01-02T15:04:05+00:00"
+          },
+          "symbol": "KXFEDDECISION-26DEC-H0",
+          "time_in_force": {
+            "__type__": "TimeInForce",
+            "name": "DAY",
+            "value": "day"
+          },
+          "trail_percent": null,
+          "trail_price": null,
+          "type": {
+            "__type__": "OrderType",
+            "name": "LIMIT",
+            "value": "limit"
+          },
+          "updated_at": {
+            "__type__": "datetime",
+            "value": "2026-01-02T15:04:05+00:00"
+          }
+        }
+      }
+    ],
+    "positions": [
+      {
+        "__type__": "Position",
+        "fields": {
+          "asset_class": {
+            "__type__": "AssetClass",
+            "name": "EVENT_CONTRACT",
+            "value": "event_contract"
+          },
+          "asset_id": {
+            "__type__": "UUID",
+            "value": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11"
+          },
+          "asset_marginable": null,
+          "avg_entry_price": "0.42",
+          "avg_entry_swap_rate": null,
+          "change_today": null,
+          "cost_basis": "4.2",
+          "current_price": null,
+          "event_outcome": {
+            "__type__": "EventOutcome",
+            "name": "YES",
+            "value": "yes"
+          },
+          "exchange": {
+            "__type__": "Exchange",
+            "name": "KALSHI",
+            "value": "kalshi"
+          },
+          "lastday_price": null,
+          "market_value": null,
+          "prev_swap_rate": null,
+          "qty": "10",
+          "qty_available": null,
+          "side": {
+            "__type__": "PositionSide",
+            "name": "LONG",
+            "value": "long"
+          },
+          "swap_rate": null,
+          "symbol": "KXFEDDECISION-26DEC-H0",
+          "unrealized_intraday_pl": null,
+          "unrealized_intraday_plpc": null,
+          "unrealized_pl": null,
+          "unrealized_plpc": null,
+          "usd": null
+        }
+      },
+      {
+        "__type__": "Position",
+        "fields": {
+          "asset_class": {
+            "__type__": "AssetClass",
+            "name": "EVENT_CONTRACT",
+            "value": "event_contract"
+          },
+          "asset_id": {
+            "__type__": "UUID",
+            "value": "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11"
+          },
+          "asset_marginable": null,
+          "avg_entry_price": "0.42",
+          "avg_entry_swap_rate": null,
+          "change_today": null,
+          "cost_basis": "4.2",
+          "current_price": null,
+          "event_outcome": {
+            "__type__": "EventOutcome",
+            "name": "NO",
+            "value": "no"
+          },
+          "exchange": {
+            "__type__": "Exchange",
+            "name": "KALSHI",
+            "value": "kalshi"
+          },
+          "lastday_price": null,
+          "market_value": null,
+          "prev_swap_rate": null,
+          "qty": "10",
+          "qty_available": null,
+          "side": {
+            "__type__": "PositionSide",
+            "name": "LONG",
+            "value": "long"
+          },
+          "swap_rate": null,
+          "symbol": "KXFEDDECISION-26DEC-H0",
+          "unrealized_intraday_pl": null,
+          "unrealized_intraday_plpc": null,
+          "unrealized_pl": null,
+          "unrealized_plpc": null,
+          "usd": null
+        }
+      }
+    ]
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "trading_rest.event_contract_orders_and_positions",
+  "scenario_sha256": "8d7bd08ff0e8d639d78cd18e69d13315a49584c3cafbb60945f98db88a8424c6",
+  "vars": {}
+}

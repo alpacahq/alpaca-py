@@ -21,6 +21,7 @@ from alpaca.broker._generated.enums import (
     AcatsRejectionDetailsRejectionReason,
     AcatsTransferDirection,
     AcatsTransferStatus,
+    AccountCashInterestProgramStatus,
     AccountConfigurationsMaxOptionsTradingLevel,
     AccountConfigurationsTradeConfirmEmail,
     AccountCreationRequestInvestmentObjective,
@@ -28,6 +29,7 @@ from alpaca.broker._generated.enums import (
     AccountCreationRequestLiquidityNeeds,
     AccountCreationRequestRiskTolerance,
     AccountDocumentType,
+    AccountFPSLItemStatus,
     AccountStatus,
     AccountSubType,
     AccountType,
@@ -60,9 +62,12 @@ from alpaca.broker._generated.enums import (
     BeneficiaryTaxIdType,
     BeneficiaryType,
     BondStatus,
+    BrokerReason,
     CallType,
     CIPKYCApprovalStatus,
     CIPPhotoStatus,
+    CIPResult,
+    CIPStatus,
     CommissionType,
     CommonCDIVActivityV2Foreign,
     CommonCDIVActivityV2Special,
@@ -71,6 +76,7 @@ from alpaca.broker._generated.enums import (
     CouponFrequency,
     CouponType,
     CryptoTransferStatus,
+    CustodialAccountType,
     DayCount,
     DisclosureContextAnnotationContextType,
     DisclosuresEmploymentSector,
@@ -86,6 +92,7 @@ from alpaca.broker._generated.enums import (
     FundingWalletTransferDirection,
     FundingWalletTransferStatus,
     GetAssetsAttributesParameterInner,
+    GetV1RebalancingPortfoliosStatusParameter,
     IdentityFundingSourceInner,
     IdentityInvestmentExperienceWithOptions,
     IdentityInvestmentExperienceWithStocks,
@@ -106,6 +113,7 @@ from alpaca.broker._generated.enums import (
     JournalStatus,
     JournalStatusEventV2IdempotencyKeyType,
     JournalStatusFromOneOf,
+    KYCResultsSummary,
     NonTradeActivityEventStatus,
     NonTradeActivityStatus,
     OathClientResponseStatus,
@@ -124,20 +132,32 @@ from alpaca.broker._generated.enums import (
     OrderSide,
     OrderStatus,
     OrderType,
+    Origin,
     OwnerDocumentType,
     PartyErrorResponseError,
     Phase,
     PortfolioHistoryTimeframe,
-    PortfolioRunInitiatedFrom,
+    PortfolioRunInitiator,
     PortfolioRunStatus,
     PortfolioRunType,
     PortfolioStatus,
     PortfolioWeightRequestType,
     PositionIntent,
     PositionSide,
+    RebalancerEventRebalanceConditionSubType,
+    RebalancerEventRebalanceConditionType,
+    RebalancerEventRunStatus,
+    RebalancerPortfolioStatusChangedEventEventType,
+    RebalancerRunCreatedEventEventType,
+    RebalancerRunStatusChangedEventEventType,
+    RebalancingConditionsResponseType,
+    RebalancingConditionsSubType,
+    RebalancingConditionsType,
     SettlementStatus,
     SignedAgreementType,
+    SkippedOrderSide,
     SpOutlook,
+    StatusFundingEventEntityType,
     SystemEventV2Type,
     TaxIdType,
     TimeInForce,
@@ -150,6 +170,7 @@ from alpaca.broker._generated.enums import (
     TradeAccountOptionsTradingLevel,
     TradeActivitySide,
     TradeActivityType,
+    TradeMarker,
     TradeUpdateEventType,
     TransferDirection,
     TransferStatus,
@@ -227,8 +248,8 @@ class APRTier(ValidateBaseModel):
     )
     is_default: Optional[StrictBool] = Field(
         default=None,
-        description="True if this is the default APR tier. Only one APR tier can be default per currency. ",
-        json_schema_extra={"examples": [True]},
+        description="Whether this is the default APR tier for its currency. Each currency has at most one default tier. When true, an account that signs the required Alpaca Customer Agreement revision without providing cash_interest may be automatically enrolled in this tier. Do not rely on a default tier for enrollment; always set apr_tier_name explicitly via Create Account or Update Account. ",
+        json_schema_extra={"examples": [False]},
     )
     name: Optional[StrictStr] = Field(
         default=None,
@@ -509,13 +530,15 @@ class Account(ModelWithID):
     created_at: datetime = Field(description="Timestamp (RFC3339) of account creation.")
     crypto_status: Optional[AccountStatus] = None
     currency: StrictStr = Field(
-        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty'
+        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty',
+        json_schema_extra={"examples": ["USD"]},
     )
     disclosures: Optional[Disclosures] = None
     documents: Optional[List[OwnerDocument]] = Field(
         default=None,
         description="The documents associated with the primary owner of the account",
     )
+    drip: Optional[AccountDRIPResponse] = None
     enabled_assets: Optional[List[EnabledAssetClass]] = Field(
         default=None,
         description="Assets the user has enabled and is able to trade once status and/or crypto_status are ACTIVE",
@@ -575,11 +598,7 @@ class AccountCashInterestProgram(ValidateBaseModel):
         description="The unique name of the APR tier for a specific program",
         json_schema_extra={"examples": ["gold"]},
     )
-    status: Optional[StrictStr] = Field(
-        default=None,
-        description="The status of the account within a cash interest program. One of: - **ACTIVE** The account is enrolled and eligible for idle cash to be swept at the end of day (EOD). - **INACTIVE** The account is not enrolled due to it either not being eligible (e.g. the updated Alpaca Customer Agreement has not been signed), an APR tier needs to be assigned, or they have been unenrolled. - **PENDING_CHANGE** An enrollment, APR Tier change, or unenrollment is in progress ",
-        json_schema_extra={"examples": ["ACTIVE"]},
-    )
+    status: Optional[AccountCashInterestProgramStatus] = None
 
 
 class AccountCashInterestResponse(ValidateBaseModel):
@@ -603,7 +622,8 @@ class AccountConfigurations(ValidateBaseModel):
         description="If true, account is able to participate in fractional trading",
     )
     max_margin_multiplier: Optional[StrictStr] = Field(
-        default=None, description='Can be "1" or "2"'
+        default=None,
+        description='Decimal string. Public requests accept "1", "2", or "4". Responses can also return other values set by Alpaca.',
     )
     max_options_trading_level: Optional[AccountConfigurationsMaxOptionsTradingLevel] = (
         None
@@ -619,6 +639,20 @@ class AccountConfigurations(ValidateBaseModel):
         default=None, description="If true, new orders are blocked."
     )
     trade_confirm_email: Optional[AccountConfigurationsTradeConfirmEmail] = None
+
+
+class AccountDRIPResponse(ValidateBaseModel):
+    """
+    This feature is available in sandbox for beta partners only.
+
+    The account's dividend reinvestment (DRIP) setting.
+    This field is returned only when DRIP was turned on for the account at least once.
+    """
+
+    equities_dividend_reinvestments: StrictBool = Field(
+        description="If true, Alpaca reinvests eligible cash dividends on US equities in the same security.",
+        json_schema_extra={"examples": [True]},
+    )
 
 
 class AccountDocument(ValidateBaseModel):
@@ -656,17 +690,16 @@ class AccountExtended(ValidateBaseModel):
     created_at: datetime
     crypto_status: Optional[AccountStatus] = None
     currency: StrictStr = Field(
-        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty'
+        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty',
+        json_schema_extra={"examples": ["USD"]},
     )
-    custodial_account_type: Optional[StrictStr] = Field(
-        default=None,
-        description="Represents the type of custodial account based on the state where the beneficiary resides. This value is returned only when the `country_of_tax_residence` is `USA`. For other countries, this property is not included in the response.  **Possible Return Values**  `CustodianTypeUTMA` - Indicates that the custodial account is governed by the Uniform Transfers to Minors Act. `CustodianTypeUGMA` - Indicates that the custodial account is governed by the Uniform Gifts to Minors Act.",
-    )
+    custodial_account_type: Optional[CustodialAccountType] = None
     disclosures: Optional[Disclosures] = None
     documents: Optional[List[OwnerDocument]] = Field(
         default=None,
         description="The documents associated with the primary owner of the account",
     )
+    drip: Optional[AccountDRIPResponse] = None
     enabled_assets: Optional[List[EnabledAssetClass]] = None
     fpsl: Optional[AccountFPSLResponse] = None
     id: UUID
@@ -739,11 +772,7 @@ class AccountFPSLItem(ValidateBaseModel):
     AccountFPSLItem
     """
 
-    status: Optional[StrictStr] = Field(
-        default=None,
-        description="The status of the account for this FPSL market. One of: - **ACTIVE** The account is successfully enrolled for FPSL for this market. - **INACTIVE** The account is not enrolled for FPSL for this market due to it either not being eligible, an FPSL tier has not been assigned, or it has been unenrolled. ",
-        json_schema_extra={"examples": ["ACTIVE"]},
-    )
+    status: Optional[AccountFPSLItemStatus] = None
     tier_id: Optional[UUID] = Field(
         default=None,
         description="The id of the FPSL tier for this market",
@@ -907,7 +936,7 @@ class Activity(ValidateBaseModel):
     type: Optional[TradeActivityType] = None
     activity_sub_type: Optional[StrictStr] = Field(
         default=None,
-        description="Represents a more specific classification to the `activity_type`. This field is optional and may not always be populated, depending on the activity type and the available data. Each `activity_type` has a set of valid `activity_sub_type` values.  Full mapping of `activity_type` to `activity_sub_type`:  - **CGD**: Capital Gains Distribution activity sub-types:   - **LTCG**: Long-Term Capital Gain   - **STCG**: Short-Term Capital Gain  - **DIV**: Dividend activity sub-types:   - **CDIV**: Cash Dividend   - **ROC**: Return of Capital   - **SDIV**: Stock Dividend   - **SPD**: Substitute Payment In Lieu Of Dividend  - **FEE**: Fee-related activity sub-types:   - **REG**: Regulatory Fee   - **TAF**: Trading Activity Fee   - **LCT**: Local Currency Trading Fee   - **ORF**: Options Regulatory Fee   - **OCC**: Options Clearing Corporation Fee   - **NRC**: Non-Retail Commission Fee   - **NRV**: Non-Retail Venue Fee   - **COM**: Commission   - **CAT**: Consolidated Audit Trail Fee  - **INT**: Interest-related activity sub-types:   - **MGN**: Margin Interest   - **CDT**: Credit Interest   - **SWP**: Sweep Interest   - **QII**: Qualified Interest   - **FI**: Fixed Income Interest (coupon or accrued)  - **MA**: Merger and Acquisition activity sub-types:   - **CMA**: Cash Merger   - **SMA**: Stock Merger   - **SCMA**: Stock & Cash Merger  - **NC**: Name Change activity sub types   - **SNC**: Symbol Name Change   - **CNC**: CUSIP Name Change   - **SCNC**: Symbol & CUSIP Name Change  - **OPCA**: Option Corporate Action activity sub-types:   - **DIV.CDIV**: Cash Dividend   - **DIV.ROC**: Return of Capital   - **DIV.SDIV**: Stock Dividend   - **MA.CMA**: Cash Merger   - **MA.SMA**: Stock Merger   - **MA.SCMA**: Stock & Cash Merger   - **NC.CNC**: CUSIP Name Change   - **NC.SNC**: Symbol Name Change   - **NC.SCNC**: Symbol & CUSIP Name Change   - **SPIN**: Spin-off   - **SPLIT.FSPLIT**: Forward Stock Split   - **SPLIT.RSPLIT**: Reverse Stock Split   - **SPLIT.USPLIT**: Unit Split  - **REO**: Reorganization activity sub-types:   - **REOS**: Stock only (1 or more stock legs)   - **REOC**: Cash only (one cash leg)   - **REOSC**: Stock and cash  - **REORG**: Activity sub-types:   - **WRM**: Worthless Removal  - **SPLIT**: Stock Split activity sub-types:   - **FSPLIT**: Forward Stock Split   - **RSPLIT**: Reverse Stock Split   - **USPLIT**: Unit Split  - **VOF**: Voluntary Offering activity sub-types:   - **VTND**: Tender Offer   - **VWRT**: Warrant Exercise   - **VRGT**: Rights Offer   - **VEXH**: Exchange Offer  - **WH**: Withholding activity sub-types:   - **SWH**: State Withholding   - **FWH**: Federal Withholding   - **SLWH**: Sales Withholding",
+        description="Represents a more specific classification to the `activity_type`. This field is optional and may not always be populated, depending on the activity type and the available data. Each `activity_type` has a set of valid `activity_sub_type` values.  This field is a free-form string rather than a closed enum: sub-type codes originate from several upstream clearing, corporate-action, and international-fee systems, and new codes can appear without a corresponding API change. The mapping below documents the sub-types known at the time of writing; it is not guaranteed to be exhaustive.  Full mapping of `activity_type` to `activity_sub_type`:  - **CGD**: Capital Gains Distribution activity sub-types:   - **LTCG**: Long-Term Capital Gain   - **STCG**: Short-Term Capital Gain  - **DIV**: Dividend activity sub-types:   - **CDIV**: Cash Dividend   - **ROC**: Return of Capital   - **SDIV**: Stock Dividend   - **SPD**: Substitute Payment In Lieu Of Dividend  - **FEE**: Fee-related activity sub-types:   - **REG**: Regulatory Fee   - **TAF**: Trading Activity Fee   - **LCT**: Local Currency Trading Fee   - **ORF**: Options Regulatory Fee   - **OCC**: Options Clearing Corporation Fee   - **NRC**: Non-Retail Commission Fee   - **NRV**: Non-Retail Venue Fee   - **COM**: Commission   - **CAT**: Consolidated Audit Trail Fee   - **ICF**: Index Contract Fee   - **EPI**: Exchange Proprietary Fee   - **ACATSOUT**: ACATS Transfer Out Fee   - **DTCCOUT**: DTC Transfer Out Fee    Older transfer fees can have no sub-type, and a fee booked manually   can carry a transfer sub-type that does not match its transfer.  - **INT**: Interest-related activity sub-types:   - **MGN**: Margin Interest   - **CDT**: Credit Interest   - **SWP**: Sweep Interest   - **QII**: Qualified Interest   - **FI**: Fixed Income Interest (coupon or accrued)  - **MA**: Merger and Acquisition activity sub-types:   - **CMA**: Cash Merger   - **SMA**: Stock Merger   - **SCMA**: Stock & Cash Merger  - **NC**: Name Change activity sub types   - **SNC**: Symbol Name Change   - **CNC**: CUSIP Name Change   - **SCNC**: Symbol & CUSIP Name Change  - **OPCA**: Option Corporate Action activity sub-types:   - **DIV.CDIV**: Cash Dividend   - **DIV.ROC**: Return of Capital   - **DIV.SDIV**: Stock Dividend   - **MA.CMA**: Cash Merger   - **MA.SMA**: Stock Merger   - **MA.SCMA**: Stock & Cash Merger   - **NC.CNC**: CUSIP Name Change   - **NC.SNC**: Symbol Name Change   - **NC.SCNC**: Symbol & CUSIP Name Change   - **SPIN**: Spin-off   - **SPLIT.FSPLIT**: Forward Stock Split   - **SPLIT.RSPLIT**: Reverse Stock Split   - **SPLIT.USPLIT**: Unit Split  - **REO**: Reorganization activity sub-types:   - **REOS**: Stock only (1 or more stock legs)   - **REOC**: Cash only (one cash leg)   - **REOSC**: Stock and cash  - **REORG**: Activity sub-types:   - **WRM**: Worthless Removal  - **SPLIT**: Stock Split activity sub-types:   - **FSPLIT**: Forward Stock Split   - **RSPLIT**: Reverse Stock Split   - **USPLIT**: Unit Split  - **VOF**: Voluntary Offering activity sub-types:   - **VTND**: Tender Offer   - **VWRT**: Warrant Exercise   - **VRGT**: Rights Offer   - **VEXH**: Exchange Offer  - **WH**: Withholding activity sub-types:   - **SWH**: State Withholding   - **FWH**: Federal Withholding   - **SLWH**: Sales Withholding",
     )
     created_at: Optional[datetime] = Field(
         default=None,
@@ -964,7 +993,8 @@ class ActivityEventV2(ValidateBaseModel):
 
     account_id: UUID = Field(description="Account UUID")
     activity_subtype: Optional[StrictStr] = Field(
-        default=None, description="Sub category for activity type, if any"
+        default=None,
+        description="Sub category for activity type, if any. For `FEE` activities, `ACATSOUT` marks the fee for an ACATS transfer out of the account and `DTCCOUT` the fee for a DTC transfer out. Older transfer fees can have no `activity_subtype`, and a fee booked manually can carry a sub-type that does not match its transfer.",
     )
     activity_type: StrictStr = Field(
         description="The type of the activity, which can be trade or any of the non trade activities"
@@ -1041,7 +1071,8 @@ class ActivityEventV2CommonFields(ValidateBaseModel):
 
     account_id: UUID = Field(description="Account UUID")
     activity_subtype: Optional[StrictStr] = Field(
-        default=None, description="Sub category for activity type, if any"
+        default=None,
+        description="Sub category for activity type, if any. For `FEE` activities, `ACATSOUT` marks the fee for an ACATS transfer out of the account and `DTCCOUT` the fee for a DTC transfer out. Older transfer fees can have no `activity_subtype`, and a fee booked manually can carry a sub-type that does not match its transfer.",
     )
     activity_type: StrictStr = Field(
         description="The type of the activity, which can be trade or any of the non trade activities"
@@ -1131,7 +1162,7 @@ class AdminActionAcatsStatus(ValidateBaseModel):
     at: datetime = Field(description="Timestamp of event")
     belongs_to: Optional[AdminActionBelongsTo] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `belongs_to_kind` and `belongs_to_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     belongs_to_id_reference: StrictStr = Field(
         description="The ID of the entity that this event belongs to"
@@ -1141,7 +1172,7 @@ class AdminActionAcatsStatus(ValidateBaseModel):
     correspondent: StrictStr = Field(description="Related correspondent")
     created_by: Optional[AdminActionCreatedBy] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `created_by_kind` and `created_by_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     created_by_id_reference: StrictStr = Field(
         description="The ID of the entity that created this event"
@@ -1255,7 +1286,7 @@ class AdminActionEventGeneral(ValidateBaseModel):
     at: datetime = Field(description="Timestamp of event")
     belongs_to: Optional[AdminActionBelongsTo] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `belongs_to_kind` and `belongs_to_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     belongs_to_id_reference: StrictStr = Field(
         description="The ID of the entity that this event belongs to"
@@ -1265,7 +1296,7 @@ class AdminActionEventGeneral(ValidateBaseModel):
     correspondent: StrictStr = Field(description="Related correspondent")
     created_by: Optional[AdminActionCreatedBy] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `created_by_kind` and `created_by_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     created_by_id_reference: StrictStr = Field(
         description="The ID of the entity that created this event"
@@ -1292,7 +1323,7 @@ class AdminActionLegacyNote(ValidateBaseModel):
     at: datetime = Field(description="Timestamp of event")
     belongs_to: Optional[AdminActionBelongsTo] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `belongs_to_kind` and `belongs_to_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     belongs_to_id_reference: StrictStr = Field(
         description="The ID of the entity that this event belongs to"
@@ -1302,7 +1333,7 @@ class AdminActionLegacyNote(ValidateBaseModel):
     correspondent: StrictStr = Field(description="Related correspondent")
     created_by: Optional[AdminActionCreatedBy] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `created_by_kind` and `created_by_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     created_by_id_reference: StrictStr = Field(
         description="The ID of the entity that created this event"
@@ -1332,7 +1363,7 @@ class AdminActionLiquidation(ValidateBaseModel):
     at: datetime = Field(description="Timestamp of event")
     belongs_to: Optional[AdminActionBelongsTo] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `belongs_to_kind` and `belongs_to_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     belongs_to_id_reference: StrictStr = Field(
         description="The ID of the entity that this event belongs to"
@@ -1342,7 +1373,7 @@ class AdminActionLiquidation(ValidateBaseModel):
     correspondent: StrictStr = Field(description="Related correspondent")
     created_by: Optional[AdminActionCreatedBy] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `created_by_kind` and `created_by_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     created_by_id_reference: StrictStr = Field(
         description="The ID of the entity that created this event"
@@ -1370,7 +1401,7 @@ class AdminActionTransactionCancel(ValidateBaseModel):
     at: datetime = Field(description="Timestamp of event")
     belongs_to: Optional[AdminActionBelongsTo] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `belongs_to_kind` and `belongs_to_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use belongs_to_kind and belongs_to_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     belongs_to_id_reference: StrictStr = Field(
         description="The ID of the entity that this event belongs to"
@@ -1380,7 +1411,7 @@ class AdminActionTransactionCancel(ValidateBaseModel):
     correspondent: StrictStr = Field(description="Related correspondent")
     created_by: Optional[AdminActionCreatedBy] = Field(
         default=None,
-        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13  ---  Deprecated. Not sent by the stream; use `created_by_kind` and `created_by_id_reference` instead.",
+        description="**Deprecation notice:** Never sent by the stream. Use created_by_kind and created_by_id_reference instead.  Since: 2026-09-30 Sunset: 2027-01-13",
     )
     created_by_id_reference: StrictStr = Field(
         description="The ID of the entity that created this event"
@@ -1444,7 +1475,7 @@ class AdminConfigurations(ValidateBaseModel):
     )
     max_margin_multiplier: Optional[StrictStr] = Field(
         default=None,
-        description='The max margin multiplier set by admin for this account. Can be "1", "2", or "4".',
+        description='The max margin multiplier set by admin for this account, as a decimal string. Public configuration values are "1", "2", and "4"; other decimal values set by Alpaca may also be returned.',
     )
     max_options_trading_level: Optional[AdminConfigurationsMaxOptionsTradingLevel] = (
         None
@@ -1699,7 +1730,7 @@ class Asset(ValidateBaseModel):
         json_schema_extra={"examples": [True]},
     )
     id: UUID = Field(
-        description="Asset ID",
+        description="Asset ID. In a watchlist, an item with class `us_option` is an option contract and this is the contract ID; look it up with `GET /v1/options/contracts/{symbol_or_id}`. ",
         json_schema_extra={"examples": ["904837e3-3b76-47ec-b432-046db621571b"]},
     )
     maintenance_margin_requirement: Optional[Union[StrictFloat, StrictInt]] = Field(
@@ -2103,21 +2134,12 @@ class CIPDocument(ValidateBaseModel):
     Represents results of checking a document for CIPInfo
     """
 
-    age_validation: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
-    comprised_document: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    age_validation: Optional[CIPResult] = None
+    comprised_document: Optional[CIPResult] = None
     created_at: Optional[datetime] = Field(
         default=None, description="Datetime for when this check was done"
     )
-    data_comparison: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    data_comparison: Optional[CIPResult] = None
     data_comparison_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='json object representing the results of the various sub-checks           done when calculating the result on `data_comparison`. Example: {"date_of_birth": "clear",           "date_of_expiry": "clear" "document_numbers": "clear", "document_type": "clear", "first_name": "clear",           "gender": "clear", "issuing_country": "clear", "last_name": "clear"}',
@@ -2141,10 +2163,7 @@ class CIPDocument(ValidateBaseModel):
         default=None, description="Gender info extracted from the document"
     )
     id: StrictStr = Field(description="Your internal ID of check")
-    image_integrity: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    image_integrity: Optional[CIPResult] = None
     image_integrity_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='json object representing the results of the various sub-checks done           when calculating the result on `image_integrity`. Example: example: {"colour_picture": "clear",           "conclusive_document_quality": "clear", "image_quality": "clear", "supported_document": "clear"}',
@@ -2158,18 +2177,9 @@ class CIPDocument(ValidateBaseModel):
     nationality: Optional[StrictStr] = Field(
         default=None, description="Nationality extracted from the document"
     )
-    police_record: Optional[StrictStr] = Field(
-        default=None,
-        description='An enum representing the status of the CIPInfo  "complete"  "withdrawn"',
-    )
-    result: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
-    status: Optional[StrictStr] = Field(
-        default=None,
-        description='An enum representing the status of the CIPInfo  "complete"  "withdrawn"',
-    )
+    police_record: Optional[CIPStatus] = None
+    result: Optional[CIPResult] = None
+    status: Optional[CIPStatus] = None
     visual_authenticity: Optional[StrictStr] = Field(
         default=None,
         description='json object representing the various sub-checks done when determining           whether visual (non-textual) elements are correct given the document type. Example: {           "digital_tampering": "clear", "face_detection": "clear", "fonts": "clear", "original_document_present":           "clear", "picture_face_integrity": "clear", "security_features": "clear", "template": "clear"}',
@@ -2181,10 +2191,7 @@ class CIPIdentity(ValidateBaseModel):
     CIPIdentity
     """
 
-    address: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    address: Optional[CIPResult] = None
     address_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='a json object representing the breakdown of the `address` field. For example:           {"credit_agencies": {"result": "clear","properties":{"number_of_matches":"1"}}',
@@ -2192,42 +2199,24 @@ class CIPIdentity(ValidateBaseModel):
     created_at: Optional[StrictStr] = Field(
         default=None, description="datetime when identity check happened"
     )
-    date_of_birth: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    date_of_birth: Optional[CIPResult] = None
     date_of_birth_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='a json object representing the breakdown of the `date_of_birth` field.           For example: example: {"credit_agencies":{"result": "clear","properties": {"number_of_matches": "1"}}',
     )
     id: StrictStr = Field(description="Your internal ID of check")
-    matched_address: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    matched_address: Optional[CIPResult] = None
     matched_addresses: Optional[StrictStr] = Field(
         default=None, description="datetime when identity check happened"
     )
-    result: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
-    sources: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    result: Optional[CIPResult] = None
+    sources: Optional[CIPResult] = None
     sources_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='a json object representing the breakdown of `sources` field. For example:           {"total_sources": {"result": "clear","properties": {"total_number_of_sources": "3"}}}',
     )
-    status: Optional[StrictStr] = Field(
-        default=None,
-        description='An enum representing the status of the CIPInfo  "complete"  "withdrawn"',
-    )
-    tax_id: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    status: Optional[CIPStatus] = None
+    tax_id: Optional[CIPResult] = None
     tax_id_breakdown: Optional[StrictStr] = Field(
         default=None,
         description="a json object representing the breakdown of the `tax_id` field",
@@ -2325,32 +2314,20 @@ class CIPPhoto(ValidateBaseModel):
     created_at: Optional[StrictStr] = Field(
         default=None, description="datetime of when the check happened"
     )
-    face_comparison: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    face_comparison: Optional[CIPResult] = None
     face_comparison_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='a json object representing the breakdown of sub-checks done in           `face_comparison`. Example: {"face_match":{"result": "clear","properties":{"score": "80"}}}',
     )
     id: StrictStr = Field(description="Your internal ID of the check")
-    image_integrity: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    image_integrity: Optional[CIPResult] = None
     image_integrity_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='a json object representing the breakdown of sub-checks done in           `image_integrity`. Example  {"face_detected":{"result": "clear"},"source_integrity": {"result": "clear"}}',
     )
-    result: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    result: Optional[CIPResult] = None
     status: Optional[CIPPhotoStatus] = None
-    visual_authenticity: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    visual_authenticity: Optional[CIPResult] = None
     visual_authenticity_breakdown: Optional[StrictStr] = Field(
         default=None,
         description='a json object representing the breakdown of sub-checks don in           `visual_authenticity`. Example {"spoofing_detection": {"result": "clear","properties": {"score": "26"}}}}',
@@ -2362,37 +2339,19 @@ class CIPWatchlist(ValidateBaseModel):
     Represents the result of checking to see if the applicant is in any watchlists for a CIPInfo
     """
 
-    adverse_media: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    adverse_media: Optional[CIPResult] = None
     created_at: Optional[StrictStr] = Field(
         default=None, description="datetime when check happened"
     )
     id: StrictStr = Field(description="Your internal ID of check")
-    monitored_lists: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
-    politically_exposed_person: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
+    monitored_lists: Optional[CIPResult] = None
+    politically_exposed_person: Optional[CIPResult] = None
     records: Optional[StrictStr] = Field(
         default=None, description='a json object. Example [{"text": "Record info"}]'
     )
-    result: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
-    sanction: Optional[StrictStr] = Field(
-        default=None,
-        description="The result of the check. Either `clear` or `consider`.",
-    )
-    status: Optional[StrictStr] = Field(
-        default=None,
-        description='An enum representing the status of the CIPInfo  "complete"  "withdrawn"',
-    )
+    result: Optional[CIPResult] = None
+    sanction: Optional[CIPResult] = None
+    status: Optional[CIPStatus] = None
 
 
 class CSWActivityV2(ValidateBaseModel):
@@ -2433,6 +2392,16 @@ class CalendarDay(ValidateBaseModel):
     )
     lunch_start: Optional[datetime] = Field(
         default=None, description="The start time of the lunch session."
+    )
+    overnight_end: Optional[datetime] = Field(
+        default=None,
+        description="The end time of the overnight session.",
+        json_schema_extra={"examples": ["2025-01-02T04:00:00-05:00"]},
+    )
+    overnight_start: Optional[datetime] = Field(
+        default=None,
+        description="The start time of the overnight session, on the previous calendar day.",
+        json_schema_extra={"examples": ["2025-01-01T21:00:00-05:00"]},
     )
     post_end: Optional[datetime] = Field(
         default=None,
@@ -2483,6 +2452,37 @@ class ClockResp(ValidateBaseModel):
     """
 
     clocks: List[Clock]
+
+
+class ClosePositionError(ValidateBaseModel):
+    """
+    The per-position error reported inside a close-all-positions 207 response when a position's `status` is not 200. Other rejection-specific string fields may appear.
+    """
+
+    available: Optional[StrictStr] = Field(
+        default=None,
+        description="Quantity available. On insufficient-quantity rejections, the position quantity available to close.",
+    )
+    code: StrictInt = Field(
+        description="Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several rejections can share the same code, so check `message` and the other fields for the specific reason."
+    )
+    existing_qty: Optional[StrictStr] = Field(
+        default=None,
+        description="Absolute quantity of the existing position. Present only on insufficient-quantity rejections.",
+    )
+    held_for_options: Optional[StrictStr] = Field(
+        default=None,
+        description="Position quantity held for options. Present only on insufficient-quantity rejections, and only when that hold is positive.",
+    )
+    held_for_orders: Optional[StrictStr] = Field(
+        default=None,
+        description="Position quantity held by open orders. Present only on insufficient-quantity rejections.",
+    )
+    message: StrictStr = Field(description="Human-readable reason for the rejection.")
+    symbol: Optional[StrictStr] = Field(
+        default=None,
+        description="Symbol the rejection applies to. Set on insufficient-quantity rejections and on some other order rejections, such as admin trading restrictions.",
+    )
 
 
 class CommonAcatActivityV2(ValidateBaseModel):
@@ -2790,6 +2790,11 @@ class CommonSDIVActivityV2(ValidateBaseModel):
     CommonSDIVActivityV2
     """
 
+    additional_rate: Optional[StrictStr] = Field(
+        default=None,
+        description='Additional shares received per share held, as a decimal string. A 5% stock dividend is "0.05". Equal to `rate` minus 1. Omitted when `rate` is unavailable. ',
+        json_schema_extra={"examples": ["0.05"]},
+    )
     cusip: StrictStr = Field(
         description="The CUSIP of the security involved with the activity"
     )
@@ -2802,7 +2807,9 @@ class CommonSDIVActivityV2(ValidateBaseModel):
     payable_date: Optional[date] = Field(
         default=None, description="The payable_date for this corporate action"
     )
-    rate: StrictStr = Field(description="Dividend rate per share")
+    rate: StrictStr = Field(
+        description='Post-distribution share ratio. A 5% stock dividend is "1.05" (one share held plus the additional shares). '
+    )
     record_date: Optional[date] = Field(
         default=None, description="The record_date for this corporate action"
     )
@@ -3043,15 +3050,26 @@ class CustodialAccountMinorIdentity(ValidateBaseModel):
     Represents Identity information for a minor that an account of type "custodial" is for
     """
 
-    country_of_birth: Optional[StrictStr] = None
-    country_of_citizenship: Optional[StrictStr] = None
-    country_of_tax_residence: StrictStr
-    date_of_birth: date
-    email: StrictStr
-    family_name: StrictStr
-    given_name: StrictStr
-    state: StrictStr
-    tax_id: Optional[StrictStr] = None
+    country_of_birth: Optional[StrictStr] = Field(
+        default=None,
+        description="[ISO 3166-1 alpha-3](https://www.iso.org/iso-3166-country-codes.html). ",
+    )
+    country_of_citizenship: Optional[StrictStr] = Field(
+        default=None,
+        description="[ISO 3166-1 alpha-3](https://www.iso.org/iso-3166-country-codes.html). ",
+    )
+    country_of_tax_residence: StrictStr = Field(
+        description="[ISO 3166-1 alpha-3](https://www.iso.org/iso-3166-country-codes.html). "
+    )
+    date_of_birth: date = Field(description='The date of birth in "YYYY-MM-DD" format.')
+    email: StrictStr = Field(description="Contact email address for the minor.")
+    family_name: StrictStr = Field(description="The last name (surname) of the minor.")
+    given_name: StrictStr = Field(description="The first/given name of the minor.")
+    state: StrictStr = Field(description="State abbreviation, for example `CA`.")
+    tax_id: Optional[StrictStr] = Field(
+        default=None,
+        description="Not returned in responses; account responses include only `tax_id_type`.",
+    )
     tax_id_type: TaxIdType
 
 
@@ -3351,8 +3369,10 @@ class Error(ValidateBaseModel):
     Error
     """
 
-    code: Union[StrictFloat, StrictInt]
-    message: StrictStr
+    code: Union[StrictFloat, StrictInt] = Field(
+        description="Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several errors can share the same code, so check `message` for the specific reason."
+    )
+    message: StrictStr = Field(description="Human-readable reason for the rejection.")
 
 
 class ExchangeOfferActivityV2(ValidateBaseModel):
@@ -3410,7 +3430,7 @@ class FEEActivityV2(ValidateBaseModel):
     )
     parent_id: Optional[UUID] = Field(
         default=None,
-        description="The parent transaction's ID. Present for fees with a one-to-one relationship to a parent trade (e.g. COM). Omitted for volume-based or bulk fees charged across multiple trades for a period (e.g. REG, TAF, CAT, ORF, NRV, NRC, BSWP) and for LOC fees that are not linked to a parent transaction.",
+        description="The parent transaction's ID. Present for fees with a one-to-one relationship to a parent trade (e.g. COM). Omitted for volume-based or bulk fees charged across multiple trades for a period (e.g. REG, TAF, CAT, ORF, NRV, NRC, BSWP), for transfer fees (ACATSOUT, DTCCOUT), and for LOC fees that are not linked to a parent transaction.",
     )
     swap_rate: Optional[StrictStr] = Field(
         default=None,
@@ -3448,7 +3468,9 @@ class FPSLAnalyticsLoansResponse(ValidateBaseModel):
         description="The number of FPSL lending activities currently in progress for the account.",
         json_schema_extra={"examples": [2]},
     )
-    interest: Optional[FPSLInterest] = None
+    interest: FPSLInterest = Field(
+        description="The accumulated interest totals for all loans in the date range. Totals may be adjusted retroactively at any time until interests are finalized for the month. "
+    )
     total_lending_activities: StrictInt = Field(
         description="The total number of FPSL lending activities for the account within the specified date range.",
         json_schema_extra={"examples": [7]},
@@ -3467,19 +3489,17 @@ class FPSLError(ValidateBaseModel):
 
 class FPSLInterest(ValidateBaseModel):
     """
-    The interest's details.
-    Please note that the object might not be set if interest has not yet been calculated for the loan.
-    Additionally, interest details may be adjusted retroactively at any time until interests are finalized for the month.
-    The loan's changed `updated_at` field can indicate such an adjustment.
+    FPSL interest split between the customer and the partner.
+    Interest may be adjusted retroactively at any time until interests are finalized for the month.
     """
 
-    customer: Union[StrictFloat, StrictInt] = Field(
-        description="The interest accrued by the customer for this loan.",
-        json_schema_extra={"examples": [1.23]},
+    customer: StrictStr = Field(
+        description="The interest accrued by the customer.",
+        json_schema_extra={"examples": ["1.23"]},
     )
-    partner: Union[StrictFloat, StrictInt] = Field(
-        description="The interest accrued by the partner for this loan.",
-        json_schema_extra={"examples": [1.65]},
+    partner: StrictStr = Field(
+        description="The interest accrued by the partner.",
+        json_schema_extra={"examples": ["1.65"]},
     )
 
 
@@ -3496,18 +3516,21 @@ class FPSLLoan(ValidateBaseModel):
         description="Account's number at Alpaca",
         json_schema_extra={"examples": ["286873545"]},
     )
-    collateral: Union[StrictFloat, StrictInt] = Field(
+    collateral: StrictStr = Field(
         description="The collateral posted for the loan.",
-        json_schema_extra={"examples": [1161.015]},
+        json_schema_extra={"examples": ["1161.015"]},
     )
     correspondent: StrictStr = Field(
         description="Account's correspondent", json_schema_extra={"examples": ["LPCA"]}
     )
-    var_date: date = Field(alias="date", json_schema_extra={"examples": ["2006-01-02"]})
-    interest: Optional[FPSLInterest] = None
-    market_value: Union[StrictFloat, StrictInt] = Field(
+    var_date: date = Field(alias="date", json_schema_extra={"examples": ["2025-03-21"]})
+    interest: Optional[FPSLInterest] = Field(
+        default=None,
+        description="The loan's interest details. Please note that the object might not be set if interest has not yet been calculated for the loan. Additionally, interest details may be adjusted retroactively at any time until interests are finalized for the month. The loan's changed `updated_at` field can indicate such an adjustment. ",
+    )
+    market_value: StrictStr = Field(
         description="The total market value of the shares on loan.",
-        json_schema_extra={"examples": [1138.25]},
+        json_schema_extra={"examples": ["1138.25"]},
     )
     quantity: StrictInt = Field(
         description="The number of shares in the loan. This may be less than the total number of eligible shares held by the account.",
@@ -4096,6 +4119,37 @@ class IPOOfferingResponse(ValidateBaseModel):
     data: IPOOffering
 
 
+class Identification(ValidateBaseModel):
+    """
+    An identity document or identifier of the account owner. Responses return only `type`.
+    """
+
+    expiry_date: Optional[date] = Field(
+        default=None,
+        description='The expiry date in "YYYY-MM-DD" format. It must be later than today (UTC) and no earlier than `issued_date`.',
+        json_schema_extra={"examples": ["2030-01-01"]},
+    )
+    issued_country: Optional[StrictStr] = Field(
+        default=None,
+        description="Required on write. [ISO 3166-1 alpha-3](https://www.iso.org/iso-3166-country-codes.html) code of the issuing country. ",
+        json_schema_extra={"examples": ["GBR"]},
+    )
+    issued_date: Optional[date] = Field(
+        default=None,
+        description='The issue date in "YYYY-MM-DD" format. It can\'t be later than today (UTC).',
+        json_schema_extra={"examples": ["2020-01-01"]},
+    )
+    number: Optional[StrictStr] = Field(
+        default=None,
+        description="Required on write. The identification number. An `LEI` number is 20 characters long and must pass the ISO 17442 check digits, or the request fails with 422. Lowercase letters are accepted and stored in uppercase. ",
+        json_schema_extra={"examples": ["5493001KJTIIGC8Y1R12"]},
+    )
+    type: StrictStr = Field(
+        description="The identification type, for example `passport`, `national_id` or `LEI`. `LEI` is uppercase.",
+        json_schema_extra={"examples": ["LEI"]},
+    )
+
+
 class Identity(ValidateBaseModel):
     """
     Identity is the model to provide account owner's identity information.
@@ -4143,6 +4197,10 @@ class Identity(ValidateBaseModel):
         description="The first/given name of the user.",
         json_schema_extra={"examples": ["John"]},
     )
+    identifications: Optional[List[Identification]] = Field(
+        default=None,
+        description="Identity documents and identifiers other than the tax ID, such as a passport or an LEI. On update, the array replaces every stored identification except the tax ID, which only `tax_id` and `tax_id_type` change.  Account responses include this field only for natural persons, and each entry has only `type`. Responses also list the tax ID as an entry typed with its tax ID type, for example `USA_SSN`, or `NOT_SPECIFIED` when the type is unknown. Omit that entry on update. ",
+    )
     investment_experience_with_options: Optional[
         IdentityInvestmentExperienceWithOptions
     ] = None
@@ -4176,12 +4234,12 @@ class Identity(ValidateBaseModel):
     risk_tolerance: Optional[IdentityRiskTolerance] = None
     tax_id: Optional[StrictStr] = Field(
         default=None,
-        description="If this is provided, `tax_id_type` is required.",
+        description="If this is provided, `tax_id_type` is required. Not returned in responses; account responses include only `tax_id_type` and, for natural persons, an `identifications` entry typed with the tax ID type.",
         json_schema_extra={"examples": ["666-55-4321"]},
     )
     tax_id_type: Optional[TaxIdType] = Field(
         default=None,
-        description="Required on write when `tax_id` is set. May be `null` on read when unset or for sparse identity on OmniSub / omnibus-non-disclosed accounts.",
+        description="Required on write when `tax_id` is set. May be `null` on read when unset or for sparse identity on OmniSub / omnibus-non-disclosed accounts.  An LEI is not a tax ID: a request with `tax_id_type` set to `LEI`, in any case, fails with 422. Send the LEI in `identifications` and the national tax ID in `tax_id`. ",
     )
     total_net_worth_max: Optional[StrictStr] = Field(
         default=None,
@@ -4262,8 +4320,14 @@ class JITReportDownloadURL(ValidateBaseModel):
     JITReportDownloadURL
     """
 
-    expires_at: datetime = Field(description="Timestamp when the signed URL expires.")
-    filename: StrictStr = Field(description="Name of the generated report file.")
+    expires_at: datetime = Field(
+        description="Timestamp when the signed URL expires.",
+        json_schema_extra={"examples": ["2026-04-14T23:55:00Z"]},
+    )
+    filename: StrictStr = Field(
+        description="Name of the generated report file.",
+        json_schema_extra={"examples": ["ALPC-2026-04-14-common_stock-detail.csv"]},
+    )
     url: StrictStr = Field(
         description="Temporary signed URL used to download the report."
     )
@@ -4549,10 +4613,7 @@ class KYCResults(ValidateBaseModel):
         default=None,
         description="A nullable set of KYC reason identifiers represented as property names with empty object values. See `KYCResults` for documented identifiers and interpretation guidance.",
     )
-    summary: Optional[StrictStr] = Field(
-        default=None,
-        description="Either `pass` or `fail`. Used to indicate if KYC has completed and passed or not. This field is used for internal purposes only.",
-    )
+    summary: Optional[KYCResultsSummary] = None
 
 
 class LegacyCalendarDay(ValidateBaseModel):
@@ -4739,7 +4800,7 @@ class NonTradeActivity(ValidateBaseModel):
 
     activity_sub_type: Optional[StrictStr] = Field(
         default=None,
-        description="Represents a more specific classification to the `activity_type`. This field is optional and may not always be populated, depending on the activity type and the available data. Each `activity_type` has a set of valid `activity_sub_type` values.  Full mapping of `activity_type` to `activity_sub_type`:  - **CGD**: Capital Gains Distribution activity sub-types:   - **LTCG**: Long-Term Capital Gain   - **STCG**: Short-Term Capital Gain  - **DIV**: Dividend activity sub-types:   - **CDIV**: Cash Dividend   - **ROC**: Return of Capital   - **SDIV**: Stock Dividend   - **SPD**: Substitute Payment In Lieu Of Dividend  - **FEE**: Fee-related activity sub-types:   - **REG**: Regulatory Fee   - **TAF**: Trading Activity Fee   - **LCT**: Local Currency Trading Fee   - **ORF**: Options Regulatory Fee   - **OCC**: Options Clearing Corporation Fee   - **NRC**: Non-Retail Commission Fee   - **NRV**: Non-Retail Venue Fee   - **COM**: Commission   - **CAT**: Consolidated Audit Trail Fee  - **INT**: Interest-related activity sub-types:   - **MGN**: Margin Interest   - **CDT**: Credit Interest   - **SWP**: Sweep Interest   - **QII**: Qualified Interest   - **FI**: Fixed Income Interest (coupon or accrued)  - **MA**: Merger and Acquisition activity sub-types:   - **CMA**: Cash Merger   - **SMA**: Stock Merger   - **SCMA**: Stock & Cash Merger  - **NC**: Name Change activity sub types   - **SNC**: Symbol Name Change   - **CNC**: CUSIP Name Change   - **SCNC**: Symbol & CUSIP Name Change  - **OPCA**: Option Corporate Action activity sub-types:   - **DIV.CDIV**: Cash Dividend   - **DIV.ROC**: Return of Capital   - **DIV.SDIV**: Stock Dividend   - **MA.CMA**: Cash Merger   - **MA.SMA**: Stock Merger   - **MA.SCMA**: Stock & Cash Merger   - **NC.CNC**: CUSIP Name Change   - **NC.SNC**: Symbol Name Change   - **NC.SCNC**: Symbol & CUSIP Name Change   - **SPIN**: Spin-off   - **SPLIT.FSPLIT**: Forward Stock Split   - **SPLIT.RSPLIT**: Reverse Stock Split   - **SPLIT.USPLIT**: Unit Split  - **REO**: Reorganization activity sub-types:   - **REOS**: Stock only (1 or more stock legs)   - **REOC**: Cash only (one cash leg)   - **REOSC**: Stock and cash  - **REORG**: Activity sub-types:   - **WRM**: Worthless Removal  - **SPLIT**: Stock Split activity sub-types:   - **FSPLIT**: Forward Stock Split   - **RSPLIT**: Reverse Stock Split   - **USPLIT**: Unit Split  - **VOF**: Voluntary Offering activity sub-types:   - **VTND**: Tender Offer   - **VWRT**: Warrant Exercise   - **VRGT**: Rights Offer   - **VEXH**: Exchange Offer  - **WH**: Withholding activity sub-types:   - **SWH**: State Withholding   - **FWH**: Federal Withholding   - **SLWH**: Sales Withholding",
+        description="Represents a more specific classification to the `activity_type`. This field is optional and may not always be populated, depending on the activity type and the available data. Each `activity_type` has a set of valid `activity_sub_type` values.  This field is a free-form string rather than a closed enum: sub-type codes originate from several upstream clearing, corporate-action, and international-fee systems, and new codes can appear without a corresponding API change. The mapping below documents the sub-types known at the time of writing; it is not guaranteed to be exhaustive.  Full mapping of `activity_type` to `activity_sub_type`:  - **CGD**: Capital Gains Distribution activity sub-types:   - **LTCG**: Long-Term Capital Gain   - **STCG**: Short-Term Capital Gain  - **DIV**: Dividend activity sub-types:   - **CDIV**: Cash Dividend   - **ROC**: Return of Capital   - **SDIV**: Stock Dividend   - **SPD**: Substitute Payment In Lieu Of Dividend  - **FEE**: Fee-related activity sub-types:   - **REG**: Regulatory Fee   - **TAF**: Trading Activity Fee   - **LCT**: Local Currency Trading Fee   - **ORF**: Options Regulatory Fee   - **OCC**: Options Clearing Corporation Fee   - **NRC**: Non-Retail Commission Fee   - **NRV**: Non-Retail Venue Fee   - **COM**: Commission   - **CAT**: Consolidated Audit Trail Fee   - **ICF**: Index Contract Fee   - **EPI**: Exchange Proprietary Fee   - **ACATSOUT**: ACATS Transfer Out Fee   - **DTCCOUT**: DTC Transfer Out Fee    Older transfer fees can have no sub-type, and a fee booked manually   can carry a transfer sub-type that does not match its transfer.  - **INT**: Interest-related activity sub-types:   - **MGN**: Margin Interest   - **CDT**: Credit Interest   - **SWP**: Sweep Interest   - **QII**: Qualified Interest   - **FI**: Fixed Income Interest (coupon or accrued)  - **MA**: Merger and Acquisition activity sub-types:   - **CMA**: Cash Merger   - **SMA**: Stock Merger   - **SCMA**: Stock & Cash Merger  - **NC**: Name Change activity sub types   - **SNC**: Symbol Name Change   - **CNC**: CUSIP Name Change   - **SCNC**: Symbol & CUSIP Name Change  - **OPCA**: Option Corporate Action activity sub-types:   - **DIV.CDIV**: Cash Dividend   - **DIV.ROC**: Return of Capital   - **DIV.SDIV**: Stock Dividend   - **MA.CMA**: Cash Merger   - **MA.SMA**: Stock Merger   - **MA.SCMA**: Stock & Cash Merger   - **NC.CNC**: CUSIP Name Change   - **NC.SNC**: Symbol Name Change   - **NC.SCNC**: Symbol & CUSIP Name Change   - **SPIN**: Spin-off   - **SPLIT.FSPLIT**: Forward Stock Split   - **SPLIT.RSPLIT**: Reverse Stock Split   - **SPLIT.USPLIT**: Unit Split  - **REO**: Reorganization activity sub-types:   - **REOS**: Stock only (1 or more stock legs)   - **REOC**: Cash only (one cash leg)   - **REOSC**: Stock and cash  - **REORG**: Activity sub-types:   - **WRM**: Worthless Removal  - **SPLIT**: Stock Split activity sub-types:   - **FSPLIT**: Forward Stock Split   - **RSPLIT**: Reverse Stock Split   - **USPLIT**: Unit Split  - **VOF**: Voluntary Offering activity sub-types:   - **VTND**: Tender Offer   - **VWRT**: Warrant Exercise   - **VRGT**: Rights Offer   - **VEXH**: Exchange Offer  - **WH**: Withholding activity sub-types:   - **SWH**: State Withholding   - **FWH**: Federal Withholding   - **SLWH**: Sales Withholding",
     )
     created_at: Optional[datetime] = Field(
         default=None,
@@ -4876,6 +4937,11 @@ class OPASNActivityV2(ValidateBaseModel):
     Option assignment
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -4887,11 +4953,6 @@ class OPASNActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPCSHActivityV2(ValidateBaseModel):
@@ -4899,6 +4960,11 @@ class OPCSHActivityV2(ValidateBaseModel):
     Option cash deliverable for non-standard contracts
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -4910,11 +4976,6 @@ class OPCSHActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPEXCActivityV2(ValidateBaseModel):
@@ -4922,6 +4983,11 @@ class OPEXCActivityV2(ValidateBaseModel):
     Option exercise
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -4933,11 +4999,6 @@ class OPEXCActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPEXPActivityV2(ValidateBaseModel):
@@ -4945,6 +5006,11 @@ class OPEXPActivityV2(ValidateBaseModel):
     Option expiry
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -4956,11 +5022,6 @@ class OPEXPActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPTRDActivityV2(ValidateBaseModel):
@@ -4968,6 +5029,11 @@ class OPTRDActivityV2(ValidateBaseModel):
     Trading activity that is paired with the assignment/exercise
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -4979,11 +5045,6 @@ class OPTRDActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OathClientResponse(ValidateBaseModel):
@@ -5071,6 +5132,70 @@ class OpcaCDIVActivityV2(ValidateBaseModel):
     symbol: StrictStr = Field(
         description="The symbol of the security involved with the activity"
     )
+
+
+class OpcaCGDActivityV2(ValidateBaseModel):
+    """
+    Options corporate action of capital gains distributions. Used for both Long-Term (`CGD.LTCG`) and Short-Term (`CGD.STCG`) sub-types; `CGD.STCG` is emitted only when the distribution has no long-term leg. `rate` is the combined (LTCG + STCG) per-share rate; `long_term_rate` and `short_term_rate` carry the individual legs when present.
+    """
+
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
+    ca_id: Optional[UUID] = Field(
+        default=None, description="The unique identifier for this corporate action"
+    )
+    position_date: date = Field(
+        description="The position_date for this corporate action"
+    )
+    reorg_id: Optional[StrictStr] = Field(
+        default=None,
+        description="The reorg identifier, if present in the source corporate action definition",
+    )
+    new_contract_symbol: StrictStr = Field(description="The new contract symbol")
+    new_qty: Optional[StrictStr] = Field(
+        default=None,
+        description="used when the old contract's quantity is not equal to the new contract's quantity. Mutually exclusive with 'qty'.",
+    )
+    old_contract_symbol: StrictStr = Field(description="The old contract symbol")
+    old_qty: Optional[StrictStr] = Field(
+        default=None,
+        description="used when the old contract's quantity is not equal to the new contract's quantity. Mutually exclusive with 'qty'.",
+    )
+    qty: Optional[StrictStr] = Field(
+        default=None,
+        description="used when the old contract's quantity is equal to the new contract's quantity. Mutually exclusive with 'old_qty' and 'new_qty'",
+    )
+    cusip: StrictStr = Field(description="The CUSIP of the underlying security")
+    ex_date: Optional[date] = Field(
+        default=None,
+        description="The ex_date for the underlying capital gains distribution",
+    )
+    isin: Optional[StrictStr] = Field(
+        default=None, description="The ISIN of the underlying security, when applicable"
+    )
+    long_term_rate: Optional[StrictStr] = Field(
+        default=None,
+        description="Long-term capital gains distribution rate per share, when applicable",
+    )
+    payable_date: Optional[date] = Field(
+        default=None,
+        description="The payable_date for the underlying capital gains distribution",
+    )
+    rate: StrictStr = Field(
+        description="Combined per-share capital-gains rate (LTCG + STCG). By default this is the strike reduction applied to the option contract; the adjusted strike is reflected in `new_contract_symbol`."
+    )
+    record_date: Optional[date] = Field(
+        default=None,
+        description="The record_date for the underlying capital gains distribution",
+    )
+    short_term_rate: Optional[StrictStr] = Field(
+        default=None,
+        description="Short-term capital gains distribution rate per share, when applicable",
+    )
+    symbol: StrictStr = Field(description="The symbol of the underlying security")
 
 
 class OpcaFSPLITActivityV2(ValidateBaseModel):
@@ -5337,6 +5462,11 @@ class OpcaSDIVActivityV2(ValidateBaseModel):
         default=None,
         description="used when the old contract's quantity is equal to the new contract's quantity. Mutually exclusive with 'old_qty' and 'new_qty'",
     )
+    additional_rate: Optional[StrictStr] = Field(
+        default=None,
+        description='Additional shares received per share held, as a decimal string. A 5% stock dividend is "0.05". Equal to `rate` minus 1. Omitted when `rate` is unavailable. ',
+        json_schema_extra={"examples": ["0.05"]},
+    )
     cusip: StrictStr = Field(
         description="The CUSIP of the security involved with the activity"
     )
@@ -5349,7 +5479,9 @@ class OpcaSDIVActivityV2(ValidateBaseModel):
     payable_date: Optional[date] = Field(
         default=None, description="The payable_date for this corporate action"
     )
-    rate: StrictStr = Field(description="Dividend rate per share")
+    rate: StrictStr = Field(
+        description='Post-distribution share ratio. A 5% stock dividend is "1.05" (one share held plus the additional shares). '
+    )
     record_date: Optional[date] = Field(
         default=None, description="The record_date for this corporate action"
     )
@@ -5675,6 +5807,10 @@ class Order(ModelWithID):
         description="The asset ID (For options this represents the option contract ID)",
         json_schema_extra={"examples": ["61e69015-8549-4bfd-b9c3-01e75843f47d"]},
     )
+    broker_reason: Optional[BrokerReason] = Field(
+        default=None,
+        description="Why Alpaca initiated the order. Set only when `origin` is `broker`; otherwise `null`. Not included in rebalancing run orders.",
+    )
     cancel_requested_at: Optional[datetime] = Field(
         default=None,
         description="Time when cancellation or bust was requested (if applicable)",
@@ -5767,6 +5903,10 @@ class Order(ModelWithID):
     )
     order_class: Optional[OrderClass] = None
     order_type: Optional[OrderType] = None
+    origin: Optional[Origin] = Field(
+        default=None,
+        description="Who initiated the order. `null` for orders created before this field was introduced. Not included in rebalancing run orders.",
+    )
     position_intent: Optional[PositionIntent] = None
     qty: Optional[StrictStr] = Field(
         default=None,
@@ -5859,6 +5999,10 @@ class OrderLeg(ValidateBaseModel):
         description="The asset ID (For options this represents the option contract ID)",
         json_schema_extra={"examples": ["61e69015-8549-4bfd-b9c3-01e75843f47d"]},
     )
+    broker_reason: Optional[BrokerReason] = Field(
+        default=None,
+        description="Why Alpaca initiated the order. Set only when `origin` is `broker`; otherwise `null`. Not included in rebalancing run orders.",
+    )
     canceled_at: Optional[datetime] = Field(
         default=None,
         description="Can be null",
@@ -5946,6 +6090,10 @@ class OrderLeg(ValidateBaseModel):
     )
     order_class: Optional[OrderClass] = None
     order_type: Optional[OrderType] = None
+    origin: Optional[Origin] = Field(
+        default=None,
+        description="Who initiated the order. `null` for orders created before this field was introduced. Not included in rebalancing run orders.",
+    )
     position_intent: Optional[PositionIntent] = None
     qty: Optional[StrictStr] = Field(
         default=None,
@@ -6103,8 +6251,9 @@ class Portfolio(ValidateBaseModel):
     )
     id: Optional[StrictStr] = Field(default=None, description="Portfolio ID")
     name: Optional[StrictStr] = Field(default=None, description="Name of portfolio")
-    rebalancing_conditions: Optional[StrictStr] = Field(
-        default=None, description="Rebalancing conditions for portfolio"
+    rebalance_conditions: List[RebalancingConditionsResponse] = Field(
+        description="Conditions that trigger automatic rebalancing. Always returned as an array; an empty array means the portfolio has no conditions.",
+        json_schema_extra={"examples": [[]]},
     )
     status: Optional[PortfolioStatus] = None
     updated_at: Optional[StrictStr] = Field(
@@ -6151,11 +6300,13 @@ class PortfolioHistory(ValidateBaseModel):
 
 class PortfolioHistoryError(ValidateBaseModel):
     """
-    PortfolioHistoryError
+    Error returned by the portfolio history endpoint.
     """
 
-    code: StrictInt
-    message: StrictStr
+    code: StrictInt = Field(json_schema_extra={"examples": [40010001]})
+    message: StrictStr = Field(
+        json_schema_extra={"examples": ['query: "timeframe": invalid value: "2Min"']}
+    )
 
 
 class PortfolioRun(ValidateBaseModel):
@@ -6174,7 +6325,7 @@ class PortfolioRun(ValidateBaseModel):
         default=None, description="Array of failed orders for this run"
     )
     id: Optional[StrictStr] = Field(default=None, description="Run ID")
-    initiated_from: Optional[PortfolioRunInitiatedFrom] = None
+    initiated_from: Optional[PortfolioRunInitiator] = None
     orders: Optional[List[Order]] = Field(
         default=None, description="Array of executed orders for this run"
     )
@@ -6200,19 +6351,16 @@ class PortfolioSubscription(ValidateBaseModel):
     PortfolioSubscription
     """
 
-    account_id: Optional[StrictStr] = Field(
-        default=None, description="Account ID subscribing to portfolio"
-    )
-    created_at: Optional[datetime] = Field(
-        default=None, description="Subscription creation timestamp"
-    )
-    id: Optional[StrictStr] = Field(default=None, description="Subscription ID")
+    account_id: StrictStr = Field(description="Account ID subscribing to portfolio")
+    created_at: datetime = Field(description="Subscription creation timestamp")
+    id: StrictStr = Field(description="Subscription ID")
     last_rebalanced_at: Optional[StrictStr] = Field(
         default=None,
         description="Last rebalancing event for this subscription. Can be null.",
     )
-    portfolio_id: Optional[StrictStr] = Field(
-        default=None, description="Portfolio ID for subscription"
+    portfolio_id: StrictStr = Field(description="Portfolio ID for subscription")
+    trade_marker: Optional[TradeMarker] = Field(
+        description="How trades for this subscription are marked. `null` on subscriptions created before trade markers."
     )
 
 
@@ -6313,10 +6461,10 @@ class PositionClosedResponse(ValidateBaseModel):
     """
     Represents the result of asking the api to close a position.
 
-    `body` is the Order used to close out the position.
+    When `status` is 200, `body` is the Order used to close out the position. For any other `status`, `body` is the error object describing why the close was rejected.
     """
 
-    body: Optional[Order] = None
+    body: Optional[PositionClosedResponseBody] = None
     status: StrictInt = Field(
         description="Http status code for the attempt to close this position"
     )
@@ -6431,6 +6579,92 @@ class REOActivityV2(ValidateBaseModel):
     )
 
 
+class RebalancerEventPortfolio(ValidateBaseModel):
+    """
+    Portfolio snapshot carried on `portfolio.status_changed`, including weights and rebalance conditions.
+    """
+
+    cooldown_days: StrictInt
+    created_at: datetime
+    description: StrictStr
+    id: UUID
+    name: StrictStr
+    rebalance_conditions: List[RebalancerEventRebalanceCondition]
+    status: GetV1RebalancingPortfoliosStatusParameter
+    updated_at: datetime
+    weights: List[PortfolioWeights]
+
+
+class RebalancerEventRebalanceCondition(ValidateBaseModel):
+    """
+    Rebalance condition on a `portfolio.status_changed` event. Empty `sub_type`, `percent`, and `day` are omitted.
+    """
+
+    day: Optional[StrictStr] = Field(
+        default=None,
+        description="Calendar day. A lowercase weekday name (`monday` through `friday`) for `weekly`, a day of the month (`1` to `31`) for `monthly` and `quarterly`, and `MM-DD` for `annually`. Omitted when empty.",
+    )
+    percent: Optional[StrictStr] = Field(
+        default=None,
+        description="Decimal string. Present for drift_band conditions. Omitted when empty.",
+    )
+    sub_type: Optional[RebalancerEventRebalanceConditionSubType] = None
+    type: RebalancerEventRebalanceConditionType
+
+
+class RebalancerEventRun(ValidateBaseModel):
+    """
+    Full run snapshot sent on `run.created` and `run.status_changed`. Order lists are omitted; read them from `GET /v1/rebalancing/runs/{run_id}`.
+    """
+
+    account_id: UUID
+    canceled_at: Optional[datetime]
+    completed_at: Optional[datetime]
+    created_at: datetime
+    id: UUID
+    initiated_from: PortfolioRunInitiator
+    portfolio_id: UUID
+    reason: Optional[StrictStr]
+    status: RebalancerEventRunStatus
+    type: PortfolioRunType
+    updated_at: datetime
+
+
+class RebalancerPortfolioStatusChangedEvent(ValidateBaseModel):
+    """
+    Emitted when a portfolio status changes. `at` is the business time of the transition.
+    """
+
+    at: datetime = Field(
+        description="Business time of the portfolio status transition."
+    )
+    event_id: StrictStr
+    event_type: RebalancerPortfolioStatusChangedEventEventType
+    portfolio: RebalancerEventPortfolio
+
+
+class RebalancerRunCreatedEvent(ValidateBaseModel):
+    """
+    Emitted when a portfolio run is created. `run` is the full run snapshot, without order lists.
+    """
+
+    at: datetime = Field(description="Business time of the run creation.")
+    event_id: StrictStr
+    event_type: RebalancerRunCreatedEventEventType
+    run: RebalancerEventRun
+
+
+class RebalancerRunStatusChangedEvent(ValidateBaseModel):
+    """
+    Emitted when a portfolio run status changes. `run` is the same full snapshot sent on `run.created`.
+    """
+
+    at: datetime = Field(description="Business time of the run status transition.")
+    event_id: StrictStr
+    event_type: RebalancerRunStatusChangedEventEventType
+    run: RebalancerEventRun
+
+
 class RebalancingConditions(ValidateBaseModel):
     """
     RebalancingConditions
@@ -6444,14 +6678,28 @@ class RebalancingConditions(ValidateBaseModel):
         default=None,
         description="Must be a positive value, up to two decimal places. Only permitted and required for type = drift_band. This is the max allowable drift percent from any target weight (+/-)",
     )
-    sub_type: Optional[StrictStr] = Field(
-        default=None,
-        description="For type = drift_band: absolute or relative. For type = calendar: weekly,monthly, quarterly or annually. For type = on_portfolio_update: there is no subtype",
+    sub_type: Optional[RebalancingConditionsSubType] = None
+    type: Optional[RebalancingConditionsType] = None
+
+
+class RebalancingConditionsResponse(ValidateBaseModel):
+    """
+    A rebalancing condition as returned on a portfolio. type, sub_type, percent, and day are always present. percent and day are null when they do not apply.
+    """
+
+    day: Optional[StrictStr] = Field(
+        description="Calendar day. For weekly: monday-friday. For monthly and quarterly: a day of the month from 1 to 31. For annually: MM-DD. null when the condition is not a calendar. Always present.",
+        json_schema_extra={"examples": ["1"]},
     )
-    type: Optional[StrictStr] = Field(
-        default=None,
-        description="Possible values of drift_band, calendar or on_portfolio_update",
+    percent: Optional[StrictStr] = Field(
+        description="Drift band threshold as a decimal string, up to two decimal places. null when the condition is not a drift band. Always present.",
+        json_schema_extra={"examples": ["5"]},
     )
+    sub_type: StrictStr = Field(
+        description="For drift_band: absolute or relative. For calendar: weekly, monthly, quarterly, or annually. Empty string for on_portfolio_update, which has no sub-type. Always present.",
+        json_schema_extra={"examples": ["absolute"]},
+    )
+    type: RebalancingConditionsResponseType
 
 
 class ReportsResponse(ValidateBaseModel):
@@ -6618,6 +6866,11 @@ class SDIVActivityV2(ValidateBaseModel):
         default=None,
         description="The reorg identifier, if present in the source corporate action definition",
     )
+    additional_rate: Optional[StrictStr] = Field(
+        default=None,
+        description='Additional shares received per share held, as a decimal string. A 5% stock dividend is "0.05". Equal to `rate` minus 1. Omitted when `rate` is unavailable. ',
+        json_schema_extra={"examples": ["0.05"]},
+    )
     cusip: StrictStr = Field(
         description="The CUSIP of the security involved with the activity"
     )
@@ -6630,7 +6883,9 @@ class SDIVActivityV2(ValidateBaseModel):
     payable_date: Optional[date] = Field(
         default=None, description="The payable_date for this corporate action"
     )
-    rate: StrictStr = Field(description="Dividend rate per share")
+    rate: StrictStr = Field(
+        description='Post-distribution share ratio. A 5% stock dividend is "1.05" (one share held plus the additional shares). '
+    )
     record_date: Optional[date] = Field(
         default=None, description="The record_date for this corporate action"
     )
@@ -6757,6 +7012,51 @@ class SignedAgreement(ValidateBaseModel):
     )
 
 
+class SimulatedIncomingWire(ValidateBaseModel):
+    """
+    A simulated incoming wire transfer created with `POST /v1/testing/incoming_wires`.
+
+    Available in the sandbox environment only.
+    """
+
+    account_number: StrictStr = Field(
+        description="Account number of the destination account.",
+        json_schema_extra={"examples": ["123456789"]},
+    )
+    amount: StrictStr = Field(
+        description="Amount of the incoming wire.",
+        json_schema_extra={"examples": ["1000"]},
+    )
+    batch_processed_at: datetime = Field(
+        description="Not currently populated. Always returns the zero time `0001-01-01T00:00:00Z`.",
+        json_schema_extra={"examples": ["0001-01-01T00:00:00Z"]},
+    )
+    correspondent: StrictStr = Field(
+        description="Your 4-character correspondent code.",
+        json_schema_extra={"examples": ["TEST"]},
+    )
+    create_at: datetime = Field(
+        description="Timestamp when the incoming wire was created.",
+        json_schema_extra={"examples": ["2026-11-09T17:45:12.123456Z"]},
+    )
+    currency: StrictStr = Field(
+        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty',
+        json_schema_extra={"examples": ["USD"]},
+    )
+    delay_until: Optional[datetime] = Field(
+        description="The `delay_until` value from the request, or `null` if none was sent. Not used to delay processing."
+    )
+    id: UUID = Field(
+        description="The incoming wire ID.",
+        json_schema_extra={"examples": ["0b6c4a9e-2f4d-4b8a-9c1e-7f3d2a1b5c6d"]},
+    )
+    status: TransferStatus
+    wire_instructions: StrictStr = Field(
+        description="The `wire_instructions` value from the request.",
+        json_schema_extra={"examples": ["FFC TEST-123456789"]},
+    )
+
+
 class SkippedOrder(ValidateBaseModel):
     """
     Skipped orders model contains information for such orders that the rebalancing engine didn't send to our order system due to some validation issues.
@@ -6772,9 +7072,7 @@ class SkippedOrder(ValidateBaseModel):
     reason_details: StrictStr = Field(
         description="Formatted error message with the cause of the skip"
     )
-    side: Optional[StrictStr] = Field(
-        default=None, description="Side of the order (buy, sell, sell_short)"
-    )
+    side: Optional[SkippedOrderSide] = None
     symbol: StrictStr = Field(description="Symbol for which the adjustment was skipped")
 
 
@@ -6845,9 +7143,7 @@ class StatusFundingEvent(ValidateBaseModel):
         Field(description="Correspondent's code")
     )
     entity_id: UUID = Field(description="Entity's UUID")
-    entity_type: UUID = Field(
-        description="Valid values are BankRelationship, WireBank, Transfer and FundingWallet."
-    )
+    entity_type: StatusFundingEventEntityType
     event_id: Annotated[str, Field(min_length=1, strict=True)] = Field(
         description="lexically sortable, monotonically increasing character array"
     )
@@ -6915,6 +7211,10 @@ class TokenizationMintCallback(ValidateBaseModel):
         default=None,
         description="Customer's client identifier on the issuer's platform. Exactly one of `client_external_account_id` or `client_account_id` must be provided, matching the identifier used on the original mint request. The deprecated `client_id` field is still accepted as an alias for `client_external_account_id` during the deprecation window.",
     )
+    client_id: Optional[StrictStr] = Field(
+        default=None,
+        description="**Deprecation notice:** Use `client_external_account_id` instead.  Since: 2026-07-15 Sunset: 2027-02-28  ---  Customer's client identifier on the issuer's platform.",
+    )
     network: Optional[TokenizationNetwork] = None
     tokenization_request_id: UUID = Field(
         description="Unique identifier of the tokenization request"
@@ -6932,6 +7232,10 @@ class TokenizationMintResponse(ValidateBaseModel):
     TokenizationMintResponse
     """
 
+    client_request_id: Optional[StrictStr] = Field(
+        default=None,
+        description="The `client_request_id` supplied on the mint request. Omitted when none was supplied.",
+    )
     created_at: datetime
     issuer: TokenizationIssuer
     network: TokenizationNetwork
@@ -6980,6 +7284,10 @@ class TokenizationRequest(ValidateBaseModel):
     TokenizationRequest
     """
 
+    account: Optional[StrictStr] = Field(
+        default=None,
+        description="**Deprecation notice:** Use `client_account_id` instead.  Since: 2026-07-15 Sunset: 2027-02-28  ---  Alpaca account ID associated with this tokenization request.",
+    )
     client_account_id: Optional[UUID] = Field(
         default=None,
         description="Alpaca account UUID of the Authorized Participant associated with this tokenization request",
@@ -6997,6 +7305,10 @@ class TokenizationRequest(ValidateBaseModel):
         default=None, description="Fees charged for this tokenization request"
     )
     issuer: TokenizationIssuer
+    issuer_account: Optional[StrictStr] = Field(
+        default=None,
+        description="**Deprecation notice:** Use `client_external_account_id` instead.  Since: 2026-07-15 Sunset: 2027-02-28  ---  Issuer's account ID associated with this tokenization request.",
+    )
     issuer_request_id: Optional[StrictStr] = Field(
         default=None,
         description="Unique identifier of the tokenization request set by the issuer",
@@ -7153,7 +7465,8 @@ class TradeAccount(ValidateBaseModel):
         json_schema_extra={"examples": ["100"]},
     )
     multiplier: StrictStr = Field(
-        description='"1", "2", "3", or "4"', json_schema_extra={"examples": ["2"]}
+        description='Effective buying power multiplier for the account, as a decimal string. Public configuration values are "1", "2", and "4"; other decimal values set by Alpaca may also be returned.',
+        json_schema_extra={"examples": ["2"]},
     )
     non_marginable_buying_power: StrictStr = Field(
         description="Non-marginable buying power (currently used for only crypto trading)",
@@ -7287,7 +7600,7 @@ class TradeUpdateEventV2(ValidateBaseModel):
     )
     legs: Optional[List[TradeUpdateEventV2Leg]] = Field(
         default=None,
-        description="Only present when event is for `MultilegOptions`. Represents filled qty/price of legs. ",
+        description="Only present when event is for `MultilegOptions`. Represents filled qty/price and commission of legs. ",
     )
     order: Optional[Order] = None
     position_qty: Optional[StrictStr] = Field(
@@ -7332,9 +7645,14 @@ class TradeUpdateEventV2(ValidateBaseModel):
 
 class TradeUpdateEventV2Leg(ValidateBaseModel):
     """
-    Represents filled qty/price of legs.
+    Represents filled qty/price and commission of legs.
     """
 
+    commission: Optional[StrictStr] = Field(
+        default=None,
+        description="The commission charged on this leg's execution. On a `trade_bust` event it is negative, refunding the busted execution's commission.  Omitted when the execution carries no commission, such as on an equity leg. A zero commission is sent as `\"0\"`.  A later event can list the same execution again, so key commissions by `execution_id` instead of adding up every event.",
+        json_schema_extra={"examples": ["0.65"]},
+    )
     execution_id: Optional[UUID] = Field(
         default=None,
         description="Corresponding execution of an order. If an order gets filled over two executions (a partial_fill for example), you will receive two events with different IDs.",
@@ -7439,7 +7757,8 @@ class TransferFee(ValidateBaseModel):
 
     amount: StrictStr
     currency: StrictStr = Field(
-        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty'
+        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty',
+        json_schema_extra={"examples": ["USD"]},
     )
     payment_type: FeePaymentType
     type: FeeType
@@ -8228,6 +8547,8 @@ class WarrantExerciseElectionActivityV2(ValidateBaseModel):
 class Watchlist(ModelWithID):
     """
     Represents a set of securities observed by a user.
+
+    An option contract item has class `us_option`, its contract ID as `id`, and an empty `exchange`. Only `symbol`, `name`, `status` and `tradable` describe the contract; the other asset fields are either omitted or returned with placeholder values (`false`, `0`, `"0"` or `[]`) and do not apply to options. Expired contracts are left out of the list.
     """
 
     account_id: UUID = Field(
@@ -8317,6 +8638,7 @@ ActivityV2DetailNTA = Union[
     OPEXPActivityV2,
     OPTRDActivityV2,
     OpcaCDIVActivityV2,
+    OpcaCGDActivityV2,
     OpcaFSPLITActivityV2,
     OpcaMAActivityV2,
     OpcaNCActivityV2,
@@ -8350,6 +8672,16 @@ Journal = Union[JNLC, JNLS]
 
 
 JournalStatusFrom = Union[JournalStatus, JournalStatusFromOneOf]
+
+
+PositionClosedResponseBody = Union[ClosePositionError, Order]
+
+
+RebalancerEvent = Union[
+    RebalancerPortfolioStatusChangedEvent,
+    RebalancerRunCreatedEvent,
+    RebalancerRunStatusChangedEvent,
+]
 
 
 SubscribeToAdminActionSSE200ResponseInner = Union[
@@ -8412,6 +8744,8 @@ PartyErrorResponse.model_rebuild()
 Portfolio.model_rebuild()
 PositionClosedResponse.model_rebuild()
 PublicCalendarResp.model_rebuild()
+RebalancerEventPortfolio.model_rebuild()
+RebalancerPortfolioStatusChangedEvent.model_rebuild()
 ReportsResponse.model_rebuild()
 SearchVASPsResponse.model_rebuild()
 SettlementAccount.model_rebuild()

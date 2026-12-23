@@ -88,6 +88,8 @@
                 "date": "2026-07-01",
                 "lunch_end": "2026-07-01T13:00:00-04:00",
                 "lunch_start": "2026-07-01T12:00:00-04:00",
+                "overnight_end": "2026-07-01T04:00:00-04:00",
+                "overnight_start": "2026-06-30T20:00:00-04:00",
                 "post_end": "2026-07-01T20:00:00-04:00",
                 "post_start": "2026-07-01T16:00:00-04:00",
                 "pre_end": "2026-07-01T09:30:00-04:00",
@@ -117,7 +119,7 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
@@ -144,6 +146,14 @@
               "lunch_start": {
                 "__type__": "datetime",
                 "value": "2026-07-01T12:00:00-04:00"
+              },
+              "overnight_end": {
+                "__type__": "datetime",
+                "value": "2026-07-01T04:00:00-04:00"
+              },
+              "overnight_start": {
+                "__type__": "datetime",
+                "value": "2026-06-30T20:00:00-04:00"
               },
               "post_end": {
                 "__type__": "datetime",
@@ -233,11 +243,11 @@
     "alpaca-py": "0.0.0",
     "numpy": "2.5.4",
     "pandas": "3.1.1",
-    "pydantic": "2.14.3",
+    "pydantic": "2.14.4",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "trading_rest.v3_clock_and_calendar",
-  "scenario_sha256": "b7be87c7897051037453a1afc5bdfba024a69aaf35056e16e973393cc01cb2da",
+  "scenario_sha256": "bf4397f4ce56c7461649785775041bfbf570685bd54aa4fd7b6b73392fa5e6b6",
   "vars": {}
 }

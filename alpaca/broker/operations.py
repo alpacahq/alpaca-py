@@ -18,6 +18,7 @@ from requests import HTTPError
 
 from alpaca.broker._generated.models import CIPInfo as GeneratedCIPInfo
 from alpaca.broker._generated.models import Order as GeneratedOrder
+from alpaca.broker.enums import ActivityType
 from alpaca.broker.models import (
     AcatsAsset,
     AcatsInitiateTransferResponse,
@@ -136,11 +137,12 @@ from alpaca.broker.requests import (
 from alpaca.common import RawData
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import _convert_timeout_errors
+from alpaca.common.utils import path_segment
 
 
-def _resource_id(value: Union[UUID, str]) -> str:
-    """Render a path id without requiring it to be a UUID."""
-    return str(value)
+def _symbol_segment(value: Union[UUID, str]) -> str:
+    """Render a symbol path value. Like ``path_segment`` but keeps ``/`` (``BTC/USD``)."""
+    return path_segment(value, allow_slash=True)
 
 
 def _object_or_list(model: type) -> object:
@@ -314,12 +316,12 @@ class BrokerOperations:
 
     def get_account_activities_by_type(
         self,
-        activity_type: Union[UUID, str],
+        activity_type: Union[ActivityType, str],
         filter: Optional[GetAccountActivitiesByTypeRequest] = None,
     ) -> Union[List[Activity], RawData]:
         """Retrieve Account Activities of Specific Type."""
         response = self.get(
-            f"/accounts/activities/{_resource_id(activity_type)}", self._query(filter)
+            f"/accounts/activities/{path_segment(activity_type)}", self._query(filter)
         )
         return self._parse(List[Activity], response)
 
@@ -332,7 +334,7 @@ class BrokerOperations:
             Iterator[str]: Event payloads as they arrive.
         """
         return self._iter_server_events(
-            f"/accounts/{_resource_id(account_id)}/events/activities/{_resource_id(event_id)}",
+            f"/accounts/{path_segment(account_id)}/events/activities/{path_segment(event_id)}",
             api_version="v2beta1",
         )
 
@@ -340,7 +342,7 @@ class BrokerOperations:
         self, account_id: Union[UUID, str]
     ) -> Union[GeneratedCIPInfo, RawData]:
         """Retrieve CIP information."""
-        response = self.get(f"/accounts/{_resource_id(account_id)}/cip")
+        response = self.get(f"/accounts/{path_segment(account_id)}/cip")
         return self._parse(GeneratedCIPInfo, response)
 
     def upload_cip_data_for_account_by_id(
@@ -348,7 +350,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Upload CIP information."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/cip", self._payload(request)
+            f"/accounts/{path_segment(account_id)}/cip", self._payload(request)
         )
         return response
 
@@ -359,7 +361,7 @@ class BrokerOperations:
     ) -> Union[GetV1AccountsAccountIdOnfidoSdkTokens200Response, RawData]:
         """Retrieve an Onfido SDK Token."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/onfido/sdk/tokens",
+            f"/accounts/{path_segment(account_id)}/onfido/sdk/tokens",
             self._query(filter),
         )
         return self._parse(GetV1AccountsAccountIdOnfidoSdkTokens200Response, response)
@@ -371,7 +373,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Update the Onfido SDK Outcome."""
         response = self.patch(
-            f"/accounts/{_resource_id(account_id)}/onfido/sdk", self._payload(request)
+            f"/accounts/{path_segment(account_id)}/onfido/sdk", self._payload(request)
         )
         return response
 
@@ -379,7 +381,7 @@ class BrokerOperations:
         self, account_id: Union[UUID, str]
     ) -> Union[AccountTradingLimit, RawData]:
         """Retrieve real-time Trading Limits for an Account."""
-        response = self.get(f"/trading/accounts/{_resource_id(account_id)}/limits")
+        response = self.get(f"/trading/accounts/{path_segment(account_id)}/limits")
         return self._parse(AccountTradingLimit, response)
 
     def list_ira_excess_contributions(
@@ -406,7 +408,7 @@ class BrokerOperations:
     ) -> Union[OptionsApprovalResponse, RawData]:
         """Request options trading for an account (BETA)."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/options/approval",
+            f"/accounts/{path_segment(account_id)}/options/approval",
             self._payload(request),
         )
         return self._parse(OptionsApprovalResponse, response)
@@ -426,7 +428,7 @@ class BrokerOperations:
             self._base_url
             + "/"
             + "v1"
-            + f"/accounts/{_resource_id(account_id)}/documents/w8ben/{_resource_id(document_id)}/download"
+            + f"/accounts/{path_segment(account_id)}/documents/w8ben/{path_segment(document_id)}/download"
         )
         self._download_to_file(url, file_path)
 
@@ -444,7 +446,7 @@ class BrokerOperations:
     ) -> Union[FundingWallet, RawData]:
         """Creates a funding wallet."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet",
+            f"/accounts/{path_segment(account_id)}/funding_wallet",
             None,
             api_version="v1beta",
         )
@@ -457,7 +459,7 @@ class BrokerOperations:
     ) -> Union[FundingWalletRecipientBank, RawData]:
         """Create a recipient bank."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet/recipient_bank",
+            f"/accounts/{path_segment(account_id)}/funding_wallet/recipient_bank",
             self._payload(request),
             api_version="v1beta",
         )
@@ -470,7 +472,7 @@ class BrokerOperations:
     ) -> Union[FundingWalletTransfer, RawData]:
         """Create a withdrawal."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet/withdrawal",
+            f"/accounts/{path_segment(account_id)}/funding_wallet/withdrawal",
             self._payload(request),
             api_version="v1beta",
         )
@@ -481,7 +483,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Delete a recipient bank."""
         response = self.delete(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet/recipient_bank",
+            f"/accounts/{path_segment(account_id)}/funding_wallet/recipient_bank",
             api_version="v1beta",
         )
         return response
@@ -500,7 +502,7 @@ class BrokerOperations:
     ) -> Union[FundingWallet, RawData]:
         """Retrieve funding wallet."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet", api_version="v1beta"
+            f"/accounts/{path_segment(account_id)}/funding_wallet", api_version="v1beta"
         )
         return self._parse(FundingWallet, response)
 
@@ -509,7 +511,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Retrieve recipient bank."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet/recipient_bank",
+            f"/accounts/{path_segment(account_id)}/funding_wallet/recipient_bank",
             api_version="v1beta",
         )
         return response
@@ -519,7 +521,7 @@ class BrokerOperations:
     ) -> Union[FundingWalletTransfer, RawData]:
         """Retrieve funding wallet transfer by ID."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet/transfers/{_resource_id(transfer_id)}",
+            f"/accounts/{path_segment(account_id)}/funding_wallet/transfers/{path_segment(transfer_id)}",
             api_version="v1beta",
         )
         return self._parse(FundingWalletTransfer, response)
@@ -529,7 +531,7 @@ class BrokerOperations:
     ) -> Union[ListTransfersResponse, RawData]:
         """Retrieve funding wallet transfers."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet/transfers",
+            f"/accounts/{path_segment(account_id)}/funding_wallet/transfers",
             api_version="v1beta",
         )
         return self._parse(ListTransfersResponse, response)
@@ -541,7 +543,7 @@ class BrokerOperations:
     ) -> Union[List[ListFundingDetails], RawData]:
         """Retrieve funding details."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/funding_wallet/funding_details",
+            f"/accounts/{path_segment(account_id)}/funding_wallet/funding_details",
             self._query(filter),
             api_version="v1beta",
         )
@@ -551,7 +553,7 @@ class BrokerOperations:
         self, instant_funding_id: Union[UUID, str]
     ) -> Union[RawData, None]:
         """Cancel an instant funding request."""
-        response = self.delete(f"/instant_funding/{_resource_id(instant_funding_id)}")
+        response = self.delete(f"/instant_funding/{path_segment(instant_funding_id)}")
         return response
 
     def get_instant_funding_account_limits(
@@ -592,7 +594,7 @@ class BrokerOperations:
     ) -> Union[SettlementResponse, RawData]:
         """Get a single settlement."""
         response = self.get(
-            f"/instant_funding/settlements/{_resource_id(settlement_id)}"
+            f"/instant_funding/settlements/{path_segment(settlement_id)}"
         )
         return self._parse(SettlementResponse, response)
 
@@ -600,7 +602,7 @@ class BrokerOperations:
         self, instant_funding_id: Union[UUID, str]
     ) -> Union[InstantFunding, RawData]:
         """Get an instant funding request."""
-        response = self.get(f"/instant_funding/{_resource_id(instant_funding_id)}")
+        response = self.get(f"/instant_funding/{path_segment(instant_funding_id)}")
         return self._parse(InstantFunding, response)
 
     def create_instant_funding_transfer(
@@ -628,7 +630,7 @@ class BrokerOperations:
         self, settlement_id: Union[UUID, str]
     ) -> Union[SettlementResponse, RawData]:
         """Get a single JIT settlement."""
-        response = self.get(f"/jit/settlements/{_resource_id(settlement_id)}")
+        response = self.get(f"/jit/settlements/{path_segment(settlement_id)}")
         return self._parse(SettlementResponse, response)
 
     def create_jit_settlement(
@@ -645,7 +647,7 @@ class BrokerOperations:
     ) -> Union[GetV1TransfersJitLedgerIdBalances200Response, RawData]:
         """Retrieve JIT Ledger Balances."""
         response = self.get(
-            f"/transfers/jit/{_resource_id(ledger_id)}/balances", self._query(filter)
+            f"/transfers/jit/{path_segment(ledger_id)}/balances", self._query(filter)
         )
         return self._parse(GetV1TransfersJitLedgerIdBalances200Response, response)
 
@@ -680,7 +682,7 @@ class BrokerOperations:
     ) -> Union[CryptoTransfer, RawData]:
         """Request a New Withdrawal."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/wallets/transfers",
+            f"/accounts/{path_segment(account_id)}/wallets/transfers",
             self._payload(request),
         )
         return self._parse(CryptoTransfer, response)
@@ -690,7 +692,7 @@ class BrokerOperations:
     ) -> Union[WhitelistedAddress, RawData]:
         """Request a new whitelisted address."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/wallets/whitelists",
+            f"/accounts/{path_segment(account_id)}/wallets/whitelists",
             self._payload(request),
         )
         return self._parse(WhitelistedAddress, response)
@@ -700,7 +702,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Delete a whitelisted address."""
         response = self.delete(
-            f"/accounts/{_resource_id(account_id)}/wallets/whitelists/{_resource_id(whitelisted_address_id)}"
+            f"/accounts/{path_segment(account_id)}/wallets/whitelists/{path_segment(whitelisted_address_id)}"
         )
         return response
 
@@ -709,7 +711,7 @@ class BrokerOperations:
     ) -> Union[CryptoTransfer, RawData]:
         """Retrieve a Crypto Funding Transfer."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/wallets/transfers/{_resource_id(transfer_id)}"
+            f"/accounts/{path_segment(account_id)}/wallets/transfers/{path_segment(transfer_id)}"
         )
         return self._parse(CryptoTransfer, response)
 
@@ -728,7 +730,7 @@ class BrokerOperations:
         The documented payload is an array. A single object is also accepted
         because the schema ``$ref`` is ``CryptoTransfer``.
         """
-        response = self.get(f"/accounts/{_resource_id(account_id)}/wallets/transfers")
+        response = self.get(f"/accounts/{path_segment(account_id)}/wallets/transfers")
         return self._parse(_object_or_list(CryptoTransfer), response)
 
     def list_crypto_wallets(
@@ -742,7 +744,7 @@ class BrokerOperations:
         wallets otherwise. A single object is also accepted.
         """
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/wallets", self._query(filter)
+            f"/accounts/{path_segment(account_id)}/wallets", self._query(filter)
         )
         return self._parse(_object_or_list(CryptoWallet), response)
 
@@ -754,7 +756,7 @@ class BrokerOperations:
         The documented payload is an array. A single object is also accepted
         because the schema ``$ref`` is ``WhitelistedAddress``.
         """
-        response = self.get(f"/accounts/{_resource_id(account_id)}/wallets/whitelists")
+        response = self.get(f"/accounts/{path_segment(account_id)}/wallets/whitelists")
         return self._parse(_object_or_list(WhitelistedAddress), response)
 
     def search_vasps(
@@ -772,7 +774,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Update travel rule information for a whitelisted wallet."""
         response = self.patch(
-            f"/accounts/{_resource_id(account_id)}/wallets/whitelists/{_resource_id(whitelisted_address_id)}/travel-rule-info",
+            f"/accounts/{path_segment(account_id)}/wallets/whitelists/{path_segment(whitelisted_address_id)}/travel-rule-info",
             self._payload(request),
         )
         return response
@@ -784,7 +786,7 @@ class BrokerOperations:
     ) -> Union[GeneratedOrder, RawData]:
         """Estimate an Order."""
         response = self.post(
-            f"/trading/accounts/{_resource_id(account_id)}/orders/estimation",
+            f"/trading/accounts/{path_segment(account_id)}/orders/estimation",
             self._payload(request),
         )
         return self._parse(GeneratedOrder, response)
@@ -794,7 +796,7 @@ class BrokerOperations:
     ) -> Union[RawData, None]:
         """Do Not Exercise an Options Position."""
         response = self.post(
-            f"/trading/accounts/{_resource_id(account_id)}/positions/{_resource_id(symbol_or_contract_id)}/do-not-exercise",
+            f"/trading/accounts/{path_segment(account_id)}/positions/{_symbol_segment(symbol_or_contract_id)}/do-not-exercise",
             {},
         )
         return response
@@ -804,7 +806,9 @@ class BrokerOperations:
     ) -> Union[PublicCalendarResp, RawData]:
         """Get Market Calendar."""
         response = self.get(
-            f"/calendar/{_resource_id(market)}", self._query(filter), api_version="v2"
+            f"/calendar/{_symbol_segment(market)}",
+            self._query(filter),
+            api_version="v2",
         )
         return self._parse(PublicCalendarResp, response)
 
@@ -826,7 +830,7 @@ class BrokerOperations:
         self, symbol_or_id: Union[UUID, str]
     ) -> Union[OptionContract, RawData]:
         """Get an option contract by ID or Symbol (BETA)."""
-        response = self.get(f"/options/contracts/{_resource_id(symbol_or_id)}")
+        response = self.get(f"/options/contracts/{_symbol_segment(symbol_or_id)}")
         return self._parse(OptionContract, response)
 
     def get_option_contracts(
@@ -850,7 +854,7 @@ class BrokerOperations:
         Returns:
             bytes: The logo image.
         """
-        url = self._base_url + "/v1beta1/logos/" + _resource_id(symbol)
+        url = self._base_url + "/v1beta1/logos/" + _symbol_segment(symbol)
         return self._read_download(url, self._query(logo_filter) or None)
 
     def get_us_corporate_bonds(
@@ -881,7 +885,7 @@ class BrokerOperations:
     ) -> Union[OathClientResponse, RawData]:
         """Get an OAuth client."""
         response = self.get(
-            f"/oauth/clients/{_resource_id(client_id)}", self._query(filter)
+            f"/oauth/clients/{path_segment(client_id)}", self._query(filter)
         )
         return self._parse(OathClientResponse, response)
 
@@ -897,7 +901,7 @@ class BrokerOperations:
     ) -> Union[AcatsTransfer, RawData]:
         """Get transfer details."""
         response = self.get(
-            f"/acats/{_resource_id(account_id)}/{_resource_id(acats_id)}",
+            f"/acats/{path_segment(account_id)}/{path_segment(acats_id)}",
             api_version="v1beta1",
         )
         return self._parse(AcatsTransfer, response)
@@ -907,7 +911,7 @@ class BrokerOperations:
     ) -> Union[List[AcatsAsset], RawData]:
         """List assets for a transfer."""
         response = self.get(
-            f"/acats/{_resource_id(account_id)}/{_resource_id(acats_id)}/assets",
+            f"/acats/{path_segment(account_id)}/{path_segment(acats_id)}/assets",
             api_version="v1beta1",
         )
         return self._parse(List[AcatsAsset], response)
@@ -933,7 +937,7 @@ class BrokerOperations:
     ) -> Union[AcatsListTransfersResponse, RawData]:
         """List transfers for an account."""
         response = self.get(
-            f"/acats/{_resource_id(account_id)}",
+            f"/acats/{path_segment(account_id)}",
             self._query(filter),
             api_version="v1beta1",
         )
@@ -944,7 +948,7 @@ class BrokerOperations:
     ) -> Union[AcatsInitiateTransferResponse, RawData]:
         """Initiate an incoming transfer."""
         response = self.post(
-            f"/acats/{_resource_id(account_id)}",
+            f"/acats/{path_segment(account_id)}",
             self._payload(request),
             api_version="v1beta1",
         )
@@ -954,7 +958,7 @@ class BrokerOperations:
         self, offering_reference: Union[UUID, str]
     ) -> Union[IPOOfferingResponse, RawData]:
         """Retrieve an IPO Offering."""
-        response = self.get(f"/ipos/{_resource_id(offering_reference)}")
+        response = self.get(f"/ipos/{path_segment(offering_reference)}")
         return self._parse(IPOOfferingResponse, response)
 
     def list_ipo_offerings(
@@ -971,7 +975,7 @@ class BrokerOperations:
     ) -> Union[TokenizationRequest, RawData]:
         """Get Tokenization Request by `client_request_id`."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/tokenization/requests:by_client_request_id",
+            f"/accounts/{path_segment(account_id)}/tokenization/requests:by_client_request_id",
             self._query(filter),
         )
         return self._parse(TokenizationRequest, response)
@@ -981,7 +985,7 @@ class BrokerOperations:
     ) -> Union[TokenizationRequest, RawData]:
         """Get Tokenization Request by ID."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/tokenization/requests/{_resource_id(tokenization_request_id)}"
+            f"/accounts/{path_segment(account_id)}/tokenization/requests/{path_segment(tokenization_request_id)}"
         )
         return self._parse(TokenizationRequest, response)
 
@@ -992,7 +996,7 @@ class BrokerOperations:
     ) -> Union[TokenizationRequest, RawData]:
         """Get Tokenization Request by `issuer_request_id`."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/tokenization/requests:by_issuer_request_id",
+            f"/accounts/{path_segment(account_id)}/tokenization/requests:by_issuer_request_id",
             self._query(filter),
         )
         return self._parse(TokenizationRequest, response)
@@ -1004,7 +1008,7 @@ class BrokerOperations:
     ) -> Union[List[TokenizationRequest], RawData]:
         """List Tokenization Requests."""
         response = self.get(
-            f"/accounts/{_resource_id(account_id)}/tokenization/requests",
+            f"/accounts/{path_segment(account_id)}/tokenization/requests",
             self._query(filter),
         )
         return self._parse(List[TokenizationRequest], response)
@@ -1014,7 +1018,7 @@ class BrokerOperations:
     ) -> Union[TokenizationRequest, RawData]:
         """Confirm Tokenized Asset Minted."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/tokenization/callback/mint",
+            f"/accounts/{path_segment(account_id)}/tokenization/callback/mint",
             self._payload(request),
         )
         return self._parse(TokenizationRequest, response)
@@ -1024,7 +1028,7 @@ class BrokerOperations:
     ) -> Union[TokenizationMintResponse, RawData]:
         """Mint a Tokenized Asset."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/tokenization/mint",
+            f"/accounts/{path_segment(account_id)}/tokenization/mint",
             self._payload(request),
         )
         return self._parse(TokenizationMintResponse, response)
@@ -1034,7 +1038,7 @@ class BrokerOperations:
     ) -> Union[TokenizationRedeemResponse, RawData]:
         """Redeem a Tokenized Asset."""
         response = self.post(
-            f"/accounts/{_resource_id(account_id)}/tokenization/callback/redeem",
+            f"/accounts/{path_segment(account_id)}/tokenization/callback/redeem",
             self._payload(request),
         )
         return self._parse(TokenizationRedeemResponse, response)
@@ -1046,7 +1050,7 @@ class BrokerOperations:
     ) -> Union[FPSLAnalyticsLoansResponse, RawData]:
         """Read FPSL Loans Analytics for an Account."""
         response = self.get(
-            f"/fpsl/analytics/{_resource_id(account_id)}/loans", self._query(filter)
+            f"/fpsl/analytics/{path_segment(account_id)}/loans", self._query(filter)
         )
         return self._parse(FPSLAnalyticsLoansResponse, response)
 

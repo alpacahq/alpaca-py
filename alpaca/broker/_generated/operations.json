@@ -626,6 +626,12 @@
       "path": "/v1/reporting/eod/positions"
     },
     {
+      "httpMethod": "POST",
+      "methodName": null,
+      "operationId": "createIncomingWire",
+      "path": "/v1/testing/incoming_wires"
+    },
+    {
       "httpMethod": "GET",
       "methodName": "get_trade_account_by_id",
       "operationId": "getTradingAccount",
@@ -954,6 +960,12 @@
       "methodName": "subscribe_to_journal_status_events_v2",
       "operationId": "subscribeToJournalStatusV2SSE",
       "path": "/v2/events/journals/status"
+    },
+    {
+      "httpMethod": "GET",
+      "methodName": null,
+      "operationId": "subscribeToRebalancerEventsSSE",
+      "path": "/v2/events/rebalancer"
     },
     {
       "httpMethod": "GET",

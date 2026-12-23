@@ -1,44 +1,123 @@
 {
   "specPatches": [
     {
-      "path": [
-        "components",
-        "schemas",
-        "AnnouncementCASubType",
-        "enum"
-      ],
-      "value": [
-        "cash",
-        "stock",
-        "merger_update",
-        "merger_completion",
-        "stock_split",
-        "unit_split",
-        "reverse_split",
-        "recapitalization",
-        "spinoff"
-      ],
-      "reason": "the spec spells the member until_split, but the API emits unit_split (as does the Market Data corporate actions endpoint) and released SDKs only ever accepted unit_split; renaming a public enum member after release would break callers"
-    },
-    {
+      "op": "remove",
       "path": [
         "components",
         "schemas",
         "AcatsInitiateTransferDetails",
         "oneOf"
       ],
-      "value": [],
-      "reason": "the branches only assert which of the parent's cash/securities/type combinations are legal, a rule pydantic cannot express; openapi-generator turns them into empty FullTransfer/PartialTransfer/PartialTransferAnyOf* models, and the parent already declares every property"
+      "reason": "the FullTransfer/PartialTransfer branches only assert which of the parent's cash/securities/type combinations are legal, a rule pydantic cannot express; generating them turns AcatsInitiateTransferDetails into a Union alias released SDKs never exposed, and the parent already declares every property"
+    },
+    {
+      "op": "remove",
+      "path": [
+        "components",
+        "schemas",
+        "AcatsInitiateTransferDetails",
+        "discriminator"
+      ],
+      "reason": "it maps type onto the FullTransfer/PartialTransfer branches removed with the oneOf"
+    },
+    {
+      "op": "remove",
+      "path": [
+        "components",
+        "schemas",
+        "FullTransfer"
+      ],
+      "reason": "only the removed AcatsInitiateTransferDetails oneOf referenced it"
+    },
+    {
+      "op": "remove",
+      "path": [
+        "components",
+        "schemas",
+        "PartialTransfer"
+      ],
+      "reason": "only the removed AcatsInitiateTransferDetails oneOf referenced it"
     },
     {
       "path": [
         "components",
         "schemas",
-        "PortfolioWeightRequest",
-        "oneOf"
+        "PortfolioWeightRequest"
       ],
-      "value": [],
-      "reason": "the branches only assert that symbol is required when type is asset; openapi-generator turns them into empty PortfolioWeightRequestOneOf models, and the parent already declares percent/symbol/type"
+      "value": {
+        "description": "Weight entry in a portfolio create or update request, selected by `type`.",
+        "properties": {
+          "percent": {
+            "description": "Percentage allocated to this weight. Values must be greater than zero, and all supplied weights must total exactly 100.",
+            "example": "50",
+            "format": "decimal",
+            "type": "string"
+          },
+          "symbol": {
+            "description": "Asset symbol. Required and non-null when `type` is `asset`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "Type of weight entry in a portfolio.",
+            "enum": [
+              "cash",
+              "asset"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "percent"
+        ],
+        "title": "PortfolioWeightRequest",
+        "type": "object"
+      },
+      "reason": "the spec splits the weight into a oneOf of PortfolioWeightCashEntry and PortfolioWeightAssetEntry, which only asserts that symbol is required when type is asset; openapi-generator turns it into a Union alias with *AllOfType enums, while released SDKs expose one PortfolioWeightRequest model with percent/symbol/type and the PortfolioWeightRequestType enum. The value copies PortfolioWeightRequestBase, so re-copy it when upstream edits that schema"
+    },
+    {
+      "op": "remove",
+      "path": [
+        "components",
+        "schemas",
+        "PortfolioWeightRequestBase"
+      ],
+      "reason": "its fields are inlined into the patched PortfolioWeightRequest"
+    },
+    {
+      "op": "remove",
+      "path": [
+        "components",
+        "schemas",
+        "PortfolioWeightAssetEntry"
+      ],
+      "reason": "only the replaced PortfolioWeightRequest oneOf referenced it"
+    },
+    {
+      "op": "remove",
+      "path": [
+        "components",
+        "schemas",
+        "PortfolioWeightCashEntry"
+      ],
+      "reason": "only the replaced PortfolioWeightRequest oneOf referenced it"
+    },
+    {
+      "path": [
+        "components",
+        "schemas",
+        "ClosePositionError",
+        "properties",
+        "code"
+      ],
+      "value": {
+        "description": "Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several rejections can share the same code, so check `message` and the other fields for the specific reason.",
+        "type": "integer"
+      },
+      "reason": "the spec types code as a string, but its own close-all-positions 207 example returns the integer 40310000, which the generated strict string rejects; the Trading spec types the same field as an integer, and this value copies it"
     }
   ]
 }

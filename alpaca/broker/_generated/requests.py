@@ -31,14 +31,17 @@ from alpaca.broker._generated.enums import (
     CreateFundingWalletRecipientBankRequestRoutingCodeType,
     CreateWhitelistedAddressRequestChain,
     EnabledAssetClass,
+    FeePaymentMethod,
     FundingDetailPaymentType,
     JITAssetClass,
     JournalEntryType,
+    OnfidoSDKOutcome,
     OptionsApprovalRequestLevel,
     OrderClass,
     OrderSide,
     OrderType,
     OwnerDocumentType,
+    OwnerDocumentUploadRequestMimeType,
     PartyAgreementType,
     PerAccountAgreementType,
     PortfolioWeightRequestType,
@@ -47,6 +50,7 @@ from alpaca.broker._generated.enums import (
     TimeInForce,
     TokenizationIssuer,
     TokenizationNetwork,
+    TradeMarker,
     TransferDirection,
     TransferType,
 )
@@ -136,17 +140,17 @@ class AcatsInitiateTransferDetails(NonEmptyRequest):
     """
     Transfer details. The two transfer types are mutually exclusive in what they accept:
 
-    - `FULL`: do not include the `cash` or `securities` objects (the entire account will be transferred). Including either is rejected with HTTP 400.
+    - `FULL`: do not include a non-empty `cash` or `securities.equities` array (the entire account will be transferred). Including either non-empty is rejected with HTTP 400.
     - `PARTIAL`: specify which assets to transfer using the `cash` and/or `securities` objects. At least one of the two must be present and non-empty, otherwise the request is rejected with HTTP 400.
     """
 
     cash: Optional[List[AcatsCashBalance]] = Field(
         default=None,
-        description="Cash amounts to transfer. Only used for PARTIAL transfers. Must not be included for FULL transfers.",
+        description="Cash amounts to transfer. Only used for PARTIAL transfers. Must be omitted or empty for FULL transfers.",
     )
     securities: Optional[AcatsSecurities] = Field(
         default=None,
-        description="Securities to transfer. Only used for PARTIAL transfers. Must not be included for FULL transfers.",
+        description="Securities to transfer. Only used for PARTIAL transfers. Must be omitted or empty for FULL transfers.",
     )
     type: AcatsInitiateTransferType
 
@@ -196,8 +200,7 @@ class AccountCashInterestPatch(NonEmptyRequest):
 class AccountCashInterestPost(NonEmptyRequest):
     """
     The configuration of the account's USD cash interest program when creating an account.
-    If cash_interest is not provided and there is a default APR tier defined, that tier will be used.
-    To enroll the account in a non-default APR tier, provide the cash_interest object with the desired apr_tier_name. The status should not be specified on enrollment.
+    If cash_interest is not provided and the request signs the required Alpaca Customer Agreement revision, the account may be enrolled in a default APR tier automatically. Do not rely on this; provide the cash_interest object with the desired apr_tier_name. The status should not be specified on enrollment.
     The response will contain a status of PENDING_CHANGE. An event showing the status change to ACTIVE will be generated when the enrollment is complete.
     """
 
@@ -239,6 +242,7 @@ class AccountCreationRequest(NonEmptyRequest):
     contact: Optional[Contact] = None
     disclosures: Optional[Disclosures] = None
     documents: Optional[List[OwnerDocumentUploadRequest]] = None
+    drip: Optional[AccountDRIPRequest] = None
     enabled_assets: Optional[List[EnabledAssetClass]] = Field(
         default=None,
         description="Will default to `us_equity`. Alpaca has the ability to update the default value upon request.",
@@ -265,6 +269,26 @@ class AccountCreationRequest(NonEmptyRequest):
     risk_tolerance: Optional[AccountCreationRequestRiskTolerance] = None
     trading_configurations: Optional[AccountConfigurations] = None
     trusted_contact: Optional[TrustedContact] = None
+
+
+class AccountDRIPRequest(NonEmptyRequest):
+    """
+    This feature is available in sandbox for beta partners only.
+
+    The account's dividend reinvestment (DRIP) setting. Omit `drip` to keep the current setting.
+
+    To turn DRIP on, the account must have a signed customer agreement at the revision that Alpaca requires. The agreement can already be on the account, or you can send it in `agreements` in the same request. Otherwise the request fails with HTTP 422, and the error message names the required revision.
+
+    DRIP enrollment must be available in the environment. While it is not, a request that turns DRIP on is accepted with HTTP 200 and does not enroll the account. The agreement is not checked, and the response has no `drip` object unless the account was enrolled before.
+
+    DRIP is not available for `donor_advised`, `trust`, `omnibus_sub`, and `omnibus_non_disclosed` accounts. A request that turns DRIP on for one of these accounts fails with HTTP 422, even while DRIP enrollment is unavailable. A request that turns DRIP off is accepted.
+    """
+
+    equities_dividend_reinvestments: Optional[StrictBool] = Field(
+        default=None,
+        description="If true, Alpaca reinvests eligible cash dividends on US equities in the same security.",
+        json_schema_extra={"examples": [True]},
+    )
 
 
 class AccountFPSLItemPost(NonEmptyRequest):
@@ -320,6 +344,7 @@ class AccountUpdateRequest(NonEmptyRequest):
     cash_interest: Optional[AccountCashInterestPatch] = None
     contact: Optional[Contact] = None
     disclosures: Optional[Disclosures] = None
+    drip: Optional[AccountDRIPRequest] = None
     enabled_assets: Optional[List[EnabledAssetClass]] = Field(
         default=None,
         description='The asset classes enabled on the account. Omit this field to leave the account\'s enabled assets unchanged. Updates are additive only: the submitted list must contain every asset class already enabled on the account, because asset removal is not supported. For example, to enable crypto for an account that currently trades only equities, submit `["us_equity", "crypto"]` together with the signed crypto agreement. `us_option` may appear in this list for options-enabled accounts and must be re-listed on additive updates, but options cannot be enabled through this endpoint. ',
@@ -691,7 +716,7 @@ class CreateOrderRequest(NonEmptyRequest):
     )
     commission_bps: Optional[StrictStr] = Field(
         default=None,
-        description="**deprecated**: Please use the commission_type = bps instead and set the desired bps value in the `commission` field. The percent commission you want to charge the end user on the order (expressed in bps). Alpaca will convert the order to a notional amount for purposes of calculating commission. ",
+        description="**deprecated**: Please use the commission_type = bps instead and set the desired bps value in the `commission` field. The percent commission you want to charge the end user on the order (expressed in bps). Alpaca will convert the order to a notional amount for purposes of calculating commission. Not supported for `mleg` orders. ",
         json_schema_extra={"examples": ["10"]},
     )
     commission_type: Optional[CommissionType] = CommissionType.NOTIONAL
@@ -817,6 +842,33 @@ class CreateSettlementRequest(NonEmptyRequest):
     transfers: List[SettlementTransfer]
 
 
+class CreateSimulatedIncomingWireRequest(NonEmptyRequest):
+    """
+    Request body for simulating an incoming wire transfer in the sandbox environment.
+
+    `currency` defaults to `USD` when omitted and must match the base currency of the destination account. Supported currencies are `AUD`, `CAD`, `CHF`, `EUR`, `GBP`, `JPY`, `NZD`, `SGD`, `TRY`, and `USD`. Other currencies are rejected with `422`.
+    """
+
+    amount: StrictStr = Field(
+        description="Amount of the incoming wire. Must be greater than 0.",
+        json_schema_extra={"examples": ["1000.00"]},
+    )
+    currency: Optional[StrictStr] = Field(
+        default=None,
+        description='"USD" // US Dollar "JPY" // Japanese Yen "EUR" // Euro "CAD" // Canadian Dollar "GBP" // British Pound Sterling "CHF" // Swiss Franc "TRY" // Turkish Lira "AUD" // Australian Dollar "CZK" // Czech Koruna "SEK" // Swedish Krona "DKK" // Danish Krone "SGD" // Singapore Dollar "HKD" // Hong Kong Dollar "HUF" // Hungarian Forint "NZD" // New Zealand Dollar "NOK" // Norwegian Krone "PLN" // Poland Złoty',
+        json_schema_extra={"examples": ["USD"]},
+    )
+    delay_until: Optional[datetime] = Field(
+        default=None,
+        description="Accepted and returned in the response, but not currently used. The wire is processed on the next worker run regardless of this value.",
+        json_schema_extra={"examples": ["2026-11-10T14:00:00Z"]},
+    )
+    wire_instructions: Annotated[str, Field(strict=True)] = Field(
+        description="Must contain an FFC (For Further Credit) string identifying the destination account, in the form `FFC <correspondent>-<account_number>`. The hyphen can also be a space or omitted. Text before or after the FFC string is ignored.  `<correspondent>` must be your 4-character correspondent code, and `<account_number>` must be the 9-character account number of one of your accounts. Only the first 9 characters after the correspondent code are read as the account number.",
+        json_schema_extra={"examples": ["FFC TEST-123456789"]},
+    )
+
+
 class CreateTransferRequest(NonEmptyRequest):
     """
     [See main docs here](https://alpaca.markets/docs/api-references/broker-api/funding/transfers/#creating-a-transfer-entity)
@@ -831,10 +883,7 @@ class CreateTransferRequest(NonEmptyRequest):
         description="Required if type = `wire`  The bank_relationship created for the account_id [here](https://alpaca.markets/docs/api-references/broker-api/funding/bank/#creating-a-new-bank-relationship)",
     )
     direction: TransferDirection
-    fee_payment_method: Optional[StrictStr] = Field(
-        default=None,
-        description="Only outgoing wire fees are currently supported for automated processing.   **user** The end user will pay any applicable fees **invoice** Any applicable fees will be billed to the client in the following monthly invoice",
-    )
+    fee_payment_method: Optional[FeePaymentMethod] = None
     ira: Optional[TransferIRA] = None
     relationship_id: Optional[UUID] = Field(
         default=None,
@@ -850,7 +899,7 @@ class CreateWatchlistRequest(NonEmptyRequest):
 
     name: StrictStr = Field(description="The watchlist name")
     symbols: List[StrictStr] = Field(
-        description="The new list of symbol names to watch"
+        description="The new list of symbol names to watch. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added. "
     )
 
 
@@ -905,6 +954,8 @@ class GetV1TradingAccountsAccountIdOrdersEstimationRequest(NonEmptyRequest):
 class MLegOrderLeg(NonEmptyRequest):
     """
     Represents an individual leg of a multileg options order.
+
+    `commission`, `commission_type`, and `commission_bps` are ignored on a leg and have no effect. Set `commission` and `commission_type` on the parent order.
     """
 
     position_intent: Optional[PositionIntent] = None
@@ -954,11 +1005,7 @@ class OwnerDocumentUploadRequest(NonEmptyRequest):
         json_schema_extra={"examples": ["passport"]},
     )
     document_type: OwnerDocumentType
-    mime_type: Optional[StrictStr] = Field(
-        default=None,
-        description="This field is required if content is specified. ENUM: application/pdf, image/png, or image/jpeg. If document_type is w8ben then application/json is also accepted",
-        json_schema_extra={"examples": ["image/jpeg"]},
-    )
+    mime_type: Optional[OwnerDocumentUploadRequestMimeType] = None
 
 
 class PatchV1AccountsAccountIdOnfidoSdkRequest(NonEmptyRequest):
@@ -966,9 +1013,7 @@ class PatchV1AccountsAccountIdOnfidoSdkRequest(NonEmptyRequest):
     PatchV1AccountsAccountIdOnfidoSdkRequest
     """
 
-    outcome: StrictStr = Field(
-        description='"NOT_STARTED" The user has not started the SDK flow yet. outcome is set to this default value upon token generation "USER_EXITED" The user exited the SDK flow "SDK_ERROR" An error occurred in the SDK flow "USER_COMPLETED" The user completed the SDK flow'
-    )
+    outcome: OnfidoSDKOutcome
     reason: Optional[StrictStr] = Field(
         default=None, description="Any additional information related to the outcome"
     )
@@ -982,8 +1027,8 @@ class PatchV1RebalancingPortfoliosPortfolioIdRequest(NonEmptyRequest):
     PatchV1RebalancingPortfoliosPortfolioIdRequest
     """
 
-    cooldown_days: StrictInt = Field(
-        description="Used to update portfolio cooldown days."
+    cooldown_days: Optional[StrictInt] = Field(
+        default=None, description="Used to update portfolio cooldown days."
     )
     description: Optional[StrictStr] = Field(
         default=None, description="Used to update portfolio description."
@@ -991,8 +1036,9 @@ class PatchV1RebalancingPortfoliosPortfolioIdRequest(NonEmptyRequest):
     name: Optional[StrictStr] = Field(
         default=None, description="Used to update portfolio name."
     )
-    rebalancing_conditions: Optional[List[RebalancingConditions]] = Field(
-        default=None, description="Used to update portfolio conditions."
+    rebalance_conditions: Optional[List[RebalancingConditions]] = Field(
+        default=None,
+        description="Conditions that replace the portfolio's current rebalance conditions. Omit this field to leave the current conditions unchanged. An empty array removes every condition.",
     )
     weights: Optional[List[PortfolioWeightRequest]] = Field(
         default=None, description="Used to update portfolio weights."
@@ -1001,7 +1047,7 @@ class PatchV1RebalancingPortfoliosPortfolioIdRequest(NonEmptyRequest):
 
 class PortfolioWeightRequest(NonEmptyRequest):
     """
-    PortfolioWeightRequest
+    Weight entry in a portfolio create or update request, selected by `type`.
     """
 
     percent: StrictStr = Field(
@@ -1063,6 +1109,10 @@ class PostV1RebalancingSubscriptionsRequest(NonEmptyRequest):
     portfolio_id: Optional[StrictStr] = Field(
         default=None, description="Portfolio ID. Portfolio must be active"
     )
+    trade_marker: Optional[TradeMarker] = Field(
+        default=None,
+        description="How trades for this subscription are marked. Omitted means discretionary. Discretionary requires the correspondent's advisor to be marked discretionary. Send unsolicited when that flag is not set.",
+    )
 
 
 class PostV1TradingAccountsAccountIdWatchlistsWatchlistIdRequest(NonEmptyRequest):
@@ -1071,7 +1121,8 @@ class PostV1TradingAccountsAccountIdWatchlistsWatchlistIdRequest(NonEmptyRequest
     """
 
     symbol: Optional[StrictStr] = Field(
-        default=None, description="The symbol name to add to the watchlist"
+        default=None,
+        description="The symbol name to add to the watchlist. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added. ",
     )
 
 
@@ -1114,6 +1165,12 @@ class TokenizationMintRequest(NonEmptyRequest):
     TokenizationMintRequest
     """
 
+    client_request_id: Optional[Annotated[str, Field(strict=True, max_length=128)]] = (
+        Field(
+            default=None,
+            description="Optional label of your choosing for this mint request. It is returned on the mint response and on the tokenization request, and you can retrieve the request by it with the Get Tokenization Request by `client_request_id` endpoint. If multiple requests within the same account share the same `client_request_id`, the endpoint returns the most recent matching request. To prevent duplicate processing, use the `Idempotency-Key` header.  Must be at most 128 printable ASCII characters with no leading or trailing whitespace.",
+        )
+    )
     issuer: TokenizationIssuer
     network: TokenizationNetwork
     qty: StrictStr = Field(
@@ -1137,6 +1194,10 @@ class TokenizationRedeemRequest(NonEmptyRequest):
     client_external_account_id: Optional[StrictStr] = Field(
         default=None,
         description="Customer's client identifier on the issuer's platform. Exactly one of `client_external_account_id` or `client_account_id` must be provided to identify the Authorized Participant whose account will receive the underlying asset. The deprecated `client_id` field is still accepted as an alias for `client_external_account_id` during the deprecation window.",
+    )
+    client_id: Optional[StrictStr] = Field(
+        default=None,
+        description="**Deprecation notice:** Use `client_external_account_id` instead.  Since: 2026-07-15 Sunset: 2027-02-28  ---  Customer's client identifier on the issuer's platform.",
     )
     issuer_request_id: StrictStr = Field(
         description="Unique identifier of the redemption request set by the issuer"
@@ -1246,6 +1307,8 @@ class UpdateOrderRequest(NonEmptyRequest):
     Represents the fields that are editable in an order replace/update call.
 
     Note: client_order_id is currently not editable on its own, one of the other fields must be changed at the same time to effectively replace the order.
+
+    Note: `commission`, `commission_type`, and `commission_bps` are not editable. They are ignored on a replace request and have no effect.
 
     Note: `qty` and `notional` are mutually exclusive on a single replace request. `notional` is only valid for IPO indications of interest (`asset_class: "ipo"`); non-IPO notional orders cannot be replaced at all.
     """

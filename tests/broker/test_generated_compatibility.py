@@ -32,7 +32,6 @@ SAME_NAME_LEGACY = {
     "enums": {
         "AgreementType",  # public keeps deprecated short aliases and CUSTODIAL_CUSTOMER
         "JournalEntryType",  # public keeps deprecated CASH/SECURITY aliases
-        "TaxIdType",  # public keeps ARG_AR_CUIT; the spec spells it ARG_AG_CUIT
         "TransferStatus",  # public keeps deprecated SETTLED
     },
     "models": {
@@ -69,10 +68,7 @@ SAME_NAME_LEGACY = {
 
 # Members an enum shape keeps although its generated twin lacks them, so they are not
 # deprecated.
-KEPT_MEMBERS_MISSING_FROM_TWIN = {
-    # Likely a spec typo; see docs/openapi-spec-discrepancies.md.
-    "TaxIdType": {"ARG_AR_CUIT"},
-}
+KEPT_MEMBERS_MISSING_FROM_TWIN: dict[str, set[str]] = {}
 
 PACKAGE = alpaca.broker
 
@@ -462,6 +458,18 @@ def test_same_name_legacy_enums_deprecate_only_the_members_their_twin_lacks():
         ), name
 
 
+def test_same_name_legacy_enums_keep_every_member_of_their_twin():
+    # A response value only the generated twin knows must still parse into the public
+    # shape, so every shape keeps each twin member's name and wire value.
+    for name in SAME_NAME_LEGACY["enums"]:
+        shape = getattr(enums, name)
+        twin = getattr(generated_enums, name)
+        assert set(twin.__members__) <= set(shape.__members__), name
+        assert {member.value for member in twin} <= {
+            member.value for member in shape
+        }, name
+
+
 def test_package_does_not_reexport_deprecation_helpers():
     for helper in (
         "deprecated",
@@ -538,7 +546,7 @@ def test_deprecated_enum_warns_when_constructed():
     ]
     assert any("PortfolioRunType" in message for message in messages)
     assert any("PortfolioRunStatus" in message for message in messages)
-    assert any("PortfolioRunInitiatedFrom" in message for message in messages)
+    assert any("PortfolioRunInitiator" in message for message in messages)
     assert any("GetAllAccountsEntitiesParameter" in message for message in messages)
     for replacement in (
         "CIPKYCApprovalStatus",
@@ -801,3 +809,82 @@ def test_deprecated_compatibility_types_do_not_warn_during_import():
         ],
         check=True,
     )
+
+
+def _rebalancing_run(run_type: str, initiated_from: str) -> dict:
+    return {
+        "id": "2ad28f83-796c-4c4d-895e-d360aeb95297",
+        "type": run_type,
+        "amount": None,
+        "initiated_from": initiated_from,
+        "status": "COMPLETED_SUCCESS",
+        "account_id": "cf175fbc-ca19-4741-88ed-70d6c133f8d7",
+        "portfolio_id": "ac89fa84-e3bb-48ff-9b81-d5f313e77463",
+        "weights": [{"type": "asset", "symbol": "SPY", "percent": "100"}],
+        "orders": [],
+        "created_at": "2026-12-01T10:46:08.045817Z",
+        "updated_at": "2026-12-01T13:11:07.84719Z",
+    }
+
+
+def test_legacy_run_enums_keep_every_member_of_their_replacement():
+    pairs = (
+        (enums.RunType, generated_enums.PortfolioRunType),
+        (enums.RunInitiatedFrom, generated_enums.PortfolioRunInitiator),
+        (enums.RunStatus, generated_enums.PortfolioRunStatus),
+    )
+    for legacy, replacement in pairs:
+        missing = {m.value for m in replacement} - {m.value for m in legacy}
+        assert not missing, (legacy.__name__, missing)
+
+
+def test_broker_client_reads_dashboard_and_partial_liquidation_runs(reqmock, client):
+    from alpaca.common.enums import BaseURL, PaginationType
+
+    run_id = "2ad28f83-796c-4c4d-895e-d360aeb95297"
+    dashboard = _rebalancing_run("full_rebalance", "dashboard")
+    liquidation = _rebalancing_run("partial_liquidation", "system")
+    reqmock.get(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/rebalancing/runs/{run_id}",
+        json=dashboard,
+    )
+    reqmock.get(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/rebalancing/runs",
+        json={
+            "runs": [_rebalancing_run("invest_cash", "api"), dashboard, liquidation],
+            "next_page_token": None,
+        },
+    )
+
+    single = client.get_run_by_id(run_id)
+    page = client.get_runs(handle_pagination=PaginationType.NONE)
+
+    assert single.initiated_from == "dashboard"
+    assert [run.type for run in page.runs] == [
+        "invest_cash",
+        "full_rebalance",
+        "partial_liquidation",
+    ]
+    assert page.runs[1].initiated_from == "dashboard"
+    assert page.runs[2].type is enums.RunType.PARTIAL_LIQUIDATION
+
+
+def test_position_closed_response_parses_the_documented_error():
+    # The "Partially Closed" example of the close-all-positions 207 response.
+    response = models.PositionClosedResponse.model_validate(
+        {
+            "symbol": "NVDA",
+            "status": 403,
+            "body": {
+                "available": "2",
+                "code": 40310000,
+                "existing_qty": "2",
+                "held_for_orders": "0",
+                "message": "insufficient qty available for order (requested: 10, available: 2)",
+                "symbol": "NVDA",
+            },
+        }
+    )
+
+    assert type(response.body) is models.ClosePositionError
+    assert response.body.code == 40310000

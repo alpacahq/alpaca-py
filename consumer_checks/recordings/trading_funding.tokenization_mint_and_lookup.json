@@ -5,6 +5,7 @@
       "request": {
         "body": {
           "json": {
+            "client_request_id": "ap-request-2025-11-04-001",
             "issuer": "xstocks",
             "network": "solana",
             "qty": "10",
@@ -27,12 +28,14 @@
       "response": {
         "body": {
           "json": {
+            "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
             "client_account_id": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
             "client_external_account_id": "AP-EXT-001",
             "client_request_id": "ap-request-2025-11-04-001",
             "created_at": "2026-01-02T15:04:05Z",
             "fees": "0.01",
             "issuer": "xstocks",
+            "issuer_account": "AP-EXT-001",
             "issuer_request_id": "issuer-req-1",
             "network": "solana",
             "qty": "10",
@@ -100,12 +103,14 @@
         "body": {
           "json": [
             {
+              "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
               "client_account_id": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
               "client_external_account_id": "AP-EXT-001",
               "client_request_id": "ap-request-2025-11-04-001",
               "created_at": "2026-01-02T15:04:05Z",
               "fees": "0.01",
               "issuer": "xstocks",
+              "issuer_account": "AP-EXT-001",
               "issuer_request_id": "issuer-req-1",
               "network": "solana",
               "qty": "10",
@@ -144,12 +149,14 @@
       "response": {
         "body": {
           "json": {
+            "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
             "client_account_id": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
             "client_external_account_id": "AP-EXT-001",
             "client_request_id": "ap-request-2025-11-04-001",
             "created_at": "2026-01-02T15:04:05Z",
             "fees": "0.01",
             "issuer": "xstocks",
+            "issuer_account": "AP-EXT-001",
             "issuer_request_id": "issuer-req-1",
             "network": "solana",
             "qty": "10",
@@ -192,12 +199,14 @@
       "response": {
         "body": {
           "json": {
+            "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
             "client_account_id": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
             "client_external_account_id": "AP-EXT-001",
             "client_request_id": "ap-request-2025-11-04-001",
             "created_at": "2026-01-02T15:04:05Z",
             "fees": "0.01",
             "issuer": "xstocks",
+            "issuer_account": "AP-EXT-001",
             "issuer_request_id": "issuer-req-1",
             "network": "solana",
             "qty": "10",
@@ -233,6 +242,7 @@
     "by_client": {
       "__type__": "TokenizationRequest",
       "fields": {
+        "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
         "client_account_id": {
           "__type__": "UUID",
           "value": "06b9d76e-1733-460c-844e-48d1ae0f10c3"
@@ -249,6 +259,7 @@
           "name": "XSTOCKS",
           "value": "xstocks"
         },
+        "issuer_account": "AP-EXT-001",
         "issuer_request_id": "issuer-req-1",
         "network": {
           "__type__": "TokenizationNetwork",
@@ -285,6 +296,7 @@
     "fetched": {
       "__type__": "TokenizationRequest",
       "fields": {
+        "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
         "client_account_id": {
           "__type__": "UUID",
           "value": "06b9d76e-1733-460c-844e-48d1ae0f10c3"
@@ -301,6 +313,7 @@
           "name": "XSTOCKS",
           "value": "xstocks"
         },
+        "issuer_account": "AP-EXT-001",
         "issuer_request_id": "issuer-req-1",
         "network": {
           "__type__": "TokenizationNetwork",
@@ -338,6 +351,7 @@
       {
         "__type__": "TokenizationRequest",
         "fields": {
+          "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
           "client_account_id": {
             "__type__": "UUID",
             "value": "06b9d76e-1733-460c-844e-48d1ae0f10c3"
@@ -354,6 +368,7 @@
             "name": "XSTOCKS",
             "value": "xstocks"
           },
+          "issuer_account": "AP-EXT-001",
           "issuer_request_id": "issuer-req-1",
           "network": {
             "__type__": "TokenizationNetwork",
@@ -391,6 +406,7 @@
     "minted": {
       "__type__": "TokenizationMintResponse",
       "fields": {
+        "client_request_id": "ap-request-2025-11-04-001",
         "created_at": {
           "__type__": "datetime",
           "value": "2026-01-02T15:04:05+00:00"
@@ -426,6 +442,6 @@
     "requests": "2.34.2"
   },
   "scenario": "trading_funding.tokenization_mint_and_lookup",
-  "scenario_sha256": "698c912fdabebf7e538dab60d997be302d547727e2842183f12e5aaf3ff94e65",
+  "scenario_sha256": "7f0a4535662a601b7b5c1315c0b7c3c6587f81a40777831fc3146fe4e29bd3d9",
   "vars": {}
 }

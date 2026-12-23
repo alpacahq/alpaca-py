@@ -250,6 +250,108 @@
           "type": "string"
         }
       },
+      "end_user_id": {
+        "description": "For Broker API partners that make requests on behalf of their end users. It identifies the end user so usage can be reported per end user. It is not used for authentication or authorization.\n\nThe value must be a UUID. Requests with a malformed value are rejected with `400`.\n",
+        "example": "6f1c3a52-8d4e-4b7a-9c21-3e8f0d4b6a17",
+        "in": "header",
+        "name": "End-User-Id",
+        "required": false,
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "event_contract_end": {
+        "description": "The inclusive end of the interval as an RFC-3339 timestamp.\nDefaults to the current time.\n",
+        "examples": {
+          "RFC-3339 nanosecond": {
+            "summary": "RFC-3339 date-time with nanosecond accuracy",
+            "value": "2026-08-08T00:00:00.123456789Z"
+          },
+          "RFC-3339 second": {
+            "summary": "RFC-3339 date-time with second accuracy",
+            "value": "2026-08-08T00:00:00Z"
+          }
+        },
+        "in": "query",
+        "name": "end",
+        "required": false,
+        "schema": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "event_contract_exchange": {
+        "description": "The event contract exchange. Only `kalshi` is currently supported.",
+        "example": "kalshi",
+        "in": "query",
+        "name": "exchange",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/event_contract_exchange"
+        }
+      },
+      "event_contract_exchanges": {
+        "description": "Comma-separated list of exchanges. Only `kalshi` is currently supported.",
+        "example": "kalshi",
+        "in": "query",
+        "name": "exchanges",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "event_contract_market_data_symbols": {
+        "description": "A comma-separated list of event contract symbols with a limit of 1000.",
+        "example": "KXHIGHNY-26AUG08-T89,KXBTC-26OCT-T100000",
+        "in": "query",
+        "name": "symbols",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "event_contract_page_limit": {
+        "description": "Maximum number of items to return in a response page.\nUse `next_page_token` to fetch the next page when more data is available.\n",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+          "default": 100,
+          "maximum": 5000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "event_contract_start": {
+        "description": "The inclusive start of the interval as an RFC-3339 timestamp.",
+        "examples": {
+          "RFC-3339 nanosecond": {
+            "summary": "RFC-3339 date-time with nanosecond accuracy",
+            "value": "2026-08-07T00:00:00.123456789Z"
+          },
+          "RFC-3339 second": {
+            "summary": "RFC-3339 date-time with second accuracy",
+            "value": "2026-08-07T00:00:00Z"
+          }
+        },
+        "in": "query",
+        "name": "start",
+        "required": true,
+        "schema": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "index_symbols": {
+        "description": "A comma-separated list of index symbols. Each index requires a separate subscription.",
+        "example": "SPX,VIX",
+        "in": "query",
+        "name": "symbols",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
       "isins": {
         "description": "A comma-separated list of ISINs with a limit of 1000.",
         "example": "US912797KJ59,US912797KS58,US912797LB15",
@@ -335,14 +437,14 @@
         }
       },
       "option_feed": {
-        "description": "The source feed of the data. `opra` is the official OPRA feed, `indicative` is a free indicative feed where trades are delayed and quotes are modified. Default: `opra` if the user has a subscription, otherwise `indicative`.\n",
+        "description": "The source feed of the data. `opra` is the official OPRA feed, `indicative` is a free indicative feed where trades are delayed and quotes are modified. Default: `opra` if the request uses broker partner API credentials and the partner has an OPRA subscription, or if the account has a real-time subscription and has signed the OPRA agreement; otherwise `indicative`.\n",
         "in": "query",
         "name": "feed",
         "schema": {
           "$ref": "#/components/schemas/option_feed"
         }
       },
-      "option_limit": {
+      "option_snapshot_limit": {
         "description": "Number of maximum snapshots to return in a response.\nThe limit applies to the total number of data points, not the number per symbol!\nUse `next_page_token` to fetch the next set of responses.\n",
         "in": "query",
         "name": "limit",
@@ -398,10 +500,10 @@
         "schema": {
           "allOf": [
             {
-              "type": "string"
+              "$ref": "#/components/schemas/sort"
             },
             {
-              "$ref": "#/components/schemas/sort"
+              "type": "string"
             }
           ]
         }
@@ -435,13 +537,25 @@
         }
       },
       "stock_adjustment": {
-        "description": "Specifies the adjustments for the bars.\n\n - `raw`: no adjustments\n - `split`: adjust price and volume for forward and reverse stock splits\n - `dividend`: adjust price for cash dividends\n - `spin-off`: adjust price for spin-offs\n - `all`: apply all above adjustments\n\nYou can combine multiple adjustments by separating them with a comma, e.g. `split,spin-off`.\n",
+        "description": "Specifies the adjustments for the bars. Passed as a comma-separated list, e.g. `split,spin-off`.\n\n - `raw`: no adjustments\n - `split`: adjust price and volume for forward and reverse stock splits\n - `dividend`: adjust price for cash dividends\n - `spin-off`: adjust price for spin-offs\n - `all`: apply split, dividend, and spin-off adjustments\n\nDefault: `raw`.\n\nThe following are rejected with a `400`:\n - Unknown values\n - Empty values\n - Repeated keys like `?adjustment=split&adjustment=all`\n",
+        "example": [
+          "split",
+          "spin-off"
+        ],
+        "explode": false,
         "in": "query",
         "name": "adjustment",
         "schema": {
-          "default": "raw",
-          "type": "string"
-        }
+          "default": [
+            "raw"
+          ],
+          "items": {
+            "$ref": "#/components/schemas/stock_adjustment"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "style": "form"
       },
       "stock_asof": {
         "description": "The as-of date of the queried stock symbol(s). Format: YYYY-MM-DD. Default: current day.\n\nThis date is used to identify the underlying entity of the provided symbol(s), so that name changes for this entity can be found. Data for past symbol(s) is returned if the query date range spans the name change.\n\nThe special value of \"-\" means symbol mapping is skipped. Data is returned based on the symbol alone without looking up previous names. The same happens if the queried symbol is not found on the given `asof` date.\n\nExample: FB was renamed to META in 2022-06-09. Querying META with an `asof` date after 2022-06-09 will also yield FB data. The data for the FB ticker will be labeled as META because they are considered the same underlying entity as of 2022-06-09. Querying FB with an `asof` date after 2022-06-09 will only return data with the FB ticker, not with META. But with an `asof` date before 2022-06-09, META will also be returned (as FB).\n",
@@ -467,8 +581,21 @@
           "type": "string"
         }
       },
+      "stock_exchanges_feed": {
+        "description": "The feed whose exchange codes are returned. Feeds can use the same code for different venues, e.g. `B` is NASDAQ OMX BX on `sip` and Blue Ocean ATS on `boats`.\n",
+        "in": "query",
+        "name": "feed",
+        "schema": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/stock_latest_feed"
+            }
+          ],
+          "default": "sip"
+        }
+      },
       "stock_historical_feed": {
-        "description": "The source feed of the data.\n - `sip`: all US exchanges\n - `iex`: Investors EXchange\n - `boats`: Blue Ocean ATS, overnight US trading data\n - `otc`: over-the-counter exchanges\n",
+        "description": "The source feed of the data.\n - `sip`: all US exchanges\n - `iex`: Investors EXchange\n - `boats`: Blue Ocean ATS, overnight US trading data\n - `bruce`: Bruce ATS, overnight and weekend US trading data\n - `otc`: over-the-counter exchanges\n",
         "in": "query",
         "name": "feed",
         "schema": {
@@ -476,7 +603,7 @@
         }
       },
       "stock_latest_feed": {
-        "description": "The source feed of the data.\n\n - `sip`: all US exchanges\n - `iex`: Investors EXchange\n - `delayed_sip`: SIP with a 15 minute delay\n - `boats`: Blue Ocean, overnight US trading data\n - `overnight`: derived overnight US trading data\n - `otc`: over-the-counter exchanges\n\nDefault: `sip` if the user has the unlimited subscription, otherwise `iex`.\n",
+        "description": "The source feed of the data.\n\n - `sip`: all US exchanges\n - `iex`: Investors EXchange\n - `delayed_sip`: SIP with a 15 minute delay\n - `boats`: Blue Ocean, overnight US trading data\n - `bruce`: Bruce ATS, overnight and weekend US trading data\n - `overnight`: derived overnight US trading data\n - `otc`: over-the-counter exchanges\n\nDefault: `sip` if the user has the unlimited subscription, otherwise `iex`.\n",
         "in": "query",
         "name": "feed",
         "schema": {
@@ -496,6 +623,135 @@
       "stock_symbols": {
         "description": "A comma-separated list of stock symbols.",
         "example": "AAPL,TSLA",
+        "in": "query",
+        "name": "symbols",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "stock_v3_end": {
+        "description": "The inclusive end of the interval. A data point is returned when `start <= t <= end`. Format: RFC-3339 or YYYY-MM-DD.\nA date means the end of that day in the market's time zone.\nDefaults to the current time if not specified.\n",
+        "examples": {
+          "RFC-3339 nanosecond": {
+            "summary": "RFC-3339 date-time with nanosecond accuracy",
+            "value": "2026-09-24T01:02:03.123456789Z"
+          },
+          "RFC-3339 second": {
+            "summary": "RFC-3339 date-time with second accuracy",
+            "value": "2026-09-24T00:00:00Z"
+          },
+          "RFC-3339 with timezone": {
+            "summary": "RFC-3339 date-time with time zone",
+            "value": "2026-09-24T09:30:00-04:00"
+          },
+          "date": {
+            "summary": "Date",
+            "value": "2026-09-24"
+          }
+        },
+        "in": "query",
+        "name": "end",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "stock_v3_historical_feed": {
+        "description": "The source feed of the data. All feeds require a subscription.\n - `euroctp`: EuroCTP, the official EU consolidated tape, covering trades from all EU trading venues\n - `xetr`: Xetra, the electronic trading venue of the Frankfurt Stock Exchange (Deutsche Börse)\n - `xhkg`: Hong Kong Stock Exchange (HKEX)\n - `xlon`: London Stock Exchange (LSE)\n - `xsau`: Saudi Exchange (Tadawul)\n",
+        "example": "xetr",
+        "in": "path",
+        "name": "feed",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/stock_v3_historical_feed"
+        }
+      },
+      "stock_v3_latest_feed": {
+        "description": "The source feed of the data. All feeds require a subscription.\n - `delayed_xlon`: London Stock Exchange (LSE) with a 15 minute delay\n - `euroctp`: EuroCTP, the official EU consolidated tape, covering trades from all EU trading venues\n - `xetr`: Xetra, the electronic trading venue of the Frankfurt Stock Exchange (Deutsche Börse)\n - `xhkg`: Hong Kong Stock Exchange (HKEX)\n - `xlon`: London Stock Exchange (LSE)\n - `xsau`: Saudi Exchange (Tadawul)\n",
+        "example": "xetr",
+        "in": "path",
+        "name": "feed",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/stock_v3_latest_feed"
+        }
+      },
+      "stock_v3_page_size": {
+        "description": "The maximum number of data points to return in the response page.\nThe page_size applies to the total number of data points across all symbols, not per symbol.\nThe API may return fewer, even if more data points exist in the requested interval.\nAlways check `next_page_token` for more pages.\n",
+        "in": "query",
+        "name": "page_size",
+        "required": false,
+        "schema": {
+          "default": 1000,
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "stock_v3_sort": {
+        "description": "Sort the data points of each symbol by timestamp in ascending or descending order.",
+        "in": "query",
+        "name": "sort",
+        "schema": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/sort"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "stock_v3_start": {
+        "description": "The inclusive start of the interval. Format: RFC-3339 or YYYY-MM-DD.\nA date means the start of that day in the market's time zone.\n",
+        "examples": {
+          "RFC-3339 nanosecond": {
+            "summary": "RFC-3339 date-time with nanosecond accuracy",
+            "value": "2026-09-23T01:02:03.123456789Z"
+          },
+          "RFC-3339 second": {
+            "summary": "RFC-3339 date-time with second accuracy",
+            "value": "2026-09-23T00:00:00Z"
+          },
+          "RFC-3339 with timezone": {
+            "summary": "RFC-3339 date-time with time zone",
+            "value": "2026-09-23T09:30:00-04:00"
+          },
+          "date": {
+            "summary": "Date",
+            "value": "2026-09-23"
+          }
+        },
+        "in": "query",
+        "name": "start",
+        "required": true,
+        "schema": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "stock_v3_symbols": {
+        "description": "A comma-separated list of symbols with a limit of 1000.\nEach symbol must be in `TICKER:MIC` format, where MIC is the ISO 10383 defined code of the symbol's primary market.\nThe market must be one the feed covers, e.g. `XETR` on `xetr`; `euroctp` accepts any market.\n",
+        "example": "BMW:XETR,SAP:XETR",
         "in": "query",
         "name": "symbols",
         "required": true,
@@ -553,7 +809,10 @@
         "description": "Authentication headers are missing or invalid. Make sure you authenticate your request with a valid API key.\n"
       },
       "403": {
-        "description": "The requested resource is forbidden.\n"
+        "description": "The requested resource is forbidden, for example because the subscription does not cover the requested data.\n"
+      },
+      "404": {
+        "description": "The requested resource was not found, for example because the requested feed does not exist.\n"
       },
       "429": {
         "description": "Too many requests. You hit the rate limit. Use the X-RateLimit-... response headers to make sure you're under the rate limit.\n",
@@ -1373,6 +1632,13 @@
           },
           {
             "properties": {
+              "additional_rate": {
+                "description": "Additional shares received per share held, as a decimal string. A 5%\nstock dividend is \"0.05\". Equal to `rate` minus 1.\n",
+                "examples": [
+                  "0.05"
+                ],
+                "type": "string"
+              },
               "currency": {
                 "$ref": "#/components/schemas/currency"
               },
@@ -1390,9 +1656,9 @@
                 "$ref": "#/components/schemas/payable_date"
               },
               "rate": {
-                "description": "Extra shares received per share held, as a decimal string.",
+                "description": "Post-distribution share ratio, as a decimal string. A 5% stock\ndividend is \"1.05\" (one share held plus the additional shares).\n",
                 "examples": [
-                  "0.05"
+                  "1.05"
                 ],
                 "type": "string"
               },
@@ -2750,7 +3016,7 @@
             "type": "number"
           },
           "as": {
-            "description": "Ask size.",
+            "description": "Ask size in the base asset (left side of the pair), with no lot multiplier.",
             "format": "double",
             "type": "number"
           },
@@ -2760,7 +3026,7 @@
             "type": "number"
           },
           "bs": {
-            "description": "Bid size.",
+            "description": "Bid size in the base asset (left side of the pair), with no lot multiplier.",
             "format": "double",
             "type": "number"
           },
@@ -2833,6 +3099,15 @@
         ],
         "type": "object"
       },
+      "crypto_taker_side": {
+        "description": "Taker side: B for buyer, S for seller, or - when the side is unknown.\n",
+        "enum": [
+          "B",
+          "S",
+          "-"
+        ],
+        "type": "string"
+      },
       "crypto_trade": {
         "description": "A crypto trade.",
         "examples": [
@@ -2864,8 +3139,7 @@
             "$ref": "#/components/schemas/timestamp"
           },
           "tks": {
-            "description": "Taker side: B for buyer, S for seller\n",
-            "type": "string"
+            "$ref": "#/components/schemas/crypto_taker_side"
           }
         },
         "required": [
@@ -2925,6 +3199,699 @@
         "description": "The effective date marks the cutoff point for shareholders to be credited.",
         "format": "date",
         "type": "string"
+      },
+      "event_contract_bar": {
+        "description": "An event contract bar. The price is always the YES price.",
+        "examples": [
+          {
+            "c": "0.23",
+            "h": "0.28",
+            "l": "0.23",
+            "n": 26,
+            "o": "0.28",
+            "t": "2026-08-07T22:34:00Z",
+            "v": "224.1",
+            "vw": "0.245045"
+          }
+        ],
+        "properties": {
+          "c": {
+            "description": "Closing YES price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "h": {
+            "description": "High YES price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "l": {
+            "description": "Low YES price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "n": {
+            "description": "Trade count in the bar.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "o": {
+            "description": "Opening YES price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          },
+          "v": {
+            "description": "Number of contracts traded in the bar.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "vw": {
+            "description": "Volume weighted average YES price.",
+            "format": "decimal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "o",
+          "h",
+          "l",
+          "c",
+          "v",
+          "n",
+          "vw"
+        ],
+        "type": "object"
+      },
+      "event_contract_bars_resp": {
+        "properties": {
+          "bars": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/event_contract_bar"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          }
+        },
+        "required": [
+          "bars",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "event_contract_categories": {
+        "additionalProperties": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "description": "Union of category/tag pairs from series, grouped by category name (dynamic keys).\n",
+        "type": "object"
+      },
+      "event_contract_contract": {
+        "description": "A single tradable prediction-market contract.",
+        "properties": {
+          "can_close_early": {
+            "description": "Whether the contract may settle before the scheduled window.",
+            "type": "boolean"
+          },
+          "categories": {
+            "description": "Vendor-assigned categories for the contract.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "close_ts": {
+            "description": "When the contract stopped, or will stop, trading.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "contract_type": {
+            "description": "Market structure for pricing and settlement semantics.",
+            "enum": [
+              "binary",
+              "scalar",
+              "multivariate"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "description": "ISO 4217 or extended currency code (e.g. USD, USDC).",
+            "type": "string"
+          },
+          "event_symbol": {
+            "description": "Parent event symbol on the same exchange.",
+            "type": "string"
+          },
+          "exchange": {
+            "$ref": "#/components/schemas/event_contract_exchange"
+          },
+          "exchange_status": {
+            "description": "Raw status string from the source exchange.",
+            "type": "string"
+          },
+          "expected_resolution_ts": {
+            "description": "Expected resolution timestamp from the vendor.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "latest_resolution_ts": {
+            "description": "Latest allowed resolution time if the event can slip.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "open_ts": {
+            "description": "When the contract opened, or will open, for trading.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "result": {
+            "description": "e.g. yes, no, or a scalar value as a string.",
+            "type": "string"
+          },
+          "rules_primary": {
+            "description": "Primary rule text from the vendor.",
+            "type": "string"
+          },
+          "rules_secondary": {
+            "description": "Secondary rule text or addendum from the vendor.",
+            "type": "string"
+          },
+          "settlement_ts": {
+            "description": "When the contract was settled, if applicable.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "settlement_value": {
+            "description": "Final settlement value, when applicable.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "status": {
+            "description": "Lifecycle state of the contract on the exchange.",
+            "enum": [
+              "inactive",
+              "active",
+              "closed",
+              "settled"
+            ],
+            "type": "string"
+          },
+          "subtitle": {
+            "description": "Short labels (e.g. yes/no).",
+            "type": "string"
+          },
+          "symbol": {
+            "description": "Vendor market identifier; unique per vendor, not globally.",
+            "type": "string"
+          },
+          "tags": {
+            "description": "Vendor-assigned tags for the contract.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "Human-readable contract title from the vendor.",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "Time the contract's reference data was last updated.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exchange",
+          "symbol",
+          "event_symbol",
+          "contract_type",
+          "status",
+          "title",
+          "categories",
+          "tags",
+          "can_close_early",
+          "currency",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "event_contract_contracts_page": {
+        "description": "A paginated list of event contracts.",
+        "properties": {
+          "contracts": {
+            "description": "The event contracts returned by the query.",
+            "examples": [
+              [
+                {
+                  "can_close_early": false,
+                  "categories": [
+                    "Crypto"
+                  ],
+                  "contract_type": "binary",
+                  "currency": "USD",
+                  "event_symbol": "KXBTCPRICE-26JUL18",
+                  "exchange": "kalshi",
+                  "status": "active",
+                  "subtitle": "yes",
+                  "symbol": "KXBTCPRICE-26JUL18-T70000",
+                  "tags": [
+                    "btc"
+                  ],
+                  "title": "Will BTC close above $70,000 on July 18, 2026?",
+                  "updated_at": "2026-07-10T14:32:11.324Z"
+                }
+              ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/event_contract_contract"
+            },
+            "type": "array"
+          },
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          }
+        },
+        "required": [
+          "contracts",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "event_contract_event": {
+        "description": "An event grouping one or more contracts that resolve from the same real-world outcome.",
+        "properties": {
+          "contracts": {
+            "description": "Present when include_contracts is true on list requests. Full contract objects for this event; items never include a nested contracts field.\n",
+            "items": {
+              "$ref": "#/components/schemas/event_contract_contract"
+            },
+            "type": "array"
+          },
+          "exchange": {
+            "$ref": "#/components/schemas/event_contract_exchange"
+          },
+          "series_symbol": {
+            "description": "Parent series on the same exchange; omit if no series.",
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "symbol": {
+            "description": "Vendor event identifier; unique per exchange.",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exchange",
+          "symbol",
+          "title",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "event_contract_events_page": {
+        "description": "A paginated list of event contract events.",
+        "properties": {
+          "events": {
+            "description": "The event contract events returned by the query.",
+            "examples": [
+              [
+                {
+                  "exchange": "kalshi",
+                  "series_symbol": "KXBTCPRICE",
+                  "subtitle": "Weekly BTC settlement",
+                  "symbol": "KXBTCPRICE-26JUL18",
+                  "title": "Bitcoin close on July 18, 2026",
+                  "updated_at": "2026-07-10T14:32:11.324Z"
+                }
+              ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/event_contract_event"
+            },
+            "type": "array"
+          },
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          }
+        },
+        "required": [
+          "events",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "event_contract_exchange": {
+        "description": "Exchange name. Currently only \"kalshi\".",
+        "type": "string"
+      },
+      "event_contract_latest_bars_resp": {
+        "properties": {
+          "bars": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/event_contract_bar"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "bars"
+        ],
+        "type": "object"
+      },
+      "event_contract_latest_quotes_resp": {
+        "properties": {
+          "quotes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/event_contract_quote"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "quotes"
+        ],
+        "type": "object"
+      },
+      "event_contract_latest_trades_resp": {
+        "properties": {
+          "trades": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/event_contract_trade"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "trades"
+        ],
+        "type": "object"
+      },
+      "event_contract_quote": {
+        "description": "The best bid and ask for both outcomes of an event contract.",
+        "examples": [
+          {
+            "nap": "0.53",
+            "nas": "14",
+            "nbp": "0.51",
+            "nbs": "82.81",
+            "t": "2026-08-07T22:38:53.000000000Z",
+            "x": "kalshi",
+            "yap": "0.49",
+            "yas": "82.81",
+            "ybp": "0.47",
+            "ybs": "14"
+          }
+        ],
+        "properties": {
+          "nap": {
+            "description": "Best NO ask price, between 0 and 1, derived as one minus the best YES bid price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "nas": {
+            "description": "Best NO ask size, equal to the best YES bid size.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "nbp": {
+            "description": "Best NO bid price, between 0 and 1.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "nbs": {
+            "description": "Best NO bid size.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          },
+          "x": {
+            "$ref": "#/components/schemas/event_contract_exchange"
+          },
+          "yap": {
+            "description": "Best YES ask price, between 0 and 1, derived as one minus the best NO bid price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "yas": {
+            "description": "Best YES ask size, equal to the best NO bid size.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "ybp": {
+            "description": "Best YES bid price, between 0 and 1.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "ybs": {
+            "description": "Best YES bid size.",
+            "format": "decimal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "ybp",
+          "ybs",
+          "yap",
+          "yas",
+          "nbp",
+          "nbs",
+          "nap",
+          "nas",
+          "x"
+        ],
+        "type": "object"
+      },
+      "event_contract_quotes_resp": {
+        "properties": {
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          },
+          "quotes": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/event_contract_quote"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "quotes",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "event_contract_series": {
+        "description": "A prediction-market series grouping recurring events.",
+        "properties": {
+          "categories": {
+            "description": "Vendor-assigned categories for the series.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "exchange": {
+            "$ref": "#/components/schemas/event_contract_exchange"
+          },
+          "recurrence_label": {
+            "description": "e.g. weekly, monthly.",
+            "type": "string"
+          },
+          "series_type": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "symbol": {
+            "description": "Vendor series identifier; unique per exchange.",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "volume": {
+            "description": "Lifetime traded volume reported by the vendor.",
+            "format": "decimal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exchange",
+          "symbol",
+          "title",
+          "categories",
+          "tags",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "event_contract_series_page": {
+        "description": "A paginated list of event contract series.",
+        "properties": {
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          },
+          "series": {
+            "description": "The event contract series returned by the query.",
+            "examples": [
+              [
+                {
+                  "categories": [
+                    "Crypto"
+                  ],
+                  "description": "Prediction markets on the weekly close of Bitcoin (BTC/USD).",
+                  "exchange": "kalshi",
+                  "recurrence_label": "weekly",
+                  "series_type": "recurring",
+                  "subtitle": "Weekly settlements",
+                  "symbol": "KXBTCPRICE",
+                  "tags": [
+                    "btc",
+                    "crypto",
+                    "weekly"
+                  ],
+                  "title": "Bitcoin Price",
+                  "updated_at": "2026-07-10T14:32:11.324Z",
+                  "volume": "125430.5"
+                }
+              ]
+            ],
+            "items": {
+              "$ref": "#/components/schemas/event_contract_series"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "series",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "event_contract_snapshot": {
+        "description": "A snapshot provides the latest trade, latest quote and the minute, daily and previous daily bars. Missing fields are omitted.",
+        "properties": {
+          "dailyBar": {
+            "$ref": "#/components/schemas/event_contract_bar"
+          },
+          "latestQuote": {
+            "$ref": "#/components/schemas/event_contract_quote"
+          },
+          "latestTrade": {
+            "$ref": "#/components/schemas/event_contract_trade"
+          },
+          "minuteBar": {
+            "$ref": "#/components/schemas/event_contract_bar"
+          },
+          "prevDailyBar": {
+            "$ref": "#/components/schemas/event_contract_bar"
+          }
+        },
+        "type": "object"
+      },
+      "event_contract_snapshots_resp": {
+        "properties": {
+          "snapshots": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/event_contract_snapshot"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "snapshots"
+        ],
+        "type": "object"
+      },
+      "event_contract_taker_side": {
+        "description": "The event contract outcome side that took liquidity.",
+        "enum": [
+          "yes",
+          "no"
+        ],
+        "type": "string"
+      },
+      "event_contract_trade": {
+        "description": "An event contract trade. The price is always the YES price.",
+        "examples": [
+          {
+            "p": "0.46",
+            "s": "13.68",
+            "t": "2026-08-07T22:34:10.813555000Z",
+            "tks": "no",
+            "x": "kalshi"
+          }
+        ],
+        "properties": {
+          "p": {
+            "description": "YES price, between 0 and 1, including when the taker side is NO.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "s": {
+            "description": "Number of contracts traded.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          },
+          "tks": {
+            "$ref": "#/components/schemas/event_contract_taker_side"
+          },
+          "x": {
+            "$ref": "#/components/schemas/event_contract_exchange"
+          }
+        },
+        "required": [
+          "t",
+          "p",
+          "s",
+          "x",
+          "tks"
+        ],
+        "type": "object"
+      },
+      "event_contract_trades_resp": {
+        "properties": {
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          },
+          "trades": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/event_contract_trade"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "trades",
+          "next_page_token"
+        ],
+        "type": "object"
       },
       "event_id": {
         "description": "Lexically sortable, monotonically increasing 26-character\n[ULID](https://github.com/ulid/spec) (Crockford Base32, uppercase) that\nidentifies a single SSE emission. Unique per message -- an `update` or\n`delete` for the same underlying corporate action carries a fresh\n`event_id`. Because ULIDs sort in emission order, they can be used as\nresume cursors via `since_id`, `until_id`, or the standard `Last-Event-Id`\nreconnect header.\n",
@@ -3195,6 +4162,148 @@
         ],
         "type": "object"
       },
+      "index_bar": {
+        "description": "OHLC aggregate of an index's values in a given interval.",
+        "examples": [
+          {
+            "c": 7385.07,
+            "h": 7386.12,
+            "l": 7383.46,
+            "o": 7384.41,
+            "t": "2026-05-18T17:00:00Z"
+          }
+        ],
+        "properties": {
+          "c": {
+            "description": "Closing value.",
+            "format": "double",
+            "type": "number"
+          },
+          "h": {
+            "description": "High value.",
+            "format": "double",
+            "type": "number"
+          },
+          "l": {
+            "description": "Low value.",
+            "format": "double",
+            "type": "number"
+          },
+          "o": {
+            "description": "Opening value.",
+            "format": "double",
+            "type": "number"
+          },
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          }
+        },
+        "required": [
+          "t",
+          "o",
+          "h",
+          "l",
+          "c"
+        ],
+        "type": "object"
+      },
+      "index_bars_resp": {
+        "description": "The response object of the historical index bars.",
+        "properties": {
+          "bars": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/index_bar"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          }
+        },
+        "required": [
+          "bars",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "index_latest_bars_resp": {
+        "description": "The response object of the latest index bars.",
+        "properties": {
+          "bars": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/index_bar"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "bars"
+        ],
+        "type": "object"
+      },
+      "index_latest_values_resp": {
+        "description": "The response object of the latest index values.",
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/index_value"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "type": "object"
+      },
+      "index_value": {
+        "description": "The value of an index at a given point in time.",
+        "examples": [
+          {
+            "t": "2026-05-18T17:00:02.0256Z",
+            "v": 7383.46
+          }
+        ],
+        "properties": {
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          },
+          "v": {
+            "description": "Index value.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "v"
+        ],
+        "type": "object"
+      },
+      "index_values_resp": {
+        "properties": {
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          },
+          "values": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/index_value"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "values",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
       "isin": {
         "description": "International Securities Identification Number (ISIN) as defined by ISO 6166.\nMay be empty for US corporate actions.\n",
         "type": "string"
@@ -3386,13 +4495,11 @@
         "description": "Model representing a news article.",
         "properties": {
           "author": {
-            "description": "Original author of news article.",
-            "minLength": 1,
+            "description": "Original author of news article (may be empty).",
             "type": "string"
           },
           "content": {
-            "description": "Content of the news article (might contain HTML).",
-            "minLength": 1,
+            "description": "Content of the news article (might contain HTML, may be empty).",
             "type": "string"
           },
           "created_at": {
@@ -3419,13 +4526,12 @@
             "uniqueItems": true
           },
           "source": {
-            "description": "Source where the news originated from (e.g. Benzinga).",
+            "description": "Source from which the news originated.",
             "minLength": 1,
             "type": "string"
           },
           "summary": {
-            "description": "Summary text for the article (may be first sentence of content).",
-            "minLength": 1,
+            "description": "Summary text for the article (may be first sentence of content or may be empty).",
             "type": "string"
           },
           "symbols": {
@@ -4321,6 +5427,17 @@
         ],
         "type": "object"
       },
+      "stock_adjustment": {
+        "description": "One adjustment applied to historical stock bars.",
+        "enum": [
+          "raw",
+          "split",
+          "dividend",
+          "spin-off",
+          "all"
+        ],
+        "type": "string"
+      },
       "stock_and_cash_merger": {
         "description": "Stock and cash merger.",
         "examples": [
@@ -4653,17 +5770,23 @@
         "description": "Stock dividend.",
         "examples": [
           {
+            "additional_rate": 0.05,
             "cusip": "605015106",
             "ex_date": "2023-05-19",
             "id": "3ae94c30-2d37-473a-bf29-5f7b4ab6d3ca",
             "payable_date": "2023-05-05",
             "process_date": "2023-05-19",
-            "rate": 0.05,
+            "rate": 1.05,
             "record_date": "2023-05-22",
             "symbol": "MSBC"
           }
         ],
         "properties": {
+          "additional_rate": {
+            "description": "Additional shares received per share held. A 5% stock dividend is `0.05`.\nEqual to `rate` minus 1.\n",
+            "format": "double",
+            "type": "number"
+          },
           "currency": {
             "$ref": "#/components/schemas/currency"
           },
@@ -4686,6 +5809,7 @@
             "$ref": "#/components/schemas/process_date"
           },
           "rate": {
+            "description": "Post-distribution share ratio. A 5% stock dividend is `1.05`\n(one share held plus the additional shares).\n",
             "format": "double",
             "type": "number"
           },
@@ -4724,7 +5848,8 @@
           "iex",
           "otc",
           "sip",
-          "boats"
+          "boats",
+          "bruce"
         ],
         "type": "string"
       },
@@ -4770,6 +5895,7 @@
           "otc",
           "sip",
           "boats",
+          "bruce",
           "overnight"
         ],
         "type": "string"
@@ -5068,6 +6194,9 @@
       "stock_snapshots_resp_single": {
         "allOf": [
           {
+            "$ref": "#/components/schemas/stock_snapshot"
+          },
+          {
             "properties": {
               "currency": {
                 "type": "string"
@@ -5077,9 +6206,6 @@
               }
             },
             "type": "object"
-          },
-          {
-            "$ref": "#/components/schemas/stock_snapshot"
           }
         ]
       },
@@ -5102,11 +6228,12 @@
               "@",
               "T"
             ],
+            "f": "Q",
             "i": 1,
             "p": 178.26,
             "s": 246,
             "t": "2022-01-03T09:00:00.086175744Z",
-            "x": "P",
+            "x": "D",
             "z": "C"
           }
         ],
@@ -5117,6 +6244,12 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "f": {
+            "description": "Trade reporting facility, as the one-character SIP code. Omitted when the print has none. Historical responses include this field from 1 January 2027. Known values include:\n - `B`: FINRA/Nasdaq TRF Chicago\n - `N`: FINRA/NYSE TRF\n - `Q`: FINRA/Nasdaq TRF Carteret (Nasdaq-listed stocks)\n - `T`: FINRA/Nasdaq TRF Carteret (other US stocks)\n - a single space: FINRA ADF\n",
+            "maxLength": 1,
+            "minLength": 1,
+            "type": "string"
           },
           "i": {
             "description": "Trade ID sent by the exchange.",
@@ -5137,8 +6270,7 @@
             "$ref": "#/components/schemas/timestamp"
           },
           "u": {
-            "description": "Update to the trade. This field is optional, if it's missing, the trade is valid. Otherwise, it can have these values:\n - canceled: indicates that the trade has been canceled\n - incorrect: indicates that the trade has been corrected and the given trade is no longer valid\n - corrected: indicates that this trade is the correction of a previous (incorrect) trade\n",
-            "type": "string"
+            "$ref": "#/components/schemas/stock_trade_update"
           },
           "x": {
             "description": "Exchange code. See `v2/stocks/meta/exchanges` for more details.",
@@ -5158,6 +6290,15 @@
           "z"
         ],
         "type": "object"
+      },
+      "stock_trade_update": {
+        "description": "Update to the trade. This field is optional, if it's missing, the trade is valid. Otherwise, it can have these values:\n - canceled: indicates that the trade has been canceled\n - incorrect: indicates that the trade has been corrected and the given trade is no longer valid\n - corrected: indicates that this trade is the correction of a previous (incorrect) trade\n",
+        "enum": [
+          "canceled",
+          "incorrect",
+          "corrected"
+        ],
+        "type": "string"
       },
       "stock_trades_resp": {
         "properties": {
@@ -5205,6 +6346,333 @@
           "trades",
           "next_page_token",
           "symbol"
+        ],
+        "type": "object"
+      },
+      "stock_v3_bar": {
+        "description": "OHLC aggregate of trades in an interval.\nBars are not adjusted after splits or dividends. Symbol mapping is also not supported: in case of a name change the symbol active at the time must be used.\nBars may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.\n",
+        "examples": [
+          {
+            "c": "57.88",
+            "h": "60.08",
+            "l": "57.88",
+            "n": "14950",
+            "o": "59.92",
+            "t": "2026-09-22T22:00:00Z",
+            "v": "2540940",
+            "vw": "58.365"
+          }
+        ],
+        "properties": {
+          "c": {
+            "description": "Price of the last trade in the bar, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "h": {
+            "description": "Highest trade price in the bar, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "l": {
+            "description": "Lowest trade price in the bar, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "n": {
+            "description": "Number of trades in the bar.",
+            "format": "int64",
+            "type": "string"
+          },
+          "o": {
+            "description": "Price of the first trade in the bar, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          },
+          "v": {
+            "description": "Number of shares traded in the bar.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "vw": {
+            "description": "Volume-weighted average price of the trades in the bar, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "t",
+          "o",
+          "h",
+          "l",
+          "c",
+          "v",
+          "n",
+          "vw"
+        ],
+        "type": "object"
+      },
+      "stock_v3_bars_resp": {
+        "properties": {
+          "bars": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/stock_v3_bar"
+              },
+              "type": "array"
+            },
+            "description": "Bars keyed by symbol (`TICKER:MIC`).",
+            "type": "object"
+          },
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          }
+        },
+        "required": [
+          "bars",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "stock_v3_historical_feed": {
+        "enum": [
+          "euroctp",
+          "xetr",
+          "xhkg",
+          "xlon",
+          "xsau"
+        ],
+        "type": "string"
+      },
+      "stock_v3_latest_bars_resp": {
+        "properties": {
+          "bars": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/stock_v3_bar"
+            },
+            "description": "The latest minute bars keyed by symbol (`TICKER:MIC`).",
+            "type": "object"
+          }
+        },
+        "required": [
+          "bars"
+        ],
+        "type": "object"
+      },
+      "stock_v3_latest_feed": {
+        "enum": [
+          "delayed_xlon",
+          "euroctp",
+          "xetr",
+          "xhkg",
+          "xlon",
+          "xsau"
+        ],
+        "type": "string"
+      },
+      "stock_v3_latest_quotes_resp": {
+        "properties": {
+          "quotes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/stock_v3_quote"
+            },
+            "description": "The latest quotes keyed by symbol (`TICKER:MIC`).",
+            "type": "object"
+          }
+        },
+        "required": [
+          "quotes"
+        ],
+        "type": "object"
+      },
+      "stock_v3_latest_trades_resp": {
+        "properties": {
+          "trades": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/stock_v3_trade"
+            },
+            "description": "The latest trades keyed by symbol (`TICKER:MIC`).",
+            "type": "object"
+          }
+        },
+        "required": [
+          "trades"
+        ],
+        "type": "object"
+      },
+      "stock_v3_quote": {
+        "description": "The best bid and offer (BBO) for the symbol.\n",
+        "examples": [
+          {
+            "ap": "57.84",
+            "as": "260",
+            "bp": "57.82",
+            "bs": "520",
+            "t": "2026-09-24T13:30:00.041325568Z"
+          }
+        ],
+        "properties": {
+          "ap": {
+            "description": "Best ask price, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "as": {
+            "description": "Number of shares available at the best ask price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "bp": {
+            "description": "Best bid price, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "bs": {
+            "description": "Number of shares available at the best bid price.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          }
+        },
+        "required": [
+          "t",
+          "bp",
+          "bs",
+          "ap",
+          "as"
+        ],
+        "type": "object"
+      },
+      "stock_v3_quotes_resp": {
+        "properties": {
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          },
+          "quotes": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/stock_v3_quote"
+              },
+              "type": "array"
+            },
+            "description": "Quotes keyed by symbol (`TICKER:MIC`).",
+            "type": "object"
+          }
+        },
+        "required": [
+          "quotes",
+          "next_page_token"
+        ],
+        "type": "object"
+      },
+      "stock_v3_snapshot": {
+        "description": "The latest trade, latest quote, minute bar, current daily bar, and previous daily bar for one symbol.\nBars are not adjusted after splits or dividends. Symbol mapping is also not supported: in case of a name change the symbol active at the time must be used.\nTrades and bars may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.\n",
+        "properties": {
+          "daily_bar": {
+            "$ref": "#/components/schemas/stock_v3_bar"
+          },
+          "latest_quote": {
+            "$ref": "#/components/schemas/stock_v3_quote"
+          },
+          "latest_trade": {
+            "$ref": "#/components/schemas/stock_v3_trade"
+          },
+          "minute_bar": {
+            "$ref": "#/components/schemas/stock_v3_bar"
+          },
+          "prev_daily_bar": {
+            "$ref": "#/components/schemas/stock_v3_bar"
+          }
+        },
+        "type": "object"
+      },
+      "stock_v3_snapshots_resp": {
+        "properties": {
+          "snapshots": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/stock_v3_snapshot"
+            },
+            "description": "Snapshots keyed by symbol (`TICKER:MIC`).",
+            "type": "object"
+          }
+        },
+        "required": [
+          "snapshots"
+        ],
+        "type": "object"
+      },
+      "stock_v3_trade": {
+        "description": "A trade print published by an execution venue.\nTrades may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.\n",
+        "examples": [
+          {
+            "i": "1",
+            "m": "XETR",
+            "p": "57.84",
+            "s": "120",
+            "t": "2026-09-24T13:30:00.086175744Z"
+          },
+          {
+            "m": "CEUX",
+            "p": "57.84",
+            "s": "45",
+            "t": "2026-09-24T13:30:01.244839680Z"
+          }
+        ],
+        "properties": {
+          "i": {
+            "description": "Trade ID. Omitted when the venue does not publish one.",
+            "type": "string"
+          },
+          "m": {
+            "description": "MIC of the execution venue that published the print. It can differ from the listing MIC in the symbol.",
+            "type": "string"
+          },
+          "p": {
+            "description": "Trade price, in the native quotation currency.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "s": {
+            "description": "Number of shares traded.",
+            "format": "decimal",
+            "type": "string"
+          },
+          "t": {
+            "$ref": "#/components/schemas/timestamp"
+          }
+        },
+        "required": [
+          "t",
+          "m",
+          "p",
+          "s"
+        ],
+        "type": "object"
+      },
+      "stock_v3_trades_resp": {
+        "properties": {
+          "next_page_token": {
+            "$ref": "#/components/schemas/next_page_token"
+          },
+          "trades": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/stock_v3_trade"
+              },
+              "type": "array"
+            },
+            "description": "Trades keyed by symbol (`TICKER:MIC`).",
+            "type": "object"
+          }
+        },
+        "required": [
+          "trades",
+          "next_page_token"
         ],
         "type": "object"
       },
@@ -5365,7 +6833,7 @@
       "name": "Alpaca Support",
       "url": "https://alpaca.markets/support"
     },
-    "description": "Access real-time and historical market data for US equities, options, crypto, and foreign exchange data through the Alpaca REST and WebSocket APIs. There are APIs for Stock Pricing, Option Pricing, Crypto Pricing, Forex, Logos, Fixed income, Corporate Actions, Screener, and News.\n",
+    "description": "Access real-time and historical market data for US equities, options, indices, crypto, and foreign exchange data through the Alpaca REST and WebSocket APIs. There are APIs for Stock Pricing, Option Pricing, Index Pricing, Crypto Pricing, Forex, Logos, Fixed income, Corporate Actions, Screener, and News.\n",
     "license": {
       "name": "Creative Commons Attribution Share Alike 4.0 International",
       "url": "https://spdx.org/licenses/CC-BY-SA-4.0.html"
@@ -5728,13 +7196,14 @@
                         "action": "insert",
                         "at": "2026-03-20T16:00:00.400000Z",
                         "ca": {
+                          "additional_rate": "0.05",
                           "currency": "USD",
                           "cusip": "123456789",
                           "ex_date": "2026-05-28",
                           "id": "1f234567-89ab-4c01-d234-ef5678901234",
                           "payable_date": "2026-06-01",
                           "process_date": "2026-06-01",
-                          "rate": "0.05",
+                          "rate": "1.05",
                           "record_date": "2026-05-30",
                           "symbol": "EXMP"
                         },
@@ -5874,10 +7343,6 @@
           {
             "description": "Sandbox",
             "url": "https://stream.data.sandbox.alpaca.markets"
-          },
-          {
-            "description": "Staging",
-            "url": "https://stream.data.staging-v2.tradetalk.us"
           }
         ],
         "summary": "Subscribe to Corporate Actions Events (SSE)",
@@ -6080,6 +7545,407 @@
         ]
       }
     },
+    "/v1beta1/indices/bars": {
+      "get": {
+        "description": "The historical index bars API provides aggregates for a list of indices between the specified dates.\n\nIndex data requires a separate subscription for each index. Requesting an index that your subscription does not cover returns 403.\n\nThe returned results are sorted by symbol first, then by bar timestamp.\nThis means that you are likely to see only one symbol in your first response if there are enough bars for that symbol to hit the limit you requested.\n\nIn these situations, if you keep requesting again with the `next_page_token` from the previous response, you will eventually reach the other symbols if any bars were found for them.\n\nIf no bars are found in the requested interval the status is still 200 and `bars` is an empty object.",
+        "operationId": "IndexBars",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/index_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/timeframe"
+          },
+          {
+            "$ref": "#/components/parameters/start"
+          },
+          {
+            "$ref": "#/components/parameters/end"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          },
+          {
+            "$ref": "#/components/parameters/sort"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "bars": {
+                    "value": {
+                      "bars": {
+                        "SPX": [
+                          {
+                            "c": 7385.07,
+                            "h": 7386.12,
+                            "l": 7383.46,
+                            "o": 7384.41,
+                            "t": "2026-05-18T17:00:00Z"
+                          },
+                          {
+                            "c": 7388.21,
+                            "h": 7388.9,
+                            "l": 7384.8,
+                            "o": 7385.07,
+                            "t": "2026-05-18T17:01:00Z"
+                          }
+                        ],
+                        "VIX": [
+                          {
+                            "c": 18.45,
+                            "h": 18.52,
+                            "l": 18.31,
+                            "o": 18.4,
+                            "t": "2026-05-18T17:00:00Z"
+                          },
+                          {
+                            "c": 18.41,
+                            "h": 18.49,
+                            "l": 18.38,
+                            "o": 18.45,
+                            "t": "2026-05-18T17:01:00Z"
+                          }
+                        ]
+                      },
+                      "next_page_token": "U1BYfE18MjAyNi0wNS0xOFQxNzowMjowMFo"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/index_bars_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "BasicAuth": []
+          },
+          {
+            "apiKey": [],
+            "apiSecret": []
+          }
+        ],
+        "summary": "Historical bars for indices",
+        "tags": [
+          "Index"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1beta1/indices/latest/bars": {
+      "get": {
+        "description": "Get the latest minute bars for the given indices.\n\nIndex data requires a separate subscription for each index. Requesting an index that your subscription does not cover returns 403.\n\nIndices without an available bar are omitted from the response. The status is still 200 and `bars` contains only the indices that have one, so an empty `bars` object means none of the requested indices had a bar.",
+        "operationId": "IndexLatestBars",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/index_symbols"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "bars": {
+                    "value": {
+                      "bars": {
+                        "SPX": {
+                          "c": 7385.07,
+                          "h": 7386.12,
+                          "l": 7383.46,
+                          "o": 7384.41,
+                          "t": "2026-05-18T17:00:00Z"
+                        },
+                        "VIX": {
+                          "c": 18.45,
+                          "h": 18.52,
+                          "l": 18.31,
+                          "o": 18.4,
+                          "t": "2026-05-18T17:00:00Z"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/index_latest_bars_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "BasicAuth": []
+          },
+          {
+            "apiKey": [],
+            "apiSecret": []
+          }
+        ],
+        "summary": "Latest bars for indices",
+        "tags": [
+          "Index"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1beta1/indices/latest/values": {
+      "get": {
+        "description": "Get the latest values for the given indices.\n\nIndex data requires a separate subscription for each index. Requesting an index that your subscription does not cover returns 403.",
+        "operationId": "IndexLatestValues",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/index_symbols"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "values": {
+                    "value": {
+                      "values": {
+                        "SPX": {
+                          "t": "2026-05-18T17:00:02.0256Z",
+                          "v": 7383.46
+                        },
+                        "VIX": {
+                          "t": "2026-05-18T17:00:46.354Z",
+                          "v": 18.45
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/index_latest_values_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "BasicAuth": []
+          },
+          {
+            "apiKey": [],
+            "apiSecret": []
+          }
+        ],
+        "summary": "Latest values for indices",
+        "tags": [
+          "Index"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1beta1/indices/values": {
+      "get": {
+        "description": "Get historical values for the given indices in the given time interval.\n\nIndex data requires a separate subscription for each index. Requesting an index that your subscription does not cover returns 403.",
+        "operationId": "IndexValues",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/index_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/start"
+          },
+          {
+            "$ref": "#/components/parameters/end"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          },
+          {
+            "$ref": "#/components/parameters/sort"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "values": {
+                    "value": {
+                      "next_page_token": "U1BYfDIwMjYtMDUtMThUMTc6MDA6MDIuMDI1Nlo",
+                      "values": {
+                        "SPX": [
+                          {
+                            "t": "2026-05-18T17:00:00.0302Z",
+                            "v": 7384.41
+                          },
+                          {
+                            "t": "2026-05-18T17:00:01.0918Z",
+                            "v": 7384.07
+                          },
+                          {
+                            "t": "2026-05-18T17:00:02.0256Z",
+                            "v": 7383.46
+                          }
+                        ],
+                        "VIX": [
+                          {
+                            "t": "2026-05-18T17:00:01.3355Z",
+                            "v": 18.4
+                          },
+                          {
+                            "t": "2026-05-18T17:00:16.3453Z",
+                            "v": 18.41
+                          },
+                          {
+                            "t": "2026-05-18T17:00:46.354Z",
+                            "v": 18.45
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/index_values_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "BasicAuth": []
+          },
+          {
+            "apiKey": [],
+            "apiSecret": []
+          }
+        ],
+        "summary": "Historical values for indices",
+        "tags": [
+          "Index"
+        ],
+        "x-visibility": "beta"
+      }
+    },
     "/v1beta1/logos/{symbol}": {
       "get": {
         "description": "Get the image of the company logo for the given symbol.",
@@ -6215,22 +8081,22 @@
                     "value": {
                       "news": [
                         {
-                          "author": "Charles Gross",
-                          "content": "<p>This headline-only article is meant to show you why a stock is moving, the most difficult aspect of stock trading....</p>",
-                          "created_at": "2021-12-31T11:08:42Z",
-                          "headline": "Apple Leader in Phone Sales in China for Second Straight Month in November With 23.6% Share, According to Market Research Data",
-                          "id": 24843171,
+                          "author": "",
+                          "content": "Following the release of SpaceX's third-quarter 2026 financial results, several analysts have updated their outlook on the company. UBS maintained a Buy rating while raising its price target to $230 from $210. Additionally, Wells Fargo maintained an Overweight rating and increased its price target to $274 from $214. These adjustments reflect analyst reactions to the company's reported revenue growth and strategic focus on artificial intelligence.",
+                          "created_at": "2026-10-21T15:02:10Z",
+                          "headline": "Analysts Adjust Price Targets for SpaceX Following Q3 Results",
+                          "id": 100536145,
                           "images": [],
-                          "source": "benzinga",
-                          "summary": "This headline-only article is meant to show you why a stock is moving, the most difficult aspect of stock trading",
+                          "source": "fiscal.ai",
+                          "summary": "Financial institutions including UBS and Wells Fargo have updated their price targets for SpaceX following the company's third-quarter earnings report.",
                           "symbols": [
-                            "AAPL"
+                            "SPCX"
                           ],
-                          "updated_at": "2021-12-31T11:08:43Z",
-                          "url": "https://www.benzinga.com/news/21/12/24843171/apple-leader-in-phone-sales-in-china-for-second-straight-month-in-november-with-23-6-share-according"
+                          "updated_at": "2026-10-21T15:02:10Z",
+                          "url": "https://www.moomoo.com/stock/SPCX-US/news?chain_id=Name1K9-3FXPhg.1lcj000&global_content=%7B%22promote_id%22%3A13764,%22sub_promote_id%22%3A64,%22f%22%3A%22www.moomoo.com%2Fcommunity%2Fprofile%2F105275796%2Fpost%2Fall%22%7D"
                         }
                       ],
-                      "next_page_token": "MTY0MDk0ODkyMzAwMDAwMDAwMHwyNDg0MzE3MQ=="
+                      "next_page_token": "MTc5MjU5NDkzMDAwMDAwMDAwMHwxMDA1MzYxNDU="
                     }
                   }
                 },
@@ -6610,7 +8476,7 @@
             "$ref": "#/components/parameters/option_updated_since"
           },
           {
-            "$ref": "#/components/parameters/option_limit"
+            "$ref": "#/components/parameters/option_snapshot_limit"
           },
           {
             "$ref": "#/components/parameters/page_token"
@@ -6717,7 +8583,7 @@
             "$ref": "#/components/parameters/option_feed"
           },
           {
-            "$ref": "#/components/parameters/option_limit"
+            "$ref": "#/components/parameters/option_snapshot_limit"
           },
           {
             "$ref": "#/components/parameters/option_updated_since"
@@ -8118,6 +9984,1142 @@
         ]
       }
     },
+    "/v1/event_contracts/bars": {
+      "get": {
+        "description": "Returns historical bars for event contracts between the specified timestamps.\nResults are sorted by symbol first, then timestamp, so a page may contain data for only one symbol.\nSymbols without data in the requested interval, including unknown symbols, are omitted from the response.\nDaily, weekly and monthly bars start at midnight New York time. Weeks start on Monday.\n",
+        "operationId": "EventContractBars",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_market_data_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_exchange"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_start"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_end"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          },
+          {
+            "$ref": "#/components/parameters/sort"
+          },
+          {
+            "$ref": "#/components/parameters/timeframe"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "bars": {
+                    "value": {
+                      "bars": {
+                        "KXHIGHNY-26AUG08-T89": [
+                          {
+                            "c": "0.23",
+                            "h": "0.28",
+                            "l": "0.23",
+                            "n": 26,
+                            "o": "0.28",
+                            "t": "2026-08-07T22:34:00Z",
+                            "v": "224.1",
+                            "vw": "0.245045"
+                          }
+                        ]
+                      },
+                      "next_page_token": "S1hISUdITlktMjZBVUcwOC1UODl8MTc4NjE0MjA1MDgxMzU1NTAwMHx0cmFkZS0x"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_bars_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Historical event contract bars",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/categories": {
+      "get": {
+        "description": "Returns the union of category/tag pairs found across series, grouped by category name.\n",
+        "operationId": "ListEventContractCategories",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_exchanges"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "categories": {
+                    "value": {
+                      "Crypto": [
+                        "btc",
+                        "eth",
+                        "stablecoin"
+                      ],
+                      "Politics": [
+                        "election",
+                        "policy"
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_categories"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "List event contract categories and tags",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/contracts": {
+      "get": {
+        "description": "Returns a paginated list of event contracts.",
+        "operationId": "ListEventContractContracts",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_exchanges"
+          },
+          {
+            "description": "Comma-separated list of contract symbols to return (subset filter). Use with `exchanges` when the same contract symbol can exist on multiple venues.\n",
+            "in": "query",
+            "name": "symbols",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of statuses to filter by.",
+            "explode": false,
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "items": {
+                "enum": [
+                  "inactive",
+                  "active",
+                  "closed",
+                  "settled"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "description": "Comma-separated parent event symbols.",
+            "in": "query",
+            "name": "event_symbols",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of parent series symbols.",
+            "in": "query",
+            "name": "series_symbols",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of categories.",
+            "in": "query",
+            "name": "categories",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 timestamp; filter by settlement_ts.",
+            "in": "query",
+            "name": "settlement_ts_after",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_page_limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "contracts": {
+                    "value": {
+                      "contracts": [
+                        {
+                          "can_close_early": false,
+                          "categories": [
+                            "Crypto"
+                          ],
+                          "contract_type": "binary",
+                          "currency": "USD",
+                          "event_symbol": "KXBTCPRICE-26JUL18",
+                          "exchange": "kalshi",
+                          "status": "active",
+                          "subtitle": "yes",
+                          "symbol": "KXBTCPRICE-26JUL18-T70000",
+                          "tags": [
+                            "btc"
+                          ],
+                          "title": "Will BTC close above $70,000 on July 18, 2026?",
+                          "updated_at": "2026-07-10T14:32:11.324Z"
+                        }
+                      ],
+                      "next_page_token": "Y29udHJhY3RzX3BhZ2VfdG9rZW4="
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_contracts_page"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "List event contracts",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/events": {
+      "get": {
+        "description": "Returns a paginated list of events. The categories filter resolves against the parent series only.\n",
+        "operationId": "ListEventContractEvents",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_exchanges"
+          },
+          {
+            "description": "Comma-separated list of event symbols to return (subset filter).\n",
+            "in": "query",
+            "name": "symbols",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of parent series symbols.",
+            "in": "query",
+            "name": "series_symbols",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of series categories (filters via parent series only).",
+            "in": "query",
+            "name": "categories",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "When true, restrict to events with at least one child contract in status active.",
+            "in": "query",
+            "name": "has_open_contracts",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "When true, each event includes a contracts array of full contract objects for that event.",
+            "in": "query",
+            "name": "include_contracts",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_page_limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "events": {
+                    "value": {
+                      "events": [
+                        {
+                          "exchange": "kalshi",
+                          "series_symbol": "KXBTCPRICE",
+                          "subtitle": "Weekly BTC settlement",
+                          "symbol": "KXBTCPRICE-26JUL18",
+                          "title": "Bitcoin close on July 18, 2026",
+                          "updated_at": "2026-07-10T14:32:11.324Z"
+                        }
+                      ],
+                      "next_page_token": "ZXZlbnRzX3BhZ2VfdG9rZW4="
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_events_page"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "List event contract events",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/latest/bars": {
+      "get": {
+        "description": "Returns the latest bar for each requested event contract.\nSymbols without a bar, including unknown symbols, are omitted from the response.\n",
+        "operationId": "EventContractLatestBars",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_market_data_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_exchange"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "bars": {
+                    "value": {
+                      "bars": {
+                        "KXHIGHNY-26AUG08-T89": {
+                          "c": "0.23",
+                          "h": "0.28",
+                          "l": "0.23",
+                          "n": 26,
+                          "o": "0.28",
+                          "t": "2026-08-07T22:34:00Z",
+                          "v": "224.1",
+                          "vw": "0.245045"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_latest_bars_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Latest event contract bars",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/latest/quotes": {
+      "get": {
+        "description": "Returns the latest quote for each requested event contract.\nSymbols without a quote, including unknown symbols, are omitted from the response.\n",
+        "operationId": "EventContractLatestQuotes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_market_data_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_exchange"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "quotes": {
+                    "value": {
+                      "quotes": {
+                        "KXHIGHNY-26AUG08-T89": {
+                          "nap": "0.53",
+                          "nas": "14",
+                          "nbp": "0.51",
+                          "nbs": "82.81",
+                          "t": "2026-08-07T22:38:53.000000000Z",
+                          "x": "kalshi",
+                          "yap": "0.49",
+                          "yas": "82.81",
+                          "ybp": "0.47",
+                          "ybs": "14"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_latest_quotes_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Latest event contract quotes",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/latest/trades": {
+      "get": {
+        "description": "Returns the latest trade for each requested event contract.\nSymbols without a trade, including unknown symbols, are omitted from the response.\n",
+        "operationId": "EventContractLatestTrades",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_market_data_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_exchange"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "trades": {
+                    "value": {
+                      "trades": {
+                        "KXHIGHNY-26AUG08-T89": {
+                          "p": "0.46",
+                          "s": "13.68",
+                          "t": "2026-08-07T22:34:10.813555000Z",
+                          "tks": "no",
+                          "x": "kalshi"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_latest_trades_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Latest event contract trades",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/quotes": {
+      "get": {
+        "description": "Returns historical quotes for event contracts between the specified timestamps.\nResults are sorted by symbol first, then timestamp, so a page may contain data for only one symbol.\nSymbols without data in the requested interval, including unknown symbols, are omitted from the response.\n",
+        "operationId": "EventContractQuotes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_market_data_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_exchange"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_start"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_end"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          },
+          {
+            "$ref": "#/components/parameters/sort"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "quotes": {
+                    "value": {
+                      "next_page_token": "S1hISUdITlktMjZBVUcwOC1UODl8MTc4NjE0MjMzMzAwMDAwMDAwMHwwLjQ3fDE0fDAuNTF8ODIuODE=",
+                      "quotes": {
+                        "KXHIGHNY-26AUG08-T89": [
+                          {
+                            "nap": "0.53",
+                            "nas": "14",
+                            "nbp": "0.51",
+                            "nbs": "82.81",
+                            "t": "2026-08-07T22:38:53.000000000Z",
+                            "x": "kalshi",
+                            "yap": "0.49",
+                            "yas": "82.81",
+                            "ybp": "0.47",
+                            "ybs": "14"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_quotes_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Historical event contract quotes",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/series": {
+      "get": {
+        "description": "Returns a paginated list of event contract series.",
+        "operationId": "ListEventContractSeries",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_exchanges"
+          },
+          {
+            "description": "Comma-separated list of series symbols to return (subset filter).\n",
+            "in": "query",
+            "name": "symbols",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of categories.",
+            "in": "query",
+            "name": "categories",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated list of tags, as returned by `/v1/event_contracts/categories`. Returns series that have at least one of the tags. Matching is exact and case-sensitive. Applied together with the other filters (logical AND).\n",
+            "in": "query",
+            "name": "tags",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_page_limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "series": {
+                    "value": {
+                      "next_page_token": "c2VyaWVzX3BhZ2VfdG9rZW4=",
+                      "series": [
+                        {
+                          "categories": [
+                            "Crypto"
+                          ],
+                          "description": "Prediction markets on the weekly close of Bitcoin (BTC/USD).",
+                          "exchange": "kalshi",
+                          "recurrence_label": "weekly",
+                          "series_type": "recurring",
+                          "subtitle": "Weekly settlements",
+                          "symbol": "KXBTCPRICE",
+                          "tags": [
+                            "btc",
+                            "crypto",
+                            "weekly"
+                          ],
+                          "title": "Bitcoin Price",
+                          "updated_at": "2026-07-10T14:32:11.324Z",
+                          "volume": "125430.5"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_series_page"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "List event contract series",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/snapshots": {
+      "get": {
+        "description": "Returns the latest trade, latest quote and the minute, daily and previous daily bars for each requested event contract.\nMissing fields are omitted. Symbols without any data, including unknown symbols, are omitted from the response.\n",
+        "operationId": "EventContractSnapshots",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_market_data_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_exchange"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "snapshots": {
+                    "value": {
+                      "snapshots": {
+                        "KXHIGHNY-26AUG08-T89": {
+                          "latestQuote": {
+                            "nap": "0.53",
+                            "nas": "14",
+                            "nbp": "0.51",
+                            "nbs": "82.81",
+                            "t": "2026-08-07T22:38:53.000000000Z",
+                            "x": "kalshi",
+                            "yap": "0.49",
+                            "yas": "82.81",
+                            "ybp": "0.47",
+                            "ybs": "14"
+                          },
+                          "latestTrade": {
+                            "p": "0.46",
+                            "s": "13.68",
+                            "t": "2026-08-07T22:34:10.813555000Z",
+                            "tks": "no",
+                            "x": "kalshi"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_snapshots_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Event contract snapshots",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
+    "/v1/event_contracts/trades": {
+      "get": {
+        "description": "Returns historical trades for event contracts between the specified timestamps.\nResults are sorted by symbol first, then timestamp, so a page may contain data for only one symbol.\nSymbols without data in the requested interval, including unknown symbols, are omitted from the response.\n",
+        "operationId": "EventContractTrades",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/event_contract_market_data_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_exchange"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_start"
+          },
+          {
+            "$ref": "#/components/parameters/event_contract_end"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          },
+          {
+            "$ref": "#/components/parameters/sort"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "trades": {
+                    "value": {
+                      "next_page_token": "S1hISUdITlktMjZBVUcwOC1UODl8MTc4NjE0MjA1MDgxMzU1NTAwMHx0cmFkZS0x",
+                      "trades": {
+                        "KXHIGHNY-26AUG08-T89": [
+                          {
+                            "p": "0.46",
+                            "s": "13.68",
+                            "t": "2026-08-07T22:34:10.813555000Z",
+                            "tks": "no",
+                            "x": "kalshi"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/event_contract_trades_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Historical event contract trades",
+        "tags": [
+          "Event contracts"
+        ],
+        "x-visibility": "beta"
+      }
+    },
     "/v2/stocks/{symbol}/auctions": {
       "get": {
         "description": "The historical auctions endpoint provides auction prices for the given stock symbol between the specified dates.\n",
@@ -8140,6 +11142,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_auction_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -8275,6 +11280,9 @@
             "$ref": "#/components/parameters/stock_historical_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           },
           {
@@ -8367,6 +11375,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -8464,6 +11475,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_historical_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -8576,6 +11590,9 @@
             "$ref": "#/components/parameters/stock_latest_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           }
         ],
@@ -8662,6 +11679,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -8806,6 +11826,9 @@
             "$ref": "#/components/parameters/stock_historical_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           },
           {
@@ -8914,6 +11937,9 @@
             "$ref": "#/components/parameters/stock_latest_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           }
         ],
@@ -9011,6 +12037,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_auction_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -9272,6 +12301,9 @@
             "$ref": "#/components/parameters/stock_historical_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           },
           {
@@ -9365,6 +12397,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -9482,6 +12517,9 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           }
         ],
         "responses": {
@@ -9539,8 +12577,16 @@
     },
     "/v2/stocks/meta/exchanges": {
       "get": {
-        "description": "Returns the mapping between the stock exchange codes and the corresponding exchange names.\n",
+        "description": "Returns the mapping between the exchange codes of a feed and the corresponding exchange names.\n",
         "operationId": "StockMetaExchanges",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_exchanges_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -9616,6 +12662,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_historical_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -9729,6 +12778,9 @@
             "$ref": "#/components/parameters/stock_latest_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           }
         ],
@@ -9829,6 +12881,9 @@
           },
           {
             "$ref": "#/components/parameters/stock_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/end_user_id"
           },
           {
             "$ref": "#/components/parameters/stock_currency"
@@ -10031,6 +13086,9 @@
             "$ref": "#/components/parameters/stock_historical_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           },
           {
@@ -10142,6 +13200,9 @@
             "$ref": "#/components/parameters/stock_latest_feed"
           },
           {
+            "$ref": "#/components/parameters/end_user_id"
+          },
+          {
             "$ref": "#/components/parameters/stock_currency"
           }
         ],
@@ -10218,6 +13279,741 @@
           "Stock"
         ]
       }
+    },
+    "/v3/stocks/{feed}/bars": {
+      "get": {
+        "description": "The historical bars API provides aggregates for a list of symbols between the specified times.\n\nBars are not adjusted after splits or dividends. Symbol mapping is also not supported: in case of a name change the symbol active at the time must be used. Bars may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.\n\nDaily, weekly and monthly bars start at midnight in the market's time zone. Weekly bars start on the market's first trading day of the week.\n\nThe bars of each symbol are sorted by timestamp. The order of symbols is not guaranteed. Continue with `next_page_token`.\n",
+        "operationId": "StockV3Bars",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_v3_historical_feed"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/timeframe"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_start"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_end"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_sort"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_page_size"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "xlon": {
+                    "summary": "VOD:XLON daily bars on the xlon feed, two per page",
+                    "value": {
+                      "bars": {
+                        "VOD:XLON": [
+                          {
+                            "c": "116.95",
+                            "h": "117.506",
+                            "l": "115.6",
+                            "n": "4274",
+                            "o": "116.1",
+                            "t": "2026-11-09T00:00:00Z",
+                            "v": "41294069",
+                            "vw": "116.842699"
+                          },
+                          {
+                            "c": "116.6281",
+                            "h": "119.05",
+                            "l": "114.3",
+                            "n": "7210",
+                            "o": "117.05",
+                            "t": "2026-11-10T00:00:00Z",
+                            "v": "98346873",
+                            "vw": "116.519345"
+                          }
+                        ]
+                      },
+                      "next_page_token": "MURheXxWT0Q6WExPTnxEfDE3OTQzNTUyMDAwMDAwMDAwMDA="
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/stock_v3_bars_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Historical bars",
+        "tags": [
+          "Stock v3"
+        ]
+      }
+    },
+    "/v3/stocks/{feed}/latest/bars": {
+      "get": {
+        "description": "The latest bars endpoint provides the latest minute bar for the given symbols.\n\nBars are not adjusted after splits or dividends. Symbol mapping is also not supported: in case of a name change the symbol active at the time must be used. Latest bars may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.\n",
+        "operationId": "StockV3LatestBars",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_v3_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_symbols"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "euroctp": {
+                    "summary": "BMW:XETR on the euroctp feed after the close of 2026-11-13",
+                    "value": {
+                      "bars": {
+                        "BMW:XETR": {
+                          "c": "57.92",
+                          "h": "57.92",
+                          "l": "57.92",
+                          "n": "1",
+                          "o": "57.92",
+                          "t": "2026-11-13T21:58:00Z",
+                          "v": "87",
+                          "vw": "57.92"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/stock_v3_latest_bars_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Latest bars",
+        "tags": [
+          "Stock v3"
+        ]
+      }
+    },
+    "/v3/stocks/{feed}/latest/quotes": {
+      "get": {
+        "description": "The latest quotes endpoint provides the latest best bid and ask prices for the given symbols.\n",
+        "operationId": "StockV3LatestQuotes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_v3_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_symbols"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "xlon": {
+                    "summary": "VOD:XLON on the xlon feed after the close of 2026-11-13",
+                    "value": {
+                      "quotes": {
+                        "VOD:XLON": {
+                          "ap": "120",
+                          "as": "55563",
+                          "bp": "114.2",
+                          "bs": "4000",
+                          "t": "2026-11-13T17:30:00.12296Z"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/stock_v3_latest_quotes_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Latest quotes",
+        "tags": [
+          "Stock v3"
+        ]
+      }
+    },
+    "/v3/stocks/{feed}/latest/trades": {
+      "get": {
+        "description": "The latest trades endpoint provides the latest trade for the given symbols.\n",
+        "operationId": "StockV3LatestTrades",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_v3_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_symbols"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "euroctp": {
+                    "summary": "BMW:XETR on the euroctp feed after the close of 2026-11-13",
+                    "value": {
+                      "trades": {
+                        "BMW:XETR": {
+                          "m": "SINT",
+                          "p": "57.92",
+                          "s": "87",
+                          "t": "2026-11-13T21:58:07.933045226Z"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/stock_v3_latest_trades_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Latest trades",
+        "tags": [
+          "Stock v3"
+        ]
+      }
+    },
+    "/v3/stocks/{feed}/quotes": {
+      "get": {
+        "description": "The historical quotes API provides quote data for a list of symbols between the specified times.\n\nThe quotes of each symbol are sorted by timestamp. The order of symbols is not guaranteed. Continue with `next_page_token`.\n",
+        "operationId": "StockV3Quotes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_v3_historical_feed"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_start"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_end"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_sort"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_page_size"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "euroctp": {
+                    "summary": "ENI:XMIL best bid and offer on the euroctp feed, three per page",
+                    "value": {
+                      "next_page_token": "cXVvdGVzfEVOSTpYTUlMfDE3OTQ0OTAyMDMwOTM4NDAwMDB8WFhYWHwyNS42MjV8NTI0fDI1LjYzfDc3Nw==",
+                      "quotes": {
+                        "ENI:XMIL": [
+                          {
+                            "ap": "25.63",
+                            "as": "777",
+                            "bp": "25.62",
+                            "bs": "2045",
+                            "t": "2026-11-12T13:30:00.52471Z"
+                          },
+                          {
+                            "ap": "25.63",
+                            "as": "777",
+                            "bp": "25.62",
+                            "bs": "2033",
+                            "t": "2026-11-12T13:30:01.79933Z"
+                          },
+                          {
+                            "ap": "25.63",
+                            "as": "777",
+                            "bp": "25.62",
+                            "bs": "4343",
+                            "t": "2026-11-12T13:30:02.87255Z"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/stock_v3_quotes_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Historical quotes",
+        "tags": [
+          "Stock v3"
+        ]
+      }
+    },
+    "/v3/stocks/{feed}/snapshots": {
+      "get": {
+        "description": "The snapshot endpoint provides the latest trade, latest quote, minute bar, daily bar, and previous daily bar for each requested symbol.\n\nBars are not adjusted after splits or dividends. Symbol mapping is also not supported: in case of a name change the symbol active at the time must be used. Trades, bars, and snapshots may include prints that were later corrected or cancelled. Corrections and cancel/error events are not applied.\n",
+        "operationId": "StockV3Snapshots",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_v3_latest_feed"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_symbols"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "euroctp": {
+                    "summary": "BMW:XETR on the euroctp feed after the close of 2026-11-13",
+                    "value": {
+                      "snapshots": {
+                        "BMW:XETR": {
+                          "daily_bar": {
+                            "c": "57.92",
+                            "h": "57.98",
+                            "l": "56.7",
+                            "n": "12829",
+                            "o": "57.08",
+                            "t": "2026-11-12T23:00:00Z",
+                            "v": "2044549",
+                            "vw": "57.541271"
+                          },
+                          "latest_quote": {
+                            "ap": "59.2",
+                            "as": "150",
+                            "bp": "55.84",
+                            "bs": "300",
+                            "t": "2026-11-13T18:48:19.89115Z"
+                          },
+                          "latest_trade": {
+                            "m": "SINT",
+                            "p": "57.92",
+                            "s": "87",
+                            "t": "2026-11-13T21:58:07.933045226Z"
+                          },
+                          "minute_bar": {
+                            "c": "57.92",
+                            "h": "57.92",
+                            "l": "57.92",
+                            "n": "1",
+                            "o": "57.92",
+                            "t": "2026-11-13T21:58:00Z",
+                            "v": "87",
+                            "vw": "57.92"
+                          },
+                          "prev_daily_bar": {
+                            "c": "56.76",
+                            "h": "58.8",
+                            "l": "56.76",
+                            "n": "15403",
+                            "o": "58.32",
+                            "t": "2026-11-11T23:00:00Z",
+                            "v": "4858215",
+                            "vw": "57.939011"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/stock_v3_snapshots_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Snapshots",
+        "tags": [
+          "Stock v3"
+        ]
+      }
+    },
+    "/v3/stocks/{feed}/trades": {
+      "get": {
+        "description": "The historical trades API provides trade data for a list of symbols between the specified times.\n\nThe trades of each symbol are sorted by timestamp. The order of symbols is not guaranteed. A page can contain one symbol when that symbol fills `page_size`. Continue with `next_page_token`.\n",
+        "operationId": "StockV3Trades",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stock_v3_historical_feed"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_symbols"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_start"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_end"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_sort"
+          },
+          {
+            "$ref": "#/components/parameters/stock_v3_page_size"
+          },
+          {
+            "$ref": "#/components/parameters/page_token"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "euroctp": {
+                    "summary": "BMW:XETR trades from several venues on the euroctp feed",
+                    "value": {
+                      "next_page_token": "dHJhZGVzfEJNVzpYRVRSfDE3OTQ0OTAyNDgxNjYwNDg4MzJ8RVJGUXww",
+                      "trades": {
+                        "BMW:XETR": [
+                          {
+                            "m": "XGAT",
+                            "p": "57.14",
+                            "s": "400",
+                            "t": "2026-11-12T13:30:41.54608138Z"
+                          },
+                          {
+                            "m": "CEUX",
+                            "p": "57.14",
+                            "s": "10",
+                            "t": "2026-11-12T13:30:43.05075Z"
+                          },
+                          {
+                            "m": "CEUX",
+                            "p": "57.14",
+                            "s": "11",
+                            "t": "2026-11-12T13:30:43.05077Z"
+                          },
+                          {
+                            "m": "TQEX",
+                            "p": "57.16",
+                            "s": "287",
+                            "t": "2026-11-12T13:30:44.37277Z"
+                          },
+                          {
+                            "m": "XETA",
+                            "p": "57.16",
+                            "s": "449",
+                            "t": "2026-11-12T13:30:48.16554Z"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/stock_v3_trades_resp"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/ratelimit_limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/ratelimit_remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/ratelimit_reset"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [],
+            "apiSecret": []
+          },
+          {
+            "BasicAuth": []
+          }
+        ],
+        "summary": "Historical trades",
+        "tags": [
+          "Stock v3"
+        ]
+      }
     }
   },
   "servers": [
@@ -10236,8 +14032,16 @@
       "name": "Stock"
     },
     {
+      "description": "Endpoints for global stocks.",
+      "name": "Stock v3"
+    },
+    {
       "description": "Endpoints for option data.",
       "name": "Option"
+    },
+    {
+      "description": "Endpoints for indices.",
+      "name": "Index"
     },
     {
       "description": "Endpoints for cryptocurrencies.",
@@ -10262,6 +14066,15 @@
     {
       "description": "Corporate actions (splits, dividends, etc.).",
       "name": "Corporate actions"
+    },
+    {
+      "description": "Endpoints for event contract (prediction market) reference and market data.",
+      "name": "Event contracts"
     }
-  ]
+  ],
+  "x-readme": {
+    "explorer-enabled": true,
+    "proxy-enabled": false,
+    "apply-tag-changes": true
+  }
 }

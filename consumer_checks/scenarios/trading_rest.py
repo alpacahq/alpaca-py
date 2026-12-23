@@ -104,6 +104,8 @@ CLOCK = {
 }
 CALENDAR_DAY = {
     "date": "2026-07-01",
+    "overnight_start": "2026-06-30T20:00:00-04:00",
+    "overnight_end": "2026-07-01T04:00:00-04:00",
     "core_start": "2026-07-01T09:30:00-04:00",
     "core_end": "2026-07-01T16:00:00-04:00",
     "pre_start": "2026-07-01T04:00:00-04:00",
@@ -377,3 +379,84 @@ def v3_clock_and_calendar(ctx: Context) -> Dict[str, Any]:
     assert day.var_date == date(2026, 7, 1)
     assert day.settlement_date == date(2026, 7, 2)
     return {"clock": clock, "calendar": calendar}
+
+
+EVENT_CONTRACT_ASSET_ID = "7c3b1f0e-2a4d-4c8e-9f61-0d5e8a2b4c11"
+
+
+def _event_contract_order(order_id: str, outcome: str) -> Dict[str, Any]:
+    return {
+        "id": order_id,
+        "client_order_id": f"event-{outcome}",
+        "created_at": CREATED_AT,
+        "updated_at": CREATED_AT,
+        "submitted_at": CREATED_AT,
+        "asset_id": EVENT_CONTRACT_ASSET_ID,
+        "symbol": "KXFEDDECISION-26DEC-H0",
+        "asset_class": "event_contract",
+        "qty": "10",
+        "filled_qty": "0",
+        "order_class": "simple",
+        "type": "limit",
+        "side": "buy",
+        "time_in_force": "day",
+        "limit_price": "0.42",
+        "status": "new",
+        "extended_hours": False,
+        "event_outcome": outcome,
+    }
+
+
+def _event_contract_position(outcome: str) -> Dict[str, Any]:
+    return {
+        "asset_id": EVENT_CONTRACT_ASSET_ID,
+        "symbol": "KXFEDDECISION-26DEC-H0",
+        "exchange": "kalshi",
+        "asset_class": "event_contract",
+        "avg_entry_price": "0.42",
+        "qty": "10",
+        "side": "long",
+        "cost_basis": "4.2",
+        "event_outcome": outcome,
+    }
+
+
+@scenario(
+    covers=["TradingClient.get_orders", "TradingClient.get_all_positions"],
+    since=SINCE,
+    stub_responses=[
+        _json(
+            [
+                _event_contract_order(ORDER_ID, "yes"),
+                _event_contract_order(LOCATE_ID, "no"),
+            ]
+        ),
+        _json(
+            [
+                _event_contract_position("yes"),
+                _event_contract_position("no"),
+            ]
+        ),
+    ],
+)
+def event_contract_orders_and_positions(ctx: Context) -> Dict[str, Any]:
+    from alpaca.trading.enums import EventOutcome, PositionSide
+    from alpaca.trading.models import Order, Position
+
+    orders = ctx.trading.get_orders()
+    positions = ctx.trading.get_all_positions()
+
+    assert isinstance(orders, list) and len(orders) == 2
+    assert all(isinstance(order, Order) for order in orders)
+    assert [order.event_outcome for order in orders] == [
+        EventOutcome.YES,
+        EventOutcome.NO,
+    ]
+    assert isinstance(positions, list) and len(positions) == 2
+    assert all(isinstance(position, Position) for position in positions)
+    assert all(position.side == PositionSide.LONG for position in positions)
+    assert [position.event_outcome for position in positions] == [
+        EventOutcome.YES,
+        EventOutcome.NO,
+    ]
+    return {"orders": orders, "positions": positions}

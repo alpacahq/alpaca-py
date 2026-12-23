@@ -209,7 +209,9 @@ def path_segment(value: Union[UUID, str, Enum], allow_slash: bool = False) -> st
 
     Raises:
         ValueError: If the value is empty or contains a ``.`` or ``..`` segment,
-          which URL normalization would resolve to a different endpoint.
+          which URL normalization would resolve to a different endpoint. With
+          ``allow_slash``, also if a leading, trailing, or doubled ``/`` leaves
+          an empty segment.
 
     Returns:
         str: The encoded path segment.
@@ -218,7 +220,7 @@ def path_segment(value: Union[UUID, str, Enum], allow_slash: bool = False) -> st
         value = value.value
     text = str(value)
     parts = text.split("/") if allow_slash else [text]
-    if not text or any(part in (".", "..") for part in parts):
+    if any(part in ("", ".", "..") for part in parts):
         raise ValueError(f"invalid path segment: {text!r}")
     return quote(text, safe="/" if allow_slash else "")
 

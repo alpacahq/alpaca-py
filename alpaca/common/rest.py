@@ -39,8 +39,9 @@ if TYPE_CHECKING:
     from alpaca.data.models.base import BaseDataSet
 
 
-# Socket polling on supported Python versions can take a signed 32-bit
-# millisecond timeout. Use that range for both timeout values.
+# CPython's socket polling path passes the timeout to poll() as a C int in
+# milliseconds. Use the signed 32-bit range for both timeout values.
+# https://github.com/python/cpython/blob/v3.11.0/Modules/socketmodule.c#L709-L724
 _MAX_REQUEST_TIMEOUT_SECONDS = (2**31 - 1) / 1000
 
 

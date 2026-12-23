@@ -265,9 +265,11 @@ def test_deprecated_model_warns_when_instantiated():
     )
 
 
-def test_compatibility_shape_warns_when_instantiated():
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
+def test_compatibility_shape_is_deprecated_without_a_runtime_warning():
+    # Same-name shapes have nothing to migrate to: type checkers flag them, but
+    # instantiating one must not warn, even with warnings turned into errors.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
         models.OptionContract(
             id="id",
             symbol="AAPL250620C00100000",
@@ -284,14 +286,10 @@ def test_compatibility_shape_warns_when_instantiated():
             size="100",
         )
 
-    assert any(
-        warning.category is DeprecationWarning
-        and "OpenAPI-generated OptionContract" in str(warning.message)
-        for warning in caught
-    )
+    assert "OpenAPI-generated OptionContract" in models.OptionContract.__deprecated__
 
 
-def test_option_deliverable_warns_only_when_instantiated_directly():
+def test_option_deliverable_does_not_warn_directly_or_when_parsed():
     deliverable = {
         "type": "equity",
         "symbol": "AAPL",
@@ -300,10 +298,11 @@ def test_option_deliverable_warns_only_when_instantiated_directly():
         "settlement_method": "CCC",
         "delayed_settlement": False,
     }
-    with pytest.warns(DeprecationWarning, match="OpenAPI-generated OptionDeliverable"):
+    # A same-name shape: neither direct instantiation nor parsing warns.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
         models.OptionDeliverable(**deliverable)
 
-    # Parsed as part of a contract the client builds, it stays silent.
     contract = {
         "id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
         "symbol": "AAPL250620C00100000",

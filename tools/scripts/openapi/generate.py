@@ -238,14 +238,20 @@ def apply_spec_patches(document: dict, patches: list[dict] | None) -> dict:
     ``"op": "add"`` instead inserts a key the specification is missing (for example
     a property the API returns but the spec omits). Its parent must exist and the key
     must not, so generation fails once upstream adds it.
+
+    ``"op": "remove"`` deletes a key (for example a schema only a removed ``oneOf``
+    referenced). It takes no ``value``, and the key must exist, so generation fails
+    once upstream drops it.
     """
     patched = copy.deepcopy(document)
     for index, patch in enumerate(patches or []):
         if not isinstance(patch, dict):
             raise ValueError(f"specPatches[{index}] must be an object")
         op = patch.get("op", "replace")
-        if op not in {"replace", "add"}:
-            raise ValueError(f"specPatches[{index}] op must be 'replace' or 'add'")
+        if op not in {"replace", "add", "remove"}:
+            raise ValueError(
+                f"specPatches[{index}] op must be 'replace', 'add' or 'remove'"
+            )
         path = patch.get("path")
         if (
             not isinstance(path, list)
@@ -255,7 +261,10 @@ def apply_spec_patches(document: dict, patches: list[dict] | None) -> dict:
             raise ValueError(
                 f"specPatches[{index}] requires a non-empty path of non-empty strings"
             )
-        if "value" not in patch:
+        if op == "remove":
+            if "value" in patch:
+                raise ValueError(f"specPatches[{index}] remove takes no value")
+        elif "value" not in patch:
             raise ValueError(f"specPatches[{index}] requires a value")
         reason = patch.get("reason")
         if not isinstance(reason, str) or not reason.strip():
@@ -289,6 +298,9 @@ def apply_spec_patches(document: dict, patches: list[dict] | None) -> dict:
                 "specPatches path does not exist: "
                 f"{_format_patch_path(path)} ({reason})"
             )
+        if op == "remove":
+            del cursor[leaf]
+            continue
         current = cursor[leaf]
         if current == patch["value"]:
             raise ValueError(

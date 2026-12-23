@@ -99,6 +99,12 @@
           {"$ref": "#/components/schemas/OrderPreview"}
         ]
       },
+      "OrderTimeBound": {
+        "anyOf": [
+          {"type": "string", "format": "date-time"},
+          {"type": "string", "format": "date"}
+        ]
+      },
       "TradeUpdate": {
         "type": "object",
         "description": "A WebSocket payload that stays hand-written.",

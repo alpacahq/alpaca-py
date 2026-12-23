@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from datetime import date, datetime
+from typing import Optional, Union
 
 from pydantic import Field, StrictInt
 
@@ -20,3 +21,6 @@ class GetOrdersRequest(NonEmptyRequest):
     limit: Optional[StrictInt] = Field(
         default=None, description="The maximum number of orders to return."
     )
+
+
+OrderTimeBound = Union[date, datetime]

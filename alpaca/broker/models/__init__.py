@@ -252,6 +252,23 @@ from .journals import *
 from .rebalancing import *
 from alpaca.broker.models.events import StreamEvent as StreamEvent
 
+# Keep the generated public names available alongside the compatibility shapes.
+from .compatibility import (
+    AccountConfiguration,
+    AllAccountsPositions,
+    Asset as BrokerAsset,
+    BaseActivity,
+    Calendar,
+    Clock as BrokerClock,
+    ClosePositionResponse,
+    CorporateActionAnnouncement,
+    NonTradeActivity as BrokerNonTradeActivity,
+    PortfolioHistory as BrokerPortfolioHistory,
+    Position as BrokerPosition,
+    TradeActivity as BrokerTradeActivity,
+    Watchlist as BrokerWatchlist,
+)
+
 # isort: off
 # The generated star import above binds the generated AgreementType; keep the
 # short-name compatibility enum that accounts uses as the package attribute.

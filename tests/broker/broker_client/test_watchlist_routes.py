@@ -3,6 +3,7 @@ from typing import List
 import pytest
 
 from alpaca.broker.client import BrokerClient
+from alpaca.broker.models import BrokerWatchlist
 from alpaca.common.enums import BaseURL
 from alpaca.trading.requests import (
     CreateWatchlistRequest,
@@ -37,6 +38,7 @@ def test_get_watchlists_for_account(reqmock, client: BrokerClient):
     assert isinstance(result, List)
     assert len(result) == 1
     assert isinstance(result[0], Watchlist)
+    assert type(result[0]) is BrokerWatchlist
 
 
 def test_get_watchlists_for_account_validates_account_id(reqmock, client: BrokerClient):

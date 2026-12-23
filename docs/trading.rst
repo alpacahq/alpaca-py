@@ -7,6 +7,15 @@ Trading
 Alpaca offers brokerage services for equities and crypto. Equity trading is commission free while
 crypto trading fees are tiered. Alpaca-py allows you to place orders and manage your positions on your Alpaca brokerage account.
 
+Discovering Trading exports
+---------------------------
+
+``alpaca.trading`` loads its package-level exports on demand. Direct imports
+such as ``from alpaca.trading import TradingClient`` still work. For runtime
+discovery, use ``dir(alpaca.trading)`` to list names and ``getattr`` to
+retrieve them. A fresh module dictionary, accessed with ``vars(alpaca.trading)``
+or ``alpaca.trading.__dict__``, may omit exports until they are loaded.
+
 Paper Trading
 -------------
 

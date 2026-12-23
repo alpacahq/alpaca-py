@@ -63,8 +63,8 @@ def _public_classes() -> Dict[type, str]:
     """Every class reachable from a public module, with its public path."""
     paths: Dict[type, str] = {}
     for module in _public_modules():
-        for name, value in vars(module).items():
-            if name.startswith("_") or not inspect.isclass(value):
+        for name, value in inspect.getmembers(module, inspect.isclass):
+            if name.startswith("_"):
                 continue
             if not (getattr(value, "__module__", "") or "").startswith(ROOT):
                 continue

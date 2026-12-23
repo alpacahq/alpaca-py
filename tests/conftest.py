@@ -3,6 +3,8 @@ from typing import Iterator
 import pytest
 import requests_mock
 from requests_mock import Mocker
+from urllib3.exceptions import ReadTimeoutError
+from urllib3.response import HTTPResponse
 
 from alpaca.broker.client import BrokerClient
 from alpaca.data.historical import StockHistoricalDataClient
@@ -22,6 +24,16 @@ pytest_plugins = ("pytest_asyncio",)
 def reqmock() -> Iterator[Mocker]:
     with requests_mock.Mocker() as m:
         yield m
+
+
+@pytest.fixture
+def stalled_response_body() -> HTTPResponse:
+    class StalledResponse(HTTPResponse):
+        def stream(self, *args, **kwargs):
+            yield b"partial body"
+            raise ReadTimeoutError(None, None, "Read timed out")
+
+    return StalledResponse(status=200)
 
 
 @pytest.fixture

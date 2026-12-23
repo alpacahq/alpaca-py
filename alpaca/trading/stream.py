@@ -17,7 +17,7 @@ from alpaca.common.utils import (
     get_default_user_agent,
     reconnect_delay,
 )
-from alpaca.trading import TradeUpdate
+from alpaca.trading.models import TradeUpdate
 
 log = logging.getLogger(__name__)
 

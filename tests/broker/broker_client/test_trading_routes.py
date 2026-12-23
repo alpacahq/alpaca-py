@@ -13,7 +13,8 @@ from alpaca.trading.models import (
     PortfolioHistory,
     AllAccountsPositions,
 )
-from alpaca.broker.models import Order
+from alpaca.broker.models import AllAccountsPositions as BrokerAllAccountsPositions
+from alpaca.broker.models import BrokerPortfolioHistory, BrokerPosition, Order
 from uuid import UUID
 
 
@@ -72,6 +73,7 @@ def test_get_all_accounts_positions(reqmock, client: BrokerClient):
 
     assert reqmock.called_once
     assert isinstance(all_accounts_positions, AllAccountsPositions)
+    assert type(all_accounts_positions) is BrokerAllAccountsPositions
     assert isinstance(all_accounts_positions.positions, dict)
     assert isinstance(all_accounts_positions.positions[account_id], list)
     assert isinstance(all_accounts_positions.positions[account_id][0], Position)
@@ -135,6 +137,7 @@ def test_get_all_positions_for_account(reqmock, client: BrokerClient):
     assert reqmock.called_once
     assert isinstance(positions, list)
     assert isinstance(positions[0], Position)
+    assert type(positions[0]) is BrokerPosition
 
 
 def test_get_open_position_for_account_with_asset_id(reqmock, client: BrokerClient):
@@ -551,6 +554,7 @@ def test_get_portfolio_history(reqmock, client: BrokerClient):
     assert reqmock.called_once
     assert reqmock.request_history[0].qs == {}
     assert isinstance(portfolio_history, PortfolioHistory)
+    assert type(portfolio_history) is BrokerPortfolioHistory
 
 
 def test_get_portfolio_history_with_null_pl_pct(reqmock, client: BrokerClient):

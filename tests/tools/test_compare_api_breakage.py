@@ -2388,6 +2388,21 @@ class TestCallableSnapshotSource:
                 def helper(x: int) -> str:
                     return ""
                 """))
+        (package / "_implementation.py").write_text(textwrap.dedent("""
+                from pydantic import BaseModel
+
+                class Model(BaseModel):
+                    __module__ = "overload_fixture.models"
+
+                    def __init__(self, **data):
+                        super().__init__(**data)
+                """))
+        (package / "models.py").write_text(textwrap.dedent("""
+                from . import _implementation
+                from ._implementation import Model
+
+                __file__ = _implementation.__file__
+                """))
         source = cab._PUBLIC_DUMP_SOURCE.format(
             top_module="overload_fixture", package_name="pytest"
         )
@@ -2430,6 +2445,17 @@ class TestCallableSnapshotSource:
         }
         assert callables["overload_fixture.helper"]["return"] == "str"
         assert "overload_fixture.Client._private" not in callables
+
+    def test_records_runtime_binding_and_source_for_relocated_constructor(
+        self, cab, tmp_path
+    ):
+        snapshot = self._dump(cab, tmp_path)
+        alias = snapshot["callable_aliases"]["overload_fixture.models.Model.__init__"]
+
+        assert alias["module"] == "overload_fixture._implementation"
+        assert alias["qualname"] == "Model.__init__"
+        assert alias["source"] == snapshot["module_sources"]["overload_fixture.models"]
+        assert alias["signature"]["params"]["data"]["kind"] == "VAR_KEYWORD"
 
     @staticmethod
     def _dump_models(cab, root, field_types):
@@ -2975,6 +3001,77 @@ class TestPrivateAexpyEntries:
 
 
 class TestAexpySnapshotFalsePositives:
+    @pytest.mark.parametrize(
+        "change",
+        [
+            "restored",
+            "replacement metaclass",
+            "different removed metaclass",
+            "different model target",
+            "different model bases",
+            "different fields",
+            "missing runtime evidence",
+        ],
+    )
+    def test_private_metaclass_removal_requires_verified_restoration(self, cab, change):
+        path = "alpaca.trading.models.Clock"
+        shim = "alpaca.common._legacy_models._SharedModelMeta"
+        pydantic_meta = "pydantic._internal._model_construction.ModelMetaclass"
+        original = {
+            "target": path,
+            "bases": ["alpaca.common.models.ValidateBaseModel"],
+            "fields": {"is_open": {"type": "bool", "required": True}},
+            "metaclass": {
+                "target": shim,
+                "bases": [pydantic_meta],
+                "pydantic_default": False,
+            },
+        }
+        updated = {
+            **original,
+            "metaclass": {"target": pydantic_meta, "pydantic_default": True},
+        }
+        entry = {
+            "kind": "RemoveAlias",
+            "rank": 100,
+            "old": {"id": path},
+            "new": {"id": path},
+            "data": {"name": "__class__", "target": shim},
+        }
+        if change == "replacement metaclass":
+            updated["metaclass"] = {
+                "target": "alpaca.common._legacy_models._ReplacementMeta",
+                "bases": [pydantic_meta],
+                "pydantic_default": False,
+            }
+        elif change == "different removed metaclass":
+            original["metaclass"]["target"] = "alpaca.common._models._OtherMeta"
+            entry["data"]["target"] = original["metaclass"]["target"]
+        elif change == "different model target":
+            updated["target"] = "alpaca.trading.models.NewClock"
+        elif change == "different model bases":
+            updated["bases"] = ["alpaca.common.models.ModelWithID"]
+        elif change == "different fields":
+            updated["fields"] = {}
+        elif change == "missing runtime evidence":
+            updated.pop("metaclass")
+
+        old = {"models": {path: original}}
+        new = {"models": {path: updated}}
+        marked = cab._mark_sdk_compatible_aexpy_entries([entry], old, new)
+        if change == "restored":
+            assert cab._summarize_changes(marked) == (0, 1, 0)
+            # Reintroducing the custom metaclass narrows subclassing even
+            # when AexPy only reports an additive __class__ alias.
+            breaking, _ = cab._compare_models(new, old)
+            assert any("metaclass changed" in message for message, _ in breaking)
+            assert cab._compare_models(old, new) == ([], [])
+        else:
+            assert cab._summarize_changes(marked) == (1, 0, 0)
+            if change != "missing runtime evidence":
+                breaking, _ = cab._compare_models(old, new)
+                assert any("metaclass changed" in message for message, _ in breaking)
+
     def _journal(self, members: dict, aliases: dict | None = None) -> dict:
         entry = {
             "target": "alpaca.broker.enums.JournalEntryType",
@@ -3085,6 +3182,73 @@ class TestAexpySnapshotFalsePositives:
         assert cab._effective_rank(marked[0]) == -1
         assert cab._summarize_changes(marked) == (0, 0, 1)
         assert cab._caller_compatible_entries(marked) == []
+
+    @pytest.mark.parametrize(
+        ("change", "compatible"),
+        [
+            ("source relocation", True),
+            ("retired private module", True),
+            ("unrelated module", False),
+            ("different callable", False),
+            ("different signature", False),
+            ("missing runtime binding", False),
+        ],
+    )
+    def test_unknown_callable_alias_requires_verified_relocation(
+        self, cab, change, compatible
+    ):
+        module = "alpaca.trading.models"
+        implementation = "alpaca.trading._legacy_models"
+        owner = f"{module}.Calendar"
+        name = "__init__"
+        path = f"{owner}.{name}"
+        before = {
+            "module": module,
+            "qualname": f"Calendar.{name}",
+            "source": "/old/alpaca/trading/models.py",
+            "binding": "function",
+            "signature": {"params": {}, "return": None},
+        }
+        after = {
+            **before,
+            "module": implementation,
+            "source": "/new/alpaca/trading/_legacy_models.py",
+        }
+        old = {
+            "callable_aliases": {path: before},
+            "module_sources": {module: before["source"]},
+        }
+        new = {
+            "callable_aliases": {path: after},
+            "module_sources": {module: after["source"]},
+        }
+        if change == "retired private module":
+            before["module"] = "alpaca.trading._old_implementation"
+        elif change == "unrelated module":
+            new["module_sources"][module] = "/new/alpaca/trading/models.py"
+        elif change == "different callable":
+            after["qualname"] = "OtherCalendar.__init__"
+        elif change == "different signature":
+            after["signature"] = {"params": {}, "return": "str"}
+        elif change == "missing runtime binding":
+            new["callable_aliases"].clear()
+
+        entry = {
+            "kind": "ChangeAlias",
+            "rank": -1,
+            "old": {"id": owner},
+            "new": {"id": owner},
+            "data": {
+                "name": name,
+                "old": f"{before['module']}.{before['qualname']}",
+                "new": f"{implementation}.{after['qualname']}",
+            },
+        }
+        marked = cab._mark_sdk_compatible_aexpy_entries([entry], old, new)
+        assert cab._summarize_changes(marked) == (
+            (0, 1, 0) if compatible else (0, 0, 1)
+        )
+        assert bool(cab._unknown_entries(marked)) is not compatible
 
     def _moved_enum(self):
         bases = ["builtins.str", "enum.Enum"]

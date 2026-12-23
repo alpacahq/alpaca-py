@@ -85,6 +85,7 @@ import importlib.metadata
 import inspect
 import json
 import pkgutil
+import sys
 import types
 import typing
 
@@ -97,6 +98,15 @@ PACKAGE_NAME = {package_name!r}
 
 def _bases(cls):
     return [f"{{b.__module__}}.{{b.__qualname__}}" for b in cls.__bases__]
+
+
+def _model_metaclass(cls):
+    meta = type(cls)
+    return {{
+        "target": f"{{meta.__module__}}.{{meta.__qualname__}}",
+        "bases": _bases(meta),
+        "pydantic_default": meta is type(BaseModel),
+    }}
 
 
 def _is_public(module_name):
@@ -225,6 +235,25 @@ def _collect_callables(callables, obj):
             _collect_callable(callables, api_id, value)
 
 
+def _record_callable_alias(aliases, path, value):
+    binding = type(value).__name__
+    if isinstance(value, (staticmethod, classmethod)):
+        value = value.__func__
+    module = getattr(value, "__module__", None)
+    if not inspect.isfunction(value) or not module or not module.startswith(TOP_MODULE + "."):
+        return
+    source = getattr(sys.modules.get(module), "__file__", None)
+    signature = _signature_snapshot(value)
+    if source and signature is not None:
+        aliases[path] = {{
+            "module": module,
+            "qualname": value.__qualname__,
+            "source": source,
+            "binding": binding,
+            "signature": signature,
+        }}
+
+
 def _alias_strings(alias):
     if alias is None:
         return []
@@ -276,14 +305,20 @@ def main():
     enums = {{}}
     models = {{}}
     callables = {{}}
+    callable_aliases = {{}}
     errors = {{}}
     for module_name in sorted(module_names):
         try:
             module = importlib.import_module(module_name)
+            # Honor lazy public re-exports before recording the runtime namespace.
+            dir(module)
         except Exception as exc:  # noqa: BLE001 - report and keep going
             errors[module_name] = f"{{type(exc).__name__}}: {{exc}}"
             continue
         for name, obj in vars(module).items():
+            path = f"{{module_name}}.{{name}}"
+            if inspect.isfunction(obj):
+                _record_callable_alias(callable_aliases, path, obj)
             if name.startswith("_"):
                 continue
             if inspect.isfunction(obj) and obj.__module__.startswith(TOP_MODULE):
@@ -295,7 +330,6 @@ def main():
             if not module_attr.startswith(TOP_MODULE):
                 continue
             _collect_callables(callables, obj)
-            path = f"{{module_name}}.{{name}}"
             if issubclass(obj, enum.Enum):
                 enums[path] = {{
                     "target": f"{{obj.__module__}}.{{obj.__qualname__}}",
@@ -314,9 +348,13 @@ def main():
                     }},
                 }}
             elif issubclass(obj, BaseModel) and obj is not BaseModel:
+                if path == f"{{obj.__module__}}.{{obj.__qualname__}}":
+                    for member, value in vars(obj).items():
+                        _record_callable_alias(callable_aliases, f"{{path}}.{{member}}", value)
                 models[path] = {{
                     "target": f"{{obj.__module__}}.{{obj.__qualname__}}",
                     "bases": _bases(obj),
+                    "metaclass": _model_metaclass(obj),
                     "fields": {{
                         field_name: _field_snapshot(field_info)
                         for field_name, field_info in obj.model_fields.items()
@@ -329,6 +367,12 @@ def main():
                 "version": importlib.metadata.version(PACKAGE_NAME),
                 "location": root.__file__,
                 "callables": callables,
+                "callable_aliases": callable_aliases,
+                "module_sources": {{
+                    name: getattr(module, "__file__", None)
+                    for name, module in sys.modules.items()
+                    if name == TOP_MODULE or name.startswith(TOP_MODULE + ".")
+                }},
                 "enums": enums,
                 "models": models,
                 "errors": errors,
@@ -830,6 +874,26 @@ def _compare_enums(old: dict, new: dict) -> tuple[Findings, Findings]:
     return _sorted_findings(breaking), _sorted_findings(additive)
 
 
+_SHARED_MODEL_METACLASS = "alpaca.common._legacy_models._SharedModelMeta"
+
+
+def _restores_default_model_metaclass(before: dict, after: dict) -> bool:
+    """Accept retirement of the SDK's private source-resolution metaclass."""
+    old_meta = before.get("metaclass") or {}
+    new_meta = after.get("metaclass") or {}
+    return (
+        old_meta.get("target") == _SHARED_MODEL_METACLASS
+        and old_meta.get("pydantic_default") is False
+        and new_meta.get("pydantic_default") is True
+        and bool(new_meta.get("target"))
+        and old_meta.get("bases") == [new_meta["target"]]
+        and all(
+            key in before and before[key] == after.get(key)
+            for key in ("target", "bases", "fields")
+        )
+    )
+
+
 def _compare_models(old: dict, new: dict) -> tuple[Findings, Findings]:
     """Return (breaking, additive) Pydantic model findings.
 
@@ -843,7 +907,8 @@ def _compare_models(old: dict, new: dict) -> tuple[Findings, Findings]:
     still breaking.
 
     Breaking: removed export/field, required field added, requiredness tightened,
-    type or alias changes, defining-target swaps.
+    type or alias changes, defining-target swaps, and metaclass changes that
+    can break consumer subclasses.
     Additive: optional field added, requiredness relaxed, union members added.
     """
     old_models = old.get("models", {})
@@ -866,6 +931,20 @@ def _compare_models(old: dict, new: dict) -> tuple[Findings, Findings]:
         new_target = new_entry.get("target")
         if old_target != new_target and moved.get(old_target) != new_target:
             message = f"{short_name}: target changed: {old_target} -> {new_target}"
+            breaking.setdefault(message, []).append(path)
+
+        old_meta = old_entry.get("metaclass")
+        new_meta = new_entry.get("metaclass")
+        if (
+            old_meta
+            and new_meta
+            and old_meta != new_meta
+            and not _restores_default_model_metaclass(old_entry, new_entry)
+        ):
+            message = (
+                f"{short_name}: metaclass changed: "
+                f"{old_meta['target']} -> {new_meta['target']}"
+            )
             breaking.setdefault(message, []).append(path)
 
         old_fields = old_entry.get("fields", {})
@@ -2160,6 +2239,57 @@ def _type_change_is_only_a_move(message: str, moved: dict[str, str]) -> bool:
     return old_type != new_type and _rewrite_moved(old_type, moved) == new_type
 
 
+def _alias_change_is_only_a_relocation(entry: dict, old: dict, new: dict) -> bool:
+    """Recognize a callable whose public module points at its relocated source."""
+    if entry.get("kind") != "ChangeAlias":
+        return False
+    owner = (entry.get("old") or {}).get("id")
+    name = (entry.get("data") or {}).get("name")
+    if not owner or not name or owner != (entry.get("new") or {}).get("id"):
+        return False
+    path = f"{owner}.{name}"
+    before = old.get("callable_aliases", {}).get(path)
+    after = new.get("callable_aliases", {}).get(path)
+    if before is None or after is None or before["module"] == after["module"]:
+        return False
+
+    # A stable public module can point to a new implementation source even
+    # after the old private module is removed.
+    change = entry["data"]
+    new_sources = new.get("module_sources", {})
+    return (
+        change.get("old") == f"{before['module']}.{before['qualname']}"
+        and change.get("new") == f"{after['module']}.{after['qualname']}"
+        and before["qualname"] == after["qualname"]
+        and before["binding"] == after["binding"]
+        and before["signature"] == after["signature"]
+        and any(
+            source == before["source"]
+            and new_sources.get(module) == after["source"]
+            and all(not part.startswith("_") for part in module.split("."))
+            for module, source in old.get("module_sources", {}).items()
+        )
+    )
+
+
+def _is_shared_model_metaclass_removal(entry: dict, old: dict, new: dict) -> bool:
+    data = entry.get("data") or {}
+    if (
+        entry.get("kind") != "RemoveAlias"
+        or data.get("name") != "__class__"
+        or data.get("target") != _SHARED_MODEL_METACLASS
+    ):
+        return False
+    path = (entry.get("old") or {}).get("id")
+    if not path or path != (entry.get("new") or {}).get("id"):
+        return False
+    before = old.get("models", {}).get(path, {})
+    after = new.get("models", {}).get(path, {})
+    return before.get("target") == path and _restores_default_model_metaclass(
+        before, after
+    )
+
+
 def _mark_sdk_compatible_aexpy_entries(
     entries: list[dict], old_snapshot: dict, new_snapshot: dict
 ) -> list[dict]:
@@ -2170,14 +2300,19 @@ def _mark_sdk_compatible_aexpy_entries(
     (``dir()`` hides aliases). A canonical member demoted to an alias stays
     breaking. A parameter or return type that differs only by a defining
     module ``_moved_targets`` recorded is the same class, re-exported.
-    Entries AexPy did not rank as breaking
-    (rank <= 0, including unknown) are left alone so ``--fail-on-unknown``
-    still sees them.
+    Unknown alias changes stay unknown unless both runtime snapshots verify
+    the callable and a stable public module tracks its source relocation.
+    The retired shared-model metaclass alias is compatible when the runtime
+    model still resolves at the same path with Pydantic's default metaclass.
     """
     moved = _moved_targets(old_snapshot, new_snapshot)
     marked: list[dict] = []
     for entry in entries:
         if _rank_value(entry) <= 0:
+            if _rank_value(entry) < 0 and _alias_change_is_only_a_relocation(
+                entry, old_snapshot, new_snapshot
+            ):
+                entry = {**entry, "_sdk_compatible": True}
             marked.append(entry)
             continue
         compatible = False
@@ -2188,6 +2323,8 @@ def _mark_sdk_compatible_aexpy_entries(
             compatible = True
         elif _type_change_is_only_a_move(entry.get("message") or "", moved):
             compatible = True
+        elif _is_shared_model_metaclass_removal(entry, old_snapshot, new_snapshot):
+            compatible = True
         if compatible:
             entry = {**entry, "_sdk_compatible": True}
         marked.append(entry)
@@ -2195,12 +2332,10 @@ def _mark_sdk_compatible_aexpy_entries(
 
 
 def _effective_rank(entry: dict) -> int:
-    if _is_private_entry(entry):
+    if _is_private_entry(entry) or entry.get("_sdk_compatible"):
         return 0
     rank = _rank_value(entry)
-    # Unknown (negative) ranks stay unknown. Collapsing them to compatible
-    # would hide them from --fail-on-unknown.
-    if rank > 0 and (_is_annotate_entry(entry) or entry.get("_sdk_compatible")):
+    if rank > 0 and _is_annotate_entry(entry):
         return 0
     return 0 if _is_caller_compatible(entry) else rank
 
@@ -2253,7 +2388,7 @@ def _top_breaking_entries(
 
 
 def _caller_compatible_entries(changes_json: Path | list[dict]) -> list[dict]:
-    """AexPy breakings reclassified as compatible, for the verbose report."""
+    """AexPy findings reclassified as compatible, for the verbose report."""
     entries = [
         {"rank": _rank_value(entry), "message": _entry_message(entry)}
         for entry in _change_entries(changes_json)
@@ -2269,7 +2404,7 @@ def _unknown_entries(changes_json: Path | list[dict]) -> list[dict]:
     unknown = [
         {"rank": _rank_value(entry), "message": _entry_message(entry)}
         for entry in _change_entries(changes_json)
-        if _rank_value(entry) < 0
+        if _rank_value(entry) < 0 and not entry.get("_sdk_compatible")
     ]
     unknown.sort(key=lambda item: (item["rank"], item["message"]))
     return unknown
@@ -2576,7 +2711,7 @@ def main(argv: list[str] | None = None) -> int:
             relaxed = _caller_compatible_entries(report_entries)
             if relaxed:
                 print(
-                    f"\nAexPy breakings treated as compatible ({len(relaxed)}):",
+                    f"\nAexPy findings treated as compatible ({len(relaxed)}):",
                     flush=True,
                 )
                 for entry in relaxed:

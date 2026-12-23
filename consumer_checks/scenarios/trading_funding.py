@@ -64,6 +64,9 @@ TOKENIZATION = {
     "client_request_id": CLIENT_REQUEST_ID,
     "client_account_id": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
     "client_external_account_id": "AP-EXT-001",
+    # Deprecated aliases of the two fields above; the API returns both until 2027-02-28.
+    "account": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
+    "issuer_account": "AP-EXT-001",
 }
 WALLET = {
     "address": "0x1111111111111111111111111111111111111111",
@@ -182,6 +185,7 @@ def tokenization_mint_and_lookup(ctx: Context) -> Dict[str, Any]:
             qty="10",
             underlying_symbol="AAPL",
             wallet_address=WALLET_ADDRESS,
+            client_request_id=CLIENT_REQUEST_ID,
         ),
         idempotency_key=IDEMPOTENCY_KEY,
     )

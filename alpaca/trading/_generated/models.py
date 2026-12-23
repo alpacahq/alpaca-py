@@ -13,6 +13,7 @@ from typing_extensions import Annotated
 from alpaca.common.models import ModelWithID, ValidateBaseModel
 from alpaca.trading._generated.enums import (
     AccountConfigurationsMaxOptionsTradingLevel,
+    AccountConfigurationsTradeConfirmEmail,
     AccountOptionsApprovedLevel,
     AccountOptionsTradingLevel,
     AccountStatus,
@@ -23,10 +24,12 @@ from alpaca.trading._generated.enums import (
     AssetBorrowStatus,
     AssetClass,
     AssetsStatus,
+    BrokerReason,
     CommonCDIVActivityV2Foreign,
     CommonCDIVActivityV2Special,
     CorporateActionCaType,
     CryptoTransferStatus,
+    EventOutcome,
     Exchange,
     ExchangeForPosition,
     FixedIncomeInterestType,
@@ -45,6 +48,7 @@ from alpaca.trading._generated.enums import (
     OrderSide,
     OrderStatus,
     OrderType,
+    Origin,
     Phase,
     PortfolioHistoryTimeframe,
     PositionIntent,
@@ -55,6 +59,7 @@ from alpaca.trading._generated.enums import (
     TokenizationRequestStatus,
     TokenizationRequestType,
     TokenizationTransferStatus,
+    TradingActivitiesSide,
     TradingActivitiesType,
     TransferDirection,
     TravelRuleNextActionType,
@@ -166,7 +171,7 @@ class Account(ModelWithID):
     )
     multiplier: Optional[StrictStr] = Field(
         default=None,
-        description="Buying power multiplier that represents account margin classification; valid values 1 (standard limited margin account with 1x buying power), 2 (reg T margin account with 2x intraday and overnight buying power; this is the default for all non-PDT accounts with $2,000 or more equity), 4 (PDT account with 4x intraday buying power and 2x reg T overnight buying power)",
+        description="Buying power multiplier that represents account margin classification; valid values 1 (standard limited margin account with 1x buying power), 2 (reg T margin account with 2x intraday and overnight buying power; this is the default for all non-PDT accounts with $2,000 or more equity), 4 (PDT account with 4x intraday buying power and 2x reg T overnight buying power). Returned as a decimal string; other decimal values set by Alpaca may also be returned.",
     )
     non_marginable_buying_power: Optional[StrictStr] = Field(
         default=None, description="Current available non-margin dollar buying power"
@@ -237,7 +242,8 @@ class AccountConfigurations(ValidateBaseModel):
         description="If true, account is able to participate in fractional trading",
     )
     max_margin_multiplier: Optional[StrictStr] = Field(
-        default=None, description='Can be "1", "2", or "4"'
+        default=None,
+        description='Decimal string. Public requests accept "1", "2", or "4". Responses can also return other values set by Alpaca.',
     )
     max_options_trading_level: Optional[AccountConfigurationsMaxOptionsTradingLevel] = (
         None
@@ -252,10 +258,7 @@ class AccountConfigurations(ValidateBaseModel):
     suspend_trade: Optional[StrictBool] = Field(
         default=None, description="If true, new orders are blocked."
     )
-    trade_confirm_email: Optional[StrictStr] = Field(
-        default=None,
-        description="all or none. If none, emails for order fills are not sent.",
-    )
+    trade_confirm_email: Optional[AccountConfigurationsTradeConfirmEmail] = None
 
 
 class ActivityEventV2(ValidateBaseModel):
@@ -264,7 +267,8 @@ class ActivityEventV2(ValidateBaseModel):
     """
 
     activity_subtype: Optional[StrictStr] = Field(
-        default=None, description="Sub category for activity type, if any"
+        default=None,
+        description="Sub category for activity type, if any. For `FEE` activities, `ACATSOUT` marks the fee for an ACATS transfer out of the account and `DTCCOUT` the fee for a DTC transfer out. Older transfer fees can have no `activity_subtype`, and a fee booked manually can carry a sub-type that does not match its transfer.",
     )
     activity_type: StrictStr = Field(
         description="The type of the activity, which can be trade or any of the non trade activities"
@@ -340,7 +344,8 @@ class ActivityEventV2CommonFields(ValidateBaseModel):
     """
 
     activity_subtype: Optional[StrictStr] = Field(
-        default=None, description="Sub category for activity type, if any"
+        default=None,
+        description="Sub category for activity type, if any. For `FEE` activities, `ACATSOUT` marks the fee for an ACATS transfer out of the account and `DTCCOUT` the fee for a DTC transfer out. Older transfer fees can have no `activity_subtype`, and a fee booked manually can carry a sub-type that does not match its transfer.",
     )
     activity_type: StrictStr = Field(
         description="The type of the activity, which can be trade or any of the non trade activities"
@@ -438,7 +443,9 @@ class Assets(ValidateBaseModel):
     )
     exchange: Exchange
     fractionable: StrictBool = Field(description="Asset is fractionable or not")
-    id: UUID = Field(description="Asset ID")
+    id: UUID = Field(
+        description="Asset ID. In a watchlist, an item with class `us_option` is an option contract and this is the contract ID; look it up with `GET /v2/options/contracts/{symbol_or_id}`. "
+    )
     maintenance_margin_requirement: Optional[Union[StrictFloat, StrictInt]] = Field(
         default=None,
         description="**deprecated**: Please use margin_requirement_long or margin_requirement_short instead. Note that these fields are of type string. Shows the margin requirement percentage for the asset (equities only). ",
@@ -623,6 +630,16 @@ class CalendarDay(ValidateBaseModel):
     lunch_start: Optional[datetime] = Field(
         default=None, description="The start time of the lunch session."
     )
+    overnight_end: Optional[datetime] = Field(
+        default=None,
+        description="The end time of the overnight session.",
+        json_schema_extra={"examples": ["2025-01-02T04:00:00-05:00"]},
+    )
+    overnight_start: Optional[datetime] = Field(
+        default=None,
+        description="The start time of the overnight session, on the previous calendar day.",
+        json_schema_extra={"examples": ["2025-01-01T21:00:00-05:00"]},
+    )
     post_end: Optional[datetime] = Field(
         default=None,
         description="The end time of the after-hours session.",
@@ -685,6 +702,37 @@ class ClockResp(ValidateBaseModel):
     """
 
     clocks: List[Clock]
+
+
+class ClosePositionError(ValidateBaseModel):
+    """
+    The per-position error reported inside a close-all-positions 207 response when a position's `status` is not 200. Other rejection-specific string fields may appear.
+    """
+
+    available: Optional[StrictStr] = Field(
+        default=None,
+        description="Quantity available. On insufficient-quantity rejections, the position quantity available to close.",
+    )
+    code: StrictInt = Field(
+        description="Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several rejections can share the same code, so check `message` and the other fields for the specific reason."
+    )
+    existing_qty: Optional[StrictStr] = Field(
+        default=None,
+        description="Absolute quantity of the existing position. Present only on insufficient-quantity rejections.",
+    )
+    held_for_options: Optional[StrictStr] = Field(
+        default=None,
+        description="Position quantity held for options. Present only on insufficient-quantity rejections, and only when that hold is positive.",
+    )
+    held_for_orders: Optional[StrictStr] = Field(
+        default=None,
+        description="Position quantity held by open orders. Present only on insufficient-quantity rejections.",
+    )
+    message: StrictStr = Field(description="Human-readable reason for the rejection.")
+    symbol: Optional[StrictStr] = Field(
+        default=None,
+        description="Symbol the rejection applies to. Set on insufficient-quantity rejections and on some other order rejections, such as admin trading restrictions.",
+    )
 
 
 class CommonAcatActivityV2(ValidateBaseModel):
@@ -992,6 +1040,11 @@ class CommonSDIVActivityV2(ValidateBaseModel):
     CommonSDIVActivityV2
     """
 
+    additional_rate: Optional[StrictStr] = Field(
+        default=None,
+        description='Additional shares received per share held, as a decimal string. A 5% stock dividend is "0.05". Equal to `rate` minus 1. Omitted when `rate` is unavailable. ',
+        json_schema_extra={"examples": ["0.05"]},
+    )
     cusip: StrictStr = Field(
         description="The CUSIP of the security involved with the activity"
     )
@@ -1004,7 +1057,9 @@ class CommonSDIVActivityV2(ValidateBaseModel):
     payable_date: Optional[date] = Field(
         default=None, description="The payable_date for this corporate action"
     )
-    rate: StrictStr = Field(description="Dividend rate per share")
+    rate: StrictStr = Field(
+        description='Post-distribution share ratio. A 5% stock dividend is "1.05" (one share held plus the additional shares). '
+    )
     record_date: Optional[date] = Field(
         default=None, description="The record_date for this corporate action"
     )
@@ -1311,8 +1366,10 @@ class Error(ValidateBaseModel):
     Error
     """
 
-    code: Union[StrictFloat, StrictInt]
-    message: StrictStr
+    code: Union[StrictFloat, StrictInt] = Field(
+        description="Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several errors can share the same code, so check `message` for the specific reason."
+    )
+    message: StrictStr = Field(description="Human-readable reason for the rejection.")
 
 
 class ErrorResponse(ValidateBaseModel):
@@ -1365,7 +1422,7 @@ class FEEActivityV2(ValidateBaseModel):
     )
     parent_id: Optional[UUID] = Field(
         default=None,
-        description="The parent transaction's ID. Present for fees with a one-to-one relationship to a parent trade (e.g. COM). Omitted for volume-based or bulk fees charged across multiple trades for a period (e.g. REG, TAF, CAT, ORF, NRV, NRC, BSWP) and for LOC fees that are not linked to a parent transaction.",
+        description="The parent transaction's ID. Present for fees with a one-to-one relationship to a parent trade (e.g. COM). Omitted for volume-based or bulk fees charged across multiple trades for a period (e.g. REG, TAF, CAT, ORF, NRV, NRC, BSWP), for transfer fees (ACATSOUT, DTCCOUT), and for LOC fees that are not linked to a parent transaction.",
     )
     swap_rate: Optional[StrictStr] = Field(
         default=None,
@@ -1850,7 +1907,7 @@ class NonTradeActivities(ValidateBaseModel):
 
     activity_sub_type: Optional[StrictStr] = Field(
         default=None,
-        description="Represents a more specific classification to the `activity_type`. This field is optional and may not always be populated, depending on the activity type and the available data. Each `activity_type` has a set of valid `activity_sub_type` values.  Full mapping of `activity_type` to `activity_sub_type`:  - **CGD**: Capital Gains Distribution activity sub-types:   - **LTCG**: Long-Term Capital Gain   - **STCG**: Short-Term Capital Gain  - **DIV**: Dividend activity sub-types:   - **CDIV**: Cash Dividend   - **ROC**: Return of Capital   - **SDIV**: Stock Dividend   - **SPD**: Substitute Payment In Lieu Of Dividend  - **FEE**: Fee-related activity sub-types:   - **REG**: Regulatory Fee   - **TAF**: Trading Activity Fee   - **LCT**: Local Currency Trading Fee   - **ORF**: Options Regulatory Fee   - **OCC**: Options Clearing Corporation Fee   - **NRC**: Non-Retail Commission Fee   - **NRV**: Non-Retail Venue Fee   - **COM**: Commission   - **CAT**: Consolidated Audit Trail Fee  - **INT**: Interest-related activity sub-types:   - **MGN**: Margin Interest   - **CDT**: Credit Interest   - **SWP**: Sweep Interest   - **QII**: Qualified Interest   - **FI**: Fixed Income Interest (coupon or accrued)  - **MA**: Merger and Acquisition activity sub-types:   - **CMA**: Cash Merger   - **SMA**: Stock Merger   - **SCMA**: Stock & Cash Merger  - **NC**: Name Change activity sub types   - **SNC**: Symbol Name Change   - **CNC**: CUSIP Name Change   - **SCNC**: Symbol & CUSIP Name Change  - **OPCA**: Option Corporate Action activity sub-types:   - **DIV.CDIV**: Cash Dividend   - **DIV.ROC**: Return of Capital   - **DIV.SDIV**: Stock Dividend   - **MA.CMA**: Cash Merger   - **MA.SMA**: Stock Merger   - **MA.SCMA**: Stock & Cash Merger   - **NC.CNC**: CUSIP Name Change   - **NC.SNC**: Symbol Name Change   - **NC.SCNC**: Symbol & CUSIP Name Change   - **SPIN**: Spin-off   - **SPLIT.FSPLIT**: Forward Stock Split   - **SPLIT.RSPLIT**: Reverse Stock Split   - **SPLIT.USPLIT**: Unit Split  - **REO**: Reorganization activity sub-types   - **REOS**: Stock only (1 or more stock legs)   - **REOC**: Cash only (1 cash leg)   - **REOSC**: Stock and cash  - **REORG**: Activity sub-types:   - **WRM**: Worthless Removal  - **SPLIT**: Stock Split activity sub-types:   - **FSPLIT**: Forward Stock Split   - **RSPLIT**: Reverse Stock Split   - **USPLIT**: Unit Split  - **VOF**: Voluntary Offering activity sub-types:   - **VTND**: Tender Offer   - **VWRT**: Warrant Exercise   - **VRGT**: Rights Offer   - **VEXH**: Exchange Offer  - **WH**: Withholding activity sub-types:   - **SWH**: State Withholding   - **FWH**: Federal Withholding   - **SLWH**: Sales Withholding",
+        description="Represents a more specific classification to the `activity_type`. This field is optional and may not always be populated, depending on the activity type and the available data. Each `activity_type` has a set of valid `activity_sub_type` values.  This field is a free-form string rather than a closed enum: sub-type codes originate from several upstream clearing, corporate-action, and international-fee systems, and new codes can appear without a corresponding API change. The mapping below documents the sub-types known at the time of writing; it is not guaranteed to be exhaustive.  Full mapping of `activity_type` to `activity_sub_type`:  - **CGD**: Capital Gains Distribution activity sub-types:   - **LTCG**: Long-Term Capital Gain   - **STCG**: Short-Term Capital Gain  - **DIV**: Dividend activity sub-types:   - **CDIV**: Cash Dividend   - **ROC**: Return of Capital   - **SDIV**: Stock Dividend   - **SPD**: Substitute Payment In Lieu Of Dividend  - **FEE**: Fee-related activity sub-types:   - **REG**: Regulatory Fee   - **TAF**: Trading Activity Fee   - **LCT**: Local Currency Trading Fee   - **ORF**: Options Regulatory Fee   - **OCC**: Options Clearing Corporation Fee   - **NRC**: Non-Retail Commission Fee   - **NRV**: Non-Retail Venue Fee   - **COM**: Commission   - **CAT**: Consolidated Audit Trail Fee   - **ICF**: Index Contract Fee   - **EPI**: Exchange Proprietary Fee   - **ACATSOUT**: ACATS Transfer Out Fee   - **DTCCOUT**: DTC Transfer Out Fee    Older transfer fees can have no sub-type, and a fee booked manually   can carry a transfer sub-type that does not match its transfer.  - **INT**: Interest-related activity sub-types:   - **MGN**: Margin Interest   - **CDT**: Credit Interest   - **SWP**: Sweep Interest   - **QII**: Qualified Interest   - **FI**: Fixed Income Interest (coupon or accrued)  - **MA**: Merger and Acquisition activity sub-types:   - **CMA**: Cash Merger   - **SMA**: Stock Merger   - **SCMA**: Stock & Cash Merger  - **NC**: Name Change activity sub types   - **SNC**: Symbol Name Change   - **CNC**: CUSIP Name Change   - **SCNC**: Symbol & CUSIP Name Change  - **OPCA**: Option Corporate Action activity sub-types:   - **DIV.CDIV**: Cash Dividend   - **DIV.ROC**: Return of Capital   - **DIV.SDIV**: Stock Dividend   - **MA.CMA**: Cash Merger   - **MA.SMA**: Stock Merger   - **MA.SCMA**: Stock & Cash Merger   - **NC.CNC**: CUSIP Name Change   - **NC.SNC**: Symbol Name Change   - **NC.SCNC**: Symbol & CUSIP Name Change   - **SPIN**: Spin-off   - **SPLIT.FSPLIT**: Forward Stock Split   - **SPLIT.RSPLIT**: Reverse Stock Split   - **SPLIT.USPLIT**: Unit Split  - **REO**: Reorganization activity sub-types   - **REOS**: Stock only (1 or more stock legs)   - **REOC**: Cash only (1 cash leg)   - **REOSC**: Stock and cash  - **REORG**: Activity sub-types:   - **WRM**: Worthless Removal  - **SPLIT**: Stock Split activity sub-types:   - **FSPLIT**: Forward Stock Split   - **RSPLIT**: Reverse Stock Split   - **USPLIT**: Unit Split  - **VOF**: Voluntary Offering activity sub-types:   - **VTND**: Tender Offer   - **VWRT**: Warrant Exercise   - **VRGT**: Rights Offer   - **VEXH**: Exchange Offer  - **WH**: Withholding activity sub-types:   - **SWH**: State Withholding   - **FWH**: Federal Withholding   - **SLWH**: Sales Withholding",
     )
     activity_type: Optional[ActivityType] = None
     created_at: Optional[datetime] = Field(
@@ -1921,6 +1978,11 @@ class OPASNActivityV2(ValidateBaseModel):
     Option assignment
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -1932,11 +1994,6 @@ class OPASNActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPCSHActivityV2(ValidateBaseModel):
@@ -1944,6 +2001,11 @@ class OPCSHActivityV2(ValidateBaseModel):
     Option cash deliverable for non-standard contracts
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -1955,11 +2017,6 @@ class OPCSHActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPEXCActivityV2(ValidateBaseModel):
@@ -1967,6 +2024,11 @@ class OPEXCActivityV2(ValidateBaseModel):
     Option exercise
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -1978,11 +2040,6 @@ class OPEXCActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPEXPActivityV2(ValidateBaseModel):
@@ -1990,6 +2047,11 @@ class OPEXPActivityV2(ValidateBaseModel):
     Option expiry
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -2001,11 +2063,6 @@ class OPEXPActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OPTRDActivityV2(ValidateBaseModel):
@@ -2013,6 +2070,11 @@ class OPTRDActivityV2(ValidateBaseModel):
     Trading activity that is paired with the assignment/exercise
     """
 
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
     contract_symbol: Optional[StrictStr] = Field(
         default=None,
         description="The contract symbol of the security involved with the activity",
@@ -2024,11 +2086,6 @@ class OPTRDActivityV2(ValidateBaseModel):
         default=None,
         description="The symbol of the security involved with the activity",
     )
-    group_id: Optional[UUID] = Field(
-        default=None,
-        description="Optional group ID which can help grouping together related activities",
-    )
-    system_date: date = Field(description="The date when the activity was booked")
 
 
 class OpcaCDIVActivityV2(ValidateBaseModel):
@@ -2092,6 +2149,70 @@ class OpcaCDIVActivityV2(ValidateBaseModel):
     symbol: StrictStr = Field(
         description="The symbol of the security involved with the activity"
     )
+
+
+class OpcaCGDActivityV2(ValidateBaseModel):
+    """
+    Options corporate action of capital gains distributions. Used for both Long-Term (`CGD.LTCG`) and Short-Term (`CGD.STCG`) sub-types; `CGD.STCG` is emitted only when the distribution has no long-term leg. `rate` is the combined (LTCG + STCG) per-share rate; `long_term_rate` and `short_term_rate` carry the individual legs when present.
+    """
+
+    group_id: Optional[UUID] = Field(
+        default=None,
+        description="Optional group ID which can help grouping together related activities",
+    )
+    system_date: date = Field(description="The date when the activity was booked")
+    ca_id: Optional[UUID] = Field(
+        default=None, description="The unique identifier for this corporate action"
+    )
+    position_date: date = Field(
+        description="The position_date for this corporate action"
+    )
+    reorg_id: Optional[StrictStr] = Field(
+        default=None,
+        description="The reorg identifier, if present in the source corporate action definition",
+    )
+    new_contract_symbol: StrictStr = Field(description="The new contract symbol")
+    new_qty: Optional[StrictStr] = Field(
+        default=None,
+        description="used when the old contract's quantity is not equal to the new contract's quantity. Mutually exclusive with 'qty'.",
+    )
+    old_contract_symbol: StrictStr = Field(description="The old contract symbol")
+    old_qty: Optional[StrictStr] = Field(
+        default=None,
+        description="used when the old contract's quantity is not equal to the new contract's quantity. Mutually exclusive with 'qty'.",
+    )
+    qty: Optional[StrictStr] = Field(
+        default=None,
+        description="used when the old contract's quantity is equal to the new contract's quantity. Mutually exclusive with 'old_qty' and 'new_qty'",
+    )
+    cusip: StrictStr = Field(description="The CUSIP of the underlying security")
+    ex_date: Optional[date] = Field(
+        default=None,
+        description="The ex_date for the underlying capital gains distribution",
+    )
+    isin: Optional[StrictStr] = Field(
+        default=None, description="The ISIN of the underlying security, when applicable"
+    )
+    long_term_rate: Optional[StrictStr] = Field(
+        default=None,
+        description="Long-term capital gains distribution rate per share, when applicable",
+    )
+    payable_date: Optional[date] = Field(
+        default=None,
+        description="The payable_date for the underlying capital gains distribution",
+    )
+    rate: StrictStr = Field(
+        description="Combined per-share capital-gains rate (LTCG + STCG). By default this is the strike reduction applied to the option contract; the adjusted strike is reflected in `new_contract_symbol`."
+    )
+    record_date: Optional[date] = Field(
+        default=None,
+        description="The record_date for the underlying capital gains distribution",
+    )
+    short_term_rate: Optional[StrictStr] = Field(
+        default=None,
+        description="Short-term capital gains distribution rate per share, when applicable",
+    )
+    symbol: StrictStr = Field(description="The symbol of the underlying security")
 
 
 class OpcaFSPLITActivityV2(ValidateBaseModel):
@@ -2358,6 +2479,11 @@ class OpcaSDIVActivityV2(ValidateBaseModel):
         default=None,
         description="used when the old contract's quantity is equal to the new contract's quantity. Mutually exclusive with 'old_qty' and 'new_qty'",
     )
+    additional_rate: Optional[StrictStr] = Field(
+        default=None,
+        description='Additional shares received per share held, as a decimal string. A 5% stock dividend is "0.05". Equal to `rate` minus 1. Omitted when `rate` is unavailable. ',
+        json_schema_extra={"examples": ["0.05"]},
+    )
     cusip: StrictStr = Field(
         description="The CUSIP of the security involved with the activity"
     )
@@ -2370,7 +2496,9 @@ class OpcaSDIVActivityV2(ValidateBaseModel):
     payable_date: Optional[date] = Field(
         default=None, description="The payable_date for this corporate action"
     )
-    rate: StrictStr = Field(description="Dividend rate per share")
+    rate: StrictStr = Field(
+        description='Post-distribution share ratio. A 5% stock dividend is "1.05" (one share held plus the additional shares). '
+    )
     record_date: Optional[date] = Field(
         default=None, description="The record_date for this corporate action"
     )
@@ -2677,13 +2805,21 @@ class Order(ModelWithID):
         default=None,
         description="Asset ID (For options this represents the option contract ID)",
     )
+    broker_reason: Optional[BrokerReason] = Field(
+        default=None,
+        description="Why Alpaca initiated the order. Set only when `origin` is `broker`; otherwise `null`.",
+    )
     canceled_at: Optional[datetime] = None
     client_order_id: Optional[Annotated[str, Field(strict=True, max_length=128)]] = (
         Field(default=None, description="Client unique order ID")
     )
     created_at: Optional[datetime] = None
+    event_outcome: Optional[EventOutcome] = None
     expired_at: Optional[datetime] = None
-    expires_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = Field(
+        default=None,
+        description="When the order expires. Set on every order. For `gtd`, this is the `expires_at` from the request. For other time in force values, Alpaca sets it from the time in force and the asset's trading session.",
+    )
     extended_hours: Optional[StrictBool] = Field(
         default=None,
         description="If true, eligible for execution outside regular trading hours.",
@@ -2717,7 +2853,11 @@ class Order(ModelWithID):
     )
     order_class: Optional[OrderClass] = None
     order_type: Optional[StrictStr] = Field(
-        default=None, description='Deprecated in favour of the field "type" '
+        default=None, description='Deprecated in favour of the field "type".'
+    )
+    origin: Optional[Origin] = Field(
+        default=None,
+        description="Who initiated the order. `null` for orders created before this field was introduced.",
     )
     position_intent: Optional[PositionIntent] = None
     qty: Optional[Annotated[str, Field(min_length=1, strict=True)]] = Field(
@@ -2766,6 +2906,10 @@ class OrderLeg(ValidateBaseModel):
         default=None,
         description="Asset ID (For options this represents the option contract ID)",
     )
+    broker_reason: Optional[BrokerReason] = Field(
+        default=None,
+        description="Why Alpaca initiated the order. Set only when `origin` is `broker`; otherwise `null`.",
+    )
     canceled_at: Optional[datetime] = None
     client_order_id: Optional[Annotated[str, Field(strict=True, max_length=128)]] = (
         Field(default=None, description="Client unique order ID")
@@ -2805,7 +2949,11 @@ class OrderLeg(ValidateBaseModel):
     )
     order_class: Optional[OrderClass] = None
     order_type: Optional[StrictStr] = Field(
-        default=None, description='Deprecated in favour of the field "type" '
+        default=None, description='Deprecated in favour of the field "type".'
+    )
+    origin: Optional[Origin] = Field(
+        default=None,
+        description="Who initiated the order. `null` for orders created before this field was introduced.",
     )
     position_intent: Optional[PositionIntent] = None
     qty: Optional[Annotated[str, Field(min_length=1, strict=True)]] = Field(
@@ -2873,11 +3021,13 @@ class PortfolioHistory(ValidateBaseModel):
 
 class PortfolioHistoryError(ValidateBaseModel):
     """
-    PortfolioHistoryError
+    Error returned by the portfolio history endpoint.
     """
 
-    code: StrictInt
-    message: StrictStr
+    code: StrictInt = Field(json_schema_extra={"examples": [40010001]})
+    message: StrictStr = Field(
+        json_schema_extra={"examples": ['query: "timeframe": invalid value: "2Min"']}
+    )
 
 
 class Position(ValidateBaseModel):
@@ -2906,6 +3056,7 @@ class Position(ValidateBaseModel):
     current_price: Annotated[str, Field(min_length=1, strict=True)] = Field(
         description="Current asset price per share"
     )
+    event_outcome: Optional[EventOutcome] = None
     exchange: ExchangeForPosition
     lastday_price: Annotated[str, Field(min_length=1, strict=True)] = Field(
         description="Last day's asset price per share based on the closing value of the last trading day"
@@ -2950,9 +3101,11 @@ class Position(ValidateBaseModel):
 class PositionClosedResponse(ValidateBaseModel):
     """
     Represents the result of asking the api to close a position.
+
+    When `status` is 200, `body` is the Order used to close out the position. For any other `status`, `body` is the error object describing why the close was rejected.
     """
 
-    body: Optional[Order] = None
+    body: Optional[PositionClosedResponseBody] = None
     status: StrictInt = Field(
         description="HTTP status code for the attempt to close this position"
     )
@@ -3201,6 +3354,11 @@ class SDIVActivityV2(ValidateBaseModel):
         default=None,
         description="The reorg identifier, if present in the source corporate action definition",
     )
+    additional_rate: Optional[StrictStr] = Field(
+        default=None,
+        description='Additional shares received per share held, as a decimal string. A 5% stock dividend is "0.05". Equal to `rate` minus 1. Omitted when `rate` is unavailable. ',
+        json_schema_extra={"examples": ["0.05"]},
+    )
     cusip: StrictStr = Field(
         description="The CUSIP of the security involved with the activity"
     )
@@ -3213,7 +3371,9 @@ class SDIVActivityV2(ValidateBaseModel):
     payable_date: Optional[date] = Field(
         default=None, description="The payable_date for this corporate action"
     )
-    rate: StrictStr = Field(description="Dividend rate per share")
+    rate: StrictStr = Field(
+        description='Post-distribution share ratio. A 5% stock dividend is "1.05" (one share held plus the additional shares). '
+    )
     record_date: Optional[date] = Field(
         default=None, description="The record_date for this corporate action"
     )
@@ -3327,6 +3487,10 @@ class TokenizationMintResponse(ValidateBaseModel):
     TokenizationMintResponse
     """
 
+    client_request_id: Optional[StrictStr] = Field(
+        default=None,
+        description="The `client_request_id` supplied on the mint request. Omitted when none was supplied.",
+    )
     created_at: datetime
     issuer: TokenizationIssuer
     network: TokenizationNetwork
@@ -3346,6 +3510,11 @@ class TokenizationRequest(ValidateBaseModel):
     TokenizationRequest
     """
 
+    account: Optional[StrictStr] = Field(
+        default=None,
+        description="**Deprecation notice:** Use `client_account_id` instead.  Since: 2026-07-15 Sunset: 2027-02-28  ---  Alpaca account ID associated with this tokenization request.",
+        json_schema_extra={"examples": ["06b9d76e-1733-460c-844e-48d1ae0f10c3"]},
+    )
     client_account_id: Optional[UUID] = Field(
         default=None,
         description="Alpaca account UUID of the Authorized Participant associated with this tokenization request",
@@ -3368,6 +3537,11 @@ class TokenizationRequest(ValidateBaseModel):
         default=None, description="Fees charged for this tokenization request"
     )
     issuer: TokenizationIssuer
+    issuer_account: Optional[StrictStr] = Field(
+        default=None,
+        description="**Deprecation notice:** Use `client_external_account_id` instead.  Since: 2026-07-15 Sunset: 2027-02-28  ---  Issuer's account ID associated with this tokenization request.",
+        json_schema_extra={"examples": ["AP-EXT-001"]},
+    )
     issuer_request_id: Optional[StrictStr] = Field(
         default=None,
         description="Unique identifier of the tokenization request set by the issuer",
@@ -3434,7 +3608,7 @@ class TradingActivities(ValidateBaseModel):
         default=None,
         description="The number of shares involved in the trade execution.",
     )
-    side: Optional[StrictStr] = Field(default=None, description="buy or sell")
+    side: Optional[TradingActivitiesSide] = None
     symbol: Optional[StrictStr] = Field(
         default=None,
         description="The symbol of the security being traded.",
@@ -3756,7 +3930,9 @@ class WarrantExerciseElectionActivityV2(ValidateBaseModel):
 
 class Watchlist(ModelWithID):
     """
-    The watchlist API provides CRUD operation for the account's watchlist. An account can have multiple watchlists and each is uniquely identified by id but can also be addressed by user-defined name. Each watchlist is an ordered list of assets.
+    The watchlist API provides CRUD operation for the account's watchlist. An account can have multiple watchlists and each is uniquely identified by id but can also be addressed by user-defined name. Each watchlist is an ordered list of assets and option contracts.
+
+    An option contract item has class `us_option`, its contract ID as `id`, and an empty `exchange`. Only `symbol`, `name`, `status` and `tradable` describe the contract; the other asset fields are either omitted or returned with placeholder values (`false`, `0`, `"0"` or `[]`) and do not apply to options. Expired contracts are left out of the list.
     """
 
     account_id: UUID = Field(description="account ID")
@@ -3842,6 +4018,7 @@ ActivityV2DetailNTA = Union[
     OPEXPActivityV2,
     OPTRDActivityV2,
     OpcaCDIVActivityV2,
+    OpcaCGDActivityV2,
     OpcaFSPLITActivityV2,
     OpcaMAActivityV2,
     OpcaNCActivityV2,
@@ -3871,6 +4048,9 @@ GetAccountActivities200ResponseInner = Union[NonTradeActivities, TradingActiviti
 GetAccountActivitiesByActivityType200ResponseInner = Union[
     NonTradeActivities, TradingActivities
 ]
+
+
+PositionClosedResponseBody = Union[ClosePositionError, Order]
 
 
 TravelRuleErrorResponse = Union[TravelRuleValidationError, WalletError]

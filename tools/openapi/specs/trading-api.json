@@ -1,11 +1,58 @@
 {
   "components": {
     "examples": {
+      "ActivityEventV2FeeACATSOUT": {
+        "description": "The event sent when the account is charged the fee for an ACATS transfer out.",
+        "summary": "Fee for an ACATS transfer out",
+        "value": [
+          {
+            "activity_subtype": "ACATSOUT",
+            "activity_type": "FEE",
+            "at": "2026-12-07T21:04:00.512126Z",
+            "currency": "USD",
+            "details": {
+              "system_date": "2026-12-07"
+            },
+            "event_id": "01M99545003M7W8X2R4N6HJD1E",
+            "executed_at": "2026-12-07T21:04:00.512126Z",
+            "net_amount": "-100",
+            "price": "0",
+            "qty": "0",
+            "ref_id": "62cad0d5-7f4a-40d6-9f50-926675571a3d",
+            "settle_date": "2026-12-07",
+            "status": "executed"
+          }
+        ]
+      },
+      "ActivityEventV2FeeDTCCOUT": {
+        "description": "The event sent when the account is charged the fee for a DTC transfer out.",
+        "summary": "Fee for a DTC transfer out",
+        "value": [
+          {
+            "activity_subtype": "DTCCOUT",
+            "activity_type": "FEE",
+            "at": "2026-12-07T21:06:30.118274Z",
+            "currency": "USD",
+            "details": {
+              "system_date": "2026-12-07"
+            },
+            "event_id": "01M9958Q368K2P6S9T3Q7MBC5F",
+            "executed_at": "2026-12-07T21:06:30.118274Z",
+            "net_amount": "-50",
+            "price": "0",
+            "qty": "0",
+            "ref_id": "8f14e45f-ceea-4c67-9a3b-2f0a1c9d7e21",
+            "settle_date": "2026-12-07",
+            "status": "executed"
+          }
+        ]
+      },
       "BracketOrderResponse": {
         "description": "A `bracket` order returned with its legs. The entry order and both legs share one `group_id`, and `group_role` identifies each order.",
         "value": {
           "asset_class": "us_equity",
           "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+          "broker_reason": null,
           "canceled_at": null,
           "client_order_id": "5c2e8f1a-9d4b-4a7e-8c3f-6b1d0e9a2f47",
           "created_at": "2026-09-28T14:30:12.418372Z",
@@ -23,6 +70,7 @@
             {
               "asset_class": "us_equity",
               "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+              "broker_reason": null,
               "canceled_at": null,
               "client_order_id": "2d7e9b41-5f3a-4c8e-a1b6-9e0d3c7f2a58",
               "created_at": "2026-09-28T14:30:12.418372Z",
@@ -41,6 +89,7 @@
               "notional": null,
               "order_class": "bracket",
               "order_type": "limit",
+              "origin": "client",
               "position_intent": "sell_to_close",
               "qty": "10",
               "replaced_at": null,
@@ -62,6 +111,7 @@
             {
               "asset_class": "us_equity",
               "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+              "broker_reason": null,
               "canceled_at": null,
               "client_order_id": "8a4c1f6e-3b9d-4e2a-b7c5-1f0e9d8a6b34",
               "created_at": "2026-09-28T14:30:12.418372Z",
@@ -80,6 +130,7 @@
               "notional": null,
               "order_class": "bracket",
               "order_type": "stop",
+              "origin": "client",
               "position_intent": "sell_to_close",
               "qty": "10",
               "replaced_at": null,
@@ -103,6 +154,7 @@
           "notional": null,
           "order_class": "bracket",
           "order_type": "limit",
+          "origin": "client",
           "position_intent": "buy_to_open",
           "qty": "10",
           "replaced_at": null,
@@ -122,10 +174,54 @@
           "updated_at": "2026-09-28T14:30:12.418372Z"
         }
       },
+      "CryptoOrderListResponse": {
+        "description": "A list with one open limit order for a crypto pair.",
+        "value": [
+          {
+            "asset_class": "crypto",
+            "asset_id": "a1733398-6acc-4e92-af24-0d0667f78713",
+            "broker_reason": null,
+            "canceled_at": null,
+            "client_order_id": "5b5d3d67-06ad-4ffa-af65-a117d0fc5a59",
+            "created_at": "2023-12-12T22:36:51.337711497Z",
+            "expired_at": null,
+            "extended_hours": false,
+            "failed_at": null,
+            "filled_at": null,
+            "filled_avg_price": null,
+            "filled_qty": "0",
+            "hwm": null,
+            "id": "38e482f3-79a8-4f75-a057-f07a1ec6a397",
+            "legs": null,
+            "limit_price": "2100",
+            "notional": null,
+            "order_class": "",
+            "order_type": "limit",
+            "origin": "client",
+            "qty": "0.02",
+            "replaced_at": null,
+            "replaced_by": null,
+            "replaces": null,
+            "side": "buy",
+            "source": null,
+            "status": "pending_new",
+            "stop_price": null,
+            "submitted_at": "2023-12-12T22:36:51.313261061Z",
+            "subtag": null,
+            "symbol": "ETH/USD",
+            "time_in_force": "gtc",
+            "trail_percent": null,
+            "trail_price": null,
+            "type": "limit",
+            "updated_at": "2023-12-12T22:36:51.337754768Z"
+          }
+        ]
+      },
       "CryptoOrderResponse": {
         "value": {
           "asset_class": "crypto",
           "asset_id": "a1733398-6acc-4e92-af24-0d0667f78713",
+          "broker_reason": null,
           "canceled_at": null,
           "client_order_id": "5b5d3d67-06ad-4ffa-af65-a117d0fc5a59",
           "created_at": "2023-12-12T22:36:51.337711497Z",
@@ -142,6 +238,7 @@
           "notional": null,
           "order_class": "",
           "order_type": "limit",
+          "origin": "client",
           "qty": "0.02",
           "replaced_at": null,
           "replaced_by": null,
@@ -160,10 +257,54 @@
           "updated_at": "2023-12-12T22:36:51.337754768Z"
         }
       },
+      "EquityOrderListResponse": {
+        "description": "A list with one open limit order for a stock.",
+        "value": [
+          {
+            "asset_class": "us_equity",
+            "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+            "broker_reason": null,
+            "canceled_at": null,
+            "client_order_id": "5680c4bc-9ac1-4a12-a44c-df427ba53032",
+            "created_at": "2023-12-12T22:31:24.668464435Z",
+            "expired_at": null,
+            "extended_hours": false,
+            "failed_at": null,
+            "filled_at": null,
+            "filled_avg_price": null,
+            "filled_qty": "0",
+            "hwm": null,
+            "id": "7b08df51-c1ac-453c-99f9-323a5f075f0d",
+            "legs": null,
+            "limit_price": "150",
+            "notional": null,
+            "order_class": "",
+            "order_type": "limit",
+            "origin": "client",
+            "qty": "2",
+            "replaced_at": null,
+            "replaced_by": null,
+            "replaces": null,
+            "side": "buy",
+            "source": null,
+            "status": "accepted",
+            "stop_price": null,
+            "submitted_at": "2023-12-12T22:31:24.577215743Z",
+            "subtag": null,
+            "symbol": "AAPL",
+            "time_in_force": "gtc",
+            "trail_percent": null,
+            "trail_price": null,
+            "type": "limit",
+            "updated_at": "2023-12-12T22:31:24.668464435Z"
+          }
+        ]
+      },
       "EquityOrderResponse": {
         "value": {
           "asset_class": "us_equity",
           "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+          "broker_reason": null,
           "canceled_at": null,
           "client_order_id": "5680c4bc-9ac1-4a12-a44c-df427ba53032",
           "created_at": "2023-12-12T22:31:24.668464435Z",
@@ -180,6 +321,7 @@
           "notional": null,
           "order_class": "",
           "order_type": "limit",
+          "origin": "client",
           "qty": "2",
           "replaced_at": null,
           "replaced_by": null,
@@ -198,10 +340,95 @@
           "updated_at": "2023-12-12T22:31:24.668464435Z"
         }
       },
+      "EventContractOrderResponse": {
+        "description": "A limit order to buy Yes on an event contract.",
+        "value": {
+          "asset_class": "event_contract",
+          "asset_id": "c3d91a07-5e42-4b88-a1f6-7e0b2c4d8a90",
+          "canceled_at": null,
+          "client_order_id": "4f2c9a10-8e7b-4d61-a3c5-91b0e6d27f48",
+          "created_at": "2026-11-24T15:04:12.418372Z",
+          "event_outcome": "yes",
+          "expired_at": null,
+          "extended_hours": false,
+          "failed_at": null,
+          "filled_at": null,
+          "filled_avg_price": null,
+          "filled_qty": "0",
+          "hwm": null,
+          "id": "a1c4e8b2-6d3f-4a90-9c17-2b8e5f0d4a61",
+          "legs": null,
+          "limit_price": "0.65",
+          "notional": null,
+          "order_class": "",
+          "order_type": "limit",
+          "position_intent": "buy_to_open",
+          "qty": "10",
+          "replaced_at": null,
+          "replaced_by": null,
+          "replaces": null,
+          "side": "buy",
+          "source": null,
+          "status": "accepted",
+          "stop_price": null,
+          "submitted_at": "2026-11-24T15:04:12.402119Z",
+          "subtag": null,
+          "symbol": "KXFED-26DEC-T4.00",
+          "time_in_force": "day",
+          "trail_percent": null,
+          "trail_price": null,
+          "type": "limit",
+          "updated_at": "2026-11-24T15:04:12.418372Z"
+        }
+      },
+      "IPOOrderListResponse": {
+        "description": "A list with one notional market order for an IPO.",
+        "value": [
+          {
+            "asset_class": "ipo",
+            "asset_id": "9b6c7c1a-9eb2-4d4a-8a3a-1bf4c1d5cbaa",
+            "broker_reason": null,
+            "canceled_at": null,
+            "client_order_id": "0b3a90b6-6b5c-4d83-8c0e-9b3eaf4a8d11",
+            "created_at": "2025-09-15T13:30:42.117344821Z",
+            "expired_at": null,
+            "extended_hours": false,
+            "failed_at": null,
+            "filled_at": null,
+            "filled_avg_price": null,
+            "filled_qty": "0",
+            "hwm": null,
+            "id": "5e2a8f1a-9c10-4d3a-8c64-7f59c1d18c11",
+            "legs": null,
+            "limit_price": null,
+            "notional": "500",
+            "order_class": "",
+            "order_type": "market",
+            "origin": "client",
+            "qty": null,
+            "replaced_at": null,
+            "replaced_by": null,
+            "replaces": null,
+            "side": "buy",
+            "source": null,
+            "status": "accepted",
+            "stop_price": null,
+            "submitted_at": "2025-09-15T13:30:42.094518219Z",
+            "subtag": null,
+            "symbol": "FI111225",
+            "time_in_force": "gtc",
+            "trail_percent": null,
+            "trail_price": null,
+            "type": "market",
+            "updated_at": "2025-09-15T13:30:42.117344821Z"
+          }
+        ]
+      },
       "IPOOrderResponse": {
         "value": {
           "asset_class": "ipo",
           "asset_id": "9b6c7c1a-9eb2-4d4a-8a3a-1bf4c1d5cbaa",
+          "broker_reason": null,
           "canceled_at": null,
           "client_order_id": "0b3a90b6-6b5c-4d83-8c0e-9b3eaf4a8d11",
           "created_at": "2025-09-15T13:30:42.117344821Z",
@@ -218,6 +445,7 @@
           "notional": "500",
           "order_class": "",
           "order_type": "market",
+          "origin": "client",
           "qty": null,
           "replaced_at": null,
           "replaced_by": null,
@@ -236,10 +464,137 @@
           "updated_at": "2025-09-15T13:30:42.117344821Z"
         }
       },
+      "MultilegOptionsOrderListResponse": {
+        "description": "A list with one filled multi-leg (`mleg`) options order and its legs. The parent order has no single asset or side, so its `asset_id`, `symbol`, `asset_class` and `side` are empty strings. Each leg carries its own. The legs' `type` is an empty string, because the legs use the parent's `type`.",
+        "value": [
+          {
+            "asset_class": "",
+            "asset_id": "",
+            "broker_reason": null,
+            "canceled_at": null,
+            "client_order_id": "646b1fe6-b212-4f54-94c6-429e7bcdee04",
+            "created_at": "2024-12-10T16:15:53.677230742Z",
+            "expired_at": null,
+            "extended_hours": false,
+            "failed_at": null,
+            "filled_at": "2024-12-10T16:15:53.694Z",
+            "filled_avg_price": "1.28",
+            "filled_qty": "1",
+            "hwm": null,
+            "id": "83f37e9f-6b1f-49ed-8fc6-3e6af716323f",
+            "legs": [
+              {
+                "asset_class": "us_option",
+                "asset_id": "f0ea14b2-8a49-4e9b-89d1-894c6e518a76",
+                "broker_reason": null,
+                "canceled_at": null,
+                "client_order_id": "cc8cc104-fe43-476c-b25c-f62650fb73f9",
+                "created_at": "2024-12-10T16:15:53.677230742Z",
+                "expired_at": null,
+                "expires_at": "2024-12-10T21:00:00Z",
+                "extended_hours": false,
+                "failed_at": null,
+                "filled_at": "2024-12-10T16:15:53.694Z",
+                "filled_avg_price": "0.43",
+                "filled_qty": "3",
+                "hwm": null,
+                "id": "df4ff24a-c58a-4e37-8b9f-ef32b83a11f2",
+                "legs": null,
+                "limit_price": null,
+                "notional": null,
+                "order_class": "mleg",
+                "order_type": "",
+                "origin": "client",
+                "position_intent": "buy_to_open",
+                "qty": "3",
+                "ratio_qty": "3",
+                "replaced_at": null,
+                "replaced_by": null,
+                "replaces": null,
+                "side": "buy",
+                "source": null,
+                "status": "filled",
+                "stop_price": null,
+                "submitted_at": "2024-12-10T16:15:53.684952901Z",
+                "subtag": null,
+                "symbol": "AAPL241213C00250000",
+                "time_in_force": "day",
+                "trail_percent": null,
+                "trail_price": null,
+                "type": "",
+                "updated_at": "2024-12-10T16:15:53.725091158Z"
+              },
+              {
+                "asset_class": "us_option",
+                "asset_id": "f89940db-eeb1-46e6-8f9b-bb1f27a0b395",
+                "broker_reason": null,
+                "canceled_at": null,
+                "client_order_id": "0bd2d36d-4af2-4dfb-8418-333a5d5026fa",
+                "created_at": "2024-12-10T16:15:53.677230742Z",
+                "expired_at": null,
+                "expires_at": "2024-12-10T21:00:00Z",
+                "extended_hours": false,
+                "failed_at": null,
+                "filled_at": "2024-12-10T16:15:53.694Z",
+                "filled_avg_price": "0.01",
+                "filled_qty": "1",
+                "hwm": null,
+                "id": "ecd91110-c34d-4e9d-a7bf-a9c27c40f8b5",
+                "legs": null,
+                "limit_price": null,
+                "notional": null,
+                "order_class": "mleg",
+                "order_type": "",
+                "origin": "client",
+                "position_intent": "sell_to_open",
+                "qty": "1",
+                "ratio_qty": "1",
+                "replaced_at": null,
+                "replaced_by": null,
+                "replaces": null,
+                "side": "sell",
+                "source": null,
+                "status": "filled",
+                "stop_price": null,
+                "submitted_at": "2024-12-10T16:15:53.684952901Z",
+                "subtag": null,
+                "symbol": "AAPL241213C00260000",
+                "time_in_force": "day",
+                "trail_percent": null,
+                "trail_price": null,
+                "type": "",
+                "updated_at": "2024-12-10T16:15:53.708983759Z"
+              }
+            ],
+            "limit_price": "10",
+            "notional": null,
+            "order_class": "mleg",
+            "order_type": "limit",
+            "origin": "client",
+            "qty": "1",
+            "replaced_at": null,
+            "replaced_by": null,
+            "replaces": null,
+            "side": "",
+            "source": null,
+            "status": "filled",
+            "stop_price": null,
+            "submitted_at": "2024-12-10T16:15:53.684952901Z",
+            "subtag": null,
+            "symbol": "",
+            "time_in_force": "day",
+            "trail_percent": null,
+            "trail_price": null,
+            "type": "limit",
+            "updated_at": "2024-12-10T16:15:53.725139688Z"
+          }
+        ]
+      },
       "MultilegOptionsOrderResponse": {
         "value": {
           "asset_class": "",
           "asset_id": "",
+          "broker_reason": null,
           "canceled_at": null,
           "client_order_id": "646b1fe6-b212-4f54-94c6-429e7bcdee04",
           "created_at": "2024-12-10T16:15:53.677230742Z",
@@ -255,6 +610,7 @@
             {
               "asset_class": "us_option",
               "asset_id": "f0ea14b2-8a49-4e9b-89d1-894c6e518a76",
+              "broker_reason": null,
               "canceled_at": null,
               "client_order_id": "cc8cc104-fe43-476c-b25c-f62650fb73f9",
               "created_at": "2024-12-10T16:15:53.677230742Z",
@@ -272,6 +628,7 @@
               "notional": null,
               "order_class": "mleg",
               "order_type": "",
+              "origin": "client",
               "position_intent": "buy_to_open",
               "qty": "3",
               "ratio_qty": "3",
@@ -294,6 +651,7 @@
             {
               "asset_class": "us_option",
               "asset_id": "f89940db-eeb1-46e6-8f9b-bb1f27a0b395",
+              "broker_reason": null,
               "canceled_at": null,
               "client_order_id": "0bd2d36d-4af2-4dfb-8418-333a5d5026fa",
               "created_at": "2024-12-10T16:15:53.677230742Z",
@@ -311,6 +669,7 @@
               "notional": null,
               "order_class": "mleg",
               "order_type": "",
+              "origin": "client",
               "position_intent": "sell_to_open",
               "qty": "1",
               "ratio_qty": "1",
@@ -335,6 +694,7 @@
           "notional": null,
           "order_class": "mleg",
           "order_type": "limit",
+          "origin": "client",
           "qty": "1",
           "replaced_at": null,
           "replaced_by": null,
@@ -353,10 +713,54 @@
           "updated_at": "2024-12-10T16:15:53.725139688Z"
         }
       },
+      "OptionOrderListResponse": {
+        "description": "A list with one open limit order for an option contract.",
+        "value": [
+          {
+            "asset_class": "us_option",
+            "asset_id": "98359ef7-5124-49f3-85ea-5cf02df6defa",
+            "broker_reason": null,
+            "canceled_at": null,
+            "client_order_id": "58cd43a7-029e-457e-b77f-cd4f61f00f2a",
+            "created_at": "2023-12-12T21:35:49.102449524Z",
+            "expired_at": null,
+            "extended_hours": false,
+            "failed_at": null,
+            "filled_at": null,
+            "filled_avg_price": null,
+            "filled_qty": "0",
+            "hwm": null,
+            "id": "30a077fa-96f6-4f20-a052-4b921ee2f243",
+            "legs": null,
+            "limit_price": "10",
+            "notional": null,
+            "order_class": "simple",
+            "order_type": "limit",
+            "origin": "client",
+            "qty": "2",
+            "replaced_at": null,
+            "replaced_by": null,
+            "replaces": null,
+            "side": "buy",
+            "source": null,
+            "status": "pending_new",
+            "stop_price": null,
+            "submitted_at": "2023-12-12T21:35:49.056332248Z",
+            "subtag": null,
+            "symbol": "AAPL250620C00100000",
+            "time_in_force": "day",
+            "trail_percent": null,
+            "trail_price": null,
+            "type": "limit",
+            "updated_at": "2023-12-12T21:35:49.102504673Z"
+          }
+        ]
+      },
       "OptionOrderResponse": {
         "value": {
           "asset_class": "us_option",
           "asset_id": "98359ef7-5124-49f3-85ea-5cf02df6defa",
+          "broker_reason": null,
           "canceled_at": null,
           "client_order_id": "58cd43a7-029e-457e-b77f-cd4f61f00f2a",
           "created_at": "2023-12-12T21:35:49.102449524Z",
@@ -373,6 +777,7 @@
           "notional": null,
           "order_class": "simple",
           "order_type": "limit",
+          "origin": "client",
           "qty": "2",
           "replaced_at": null,
           "replaced_by": null,
@@ -525,7 +930,7 @@
         }
       },
       "market": {
-        "description": "The market identifier. MIC, BIC, or acronym.\n\nAvailable market codes by region:\n\n**United States**\n- `BMO`: Bank of Montreal. US banking calendar (US operations).\n- `BNYM`: The Bank of New York Mellon. US banking calendar.\n- `BOATS`: Blue Ocean Alternative Trading System. US overnight trading.\n- `IEX`: Investors Exchange. US equities.\n- `IEXG`: Investors Exchange. US equities.\n- `NASDAQ`: National Association of Securities Dealers Automated Quotations. US equities.\n- `NYSE`: New York Stock Exchange. US equities.\n- `OCEA`: BlueOcean ATS. US overnight trading.\n- `OPRA`: Options Price Reporting Authority. US options.\n- `OTC`: Over-The-Counter. US OTC equities.\n- `OTCM`: OTC Markets. US OTC equities.\n- `SIFMA`: Securities Industry and Financial Markets Association. US bonds.\n- `XNAS`: NASDAQ. US equities.\n- `XNYS`: New York Stock Exchange. US equities.\n\n**Europe**\n- `CEUX`: Cboe CEUX Europe. European equities (Cboe Netherlands).\n- `CHIX`: Cboe CHIX Europe. European equities (Cboe UK).\n- `ISE`: Euronext Dublin. Irish equities.\n- `LSE`: London Stock Exchange. UK equities.\n- `MTA`: Euronext Milan. Italian equities.\n- `MTAA`: Euronext Milan. Italian equities.\n- `XAMS`: Euronext Amsterdam. Dutch equities.\n- `XBRU`: Euronext Brussels. Belgian equities.\n- `XDUB`: Euronext Dublin. Irish equities.\n- `XETR`: Frankfurt Stock Exchange. German equities.\n- `XETRA`: Frankfurt Stock Exchange. German equities.\n- `XLIS`: Euronext Lisbon. Portuguese equities.\n- `XLON`: London Stock Exchange. UK equities.\n- `XPAR`: Euronext Paris. French equities.\n\n**Asia & Middle East**\n- `HKEX`: Hong Kong Stock Exchange. Hong Kong equities.\n- `JPX`: Japan Exchange Group. Japanese equities.\n- `TADAWUL`: Saudi Stock Exchange. Saudi equities.\n- `XHKG`: Hong Kong Stock Exchange. Hong Kong equities.\n- `XSAU`: Saudi Stock Exchange. Saudi equities.\n- `XTKS`: Japan Exchange Group. Japanese equities.\n",
+        "description": "The market identifier. MIC, BIC, or acronym.\n\nAvailable market codes by region:\n\n**United States**\n- `BMO`: Bank of Montreal. US banking calendar (US operations).\n- `BNYM`: The Bank of New York Mellon. US banking calendar.\n- `BOATS`: Blue Ocean Alternative Trading System. US overnight trading.\n- `BOSS`: Bruce ATS. US overnight and weekend trading.\n- `BRUCE`: Bruce ATS. US overnight and weekend trading.\n- `IEX`: Investors Exchange. US equities.\n- `IEXG`: Investors Exchange. US equities.\n- `NASDAQ`: National Association of Securities Dealers Automated Quotations. US equities.\n- `NYSE`: New York Stock Exchange. US equities.\n- `OCEA`: BlueOcean ATS. US overnight trading.\n- `OPRA`: Options Price Reporting Authority. US options.\n- `OTC`: Over-The-Counter. US OTC equities.\n- `OTCM`: OTC Markets. US OTC equities.\n- `SIFMA`: Securities Industry and Financial Markets Association. US bonds.\n- `XNAS`: NASDAQ. US equities.\n- `XNYS`: New York Stock Exchange. US equities.\n\n**Europe**\n- `CEUX`: Cboe CEUX Europe. European equities (Cboe Netherlands).\n- `CHIX`: Cboe CHIX Europe. European equities (Cboe UK).\n- `ISE`: Euronext Dublin. Irish equities.\n- `LSE`: London Stock Exchange. UK equities.\n- `MTA`: Euronext Milan. Italian equities.\n- `MTAA`: Euronext Milan. Italian equities (segment MIC of `XMIL`).\n- `XAMS`: Euronext Amsterdam. Dutch equities.\n- `XBRU`: Euronext Brussels. Belgian equities.\n- `XCSE`: Nasdaq Copenhagen. Danish equities.\n- `XDUB`: Euronext Dublin. Irish equities.\n- `XETR`: Frankfurt Stock Exchange. German equities.\n- `XETRA`: Frankfurt Stock Exchange. German equities.\n- `XHEL`: Nasdaq Helsinki. Finnish equities.\n- `XLIS`: Euronext Lisbon. Portuguese equities.\n- `XLON`: London Stock Exchange. UK equities.\n- `XMIL`: Borsa Italiana. Italian equities (operating MIC, same calendar as `MTAA`).\n- `XOSL`: Oslo Børs. Norwegian equities.\n- `XPAR`: Euronext Paris. French equities.\n- `XSTO`: Nasdaq Stockholm. Swedish equities.\n\n**Asia & Middle East**\n- `HKEX`: Hong Kong Stock Exchange. Hong Kong equities.\n- `JPX`: Japan Exchange Group. Japanese equities.\n- `KRX`: Korea Exchange. South Korean equities.\n- `TADAWUL`: Saudi Stock Exchange. Saudi equities.\n- `XADS`: Abu Dhabi Securities Exchange. UAE equities.\n- `XDFM`: Dubai Financial Market. UAE equities.\n- `XHKG`: Hong Kong Stock Exchange. Hong Kong equities.\n- `XKRX`: Korea Exchange. South Korean equities.\n- `XSAU`: Saudi Stock Exchange. Saudi equities.\n- `XTKS`: Japan Exchange Group. Japanese equities.\n\n**Global**\n- `FX`: Foreign exchange. 24/5 interbank FX (Sun 17:00 - Fri 17:00 New York).\n",
         "in": "path",
         "name": "market",
         "required": true,
@@ -534,7 +939,7 @@
         }
       },
       "markets": {
-        "description": "Comma-separated list of markets. Available market codes by region:\n\n**United States**\n- `BMO`: Bank of Montreal. US banking calendar (US operations).\n- `BNYM`: The Bank of New York Mellon. US banking calendar.\n- `BOATS`: Blue Ocean Alternative Trading System. US overnight trading.\n- `IEX`: Investors Exchange. US equities.\n- `IEXG`: Investors Exchange. US equities.\n- `NASDAQ`: National Association of Securities Dealers Automated Quotations. US equities.\n- `NYSE`: New York Stock Exchange. US equities.\n- `OCEA`: BlueOcean ATS. US overnight trading.\n- `OPRA`: Options Price Reporting Authority. US options.\n- `OTC`: Over-The-Counter. US OTC equities.\n- `OTCM`: OTC Markets. US OTC equities.\n- `SIFMA`: Securities Industry and Financial Markets Association. US bonds.\n- `XNAS`: NASDAQ. US equities.\n- `XNYS`: New York Stock Exchange. US equities.\n\n**Europe**\n- `CEUX`: Cboe CEUX Europe. European equities (Cboe Netherlands).\n- `CHIX`: Cboe CHIX Europe. European equities (Cboe UK).\n- `ISE`: Euronext Dublin. Irish equities.\n- `LSE`: London Stock Exchange. UK equities.\n- `MTA`: Euronext Milan. Italian equities.\n- `MTAA`: Euronext Milan. Italian equities.\n- `XAMS`: Euronext Amsterdam. Dutch equities.\n- `XBRU`: Euronext Brussels. Belgian equities.\n- `XDUB`: Euronext Dublin. Irish equities.\n- `XETR`: Frankfurt Stock Exchange. German equities.\n- `XETRA`: Frankfurt Stock Exchange. German equities.\n- `XLIS`: Euronext Lisbon. Portuguese equities.\n- `XLON`: London Stock Exchange. UK equities.\n- `XPAR`: Euronext Paris. French equities.\n\n**Asia & Middle East**\n- `HKEX`: Hong Kong Stock Exchange. Hong Kong equities.\n- `JPX`: Japan Exchange Group. Japanese equities.\n- `TADAWUL`: Saudi Stock Exchange. Saudi equities.\n- `XHKG`: Hong Kong Stock Exchange. Hong Kong equities.\n- `XSAU`: Saudi Stock Exchange. Saudi equities.\n- `XTKS`: Japan Exchange Group. Japanese equities.\n",
+        "description": "Comma-separated list of markets. Available market codes by region:\n\n**United States**\n- `BMO`: Bank of Montreal. US banking calendar (US operations).\n- `BNYM`: The Bank of New York Mellon. US banking calendar.\n- `BOATS`: Blue Ocean Alternative Trading System. US overnight trading.\n- `BOSS`: Bruce ATS. US overnight and weekend trading.\n- `BRUCE`: Bruce ATS. US overnight and weekend trading.\n- `IEX`: Investors Exchange. US equities.\n- `IEXG`: Investors Exchange. US equities.\n- `NASDAQ`: National Association of Securities Dealers Automated Quotations. US equities.\n- `NYSE`: New York Stock Exchange. US equities.\n- `OCEA`: BlueOcean ATS. US overnight trading.\n- `OPRA`: Options Price Reporting Authority. US options.\n- `OTC`: Over-The-Counter. US OTC equities.\n- `OTCM`: OTC Markets. US OTC equities.\n- `SIFMA`: Securities Industry and Financial Markets Association. US bonds.\n- `XNAS`: NASDAQ. US equities.\n- `XNYS`: New York Stock Exchange. US equities.\n\n**Europe**\n- `CEUX`: Cboe CEUX Europe. European equities (Cboe Netherlands).\n- `CHIX`: Cboe CHIX Europe. European equities (Cboe UK).\n- `ISE`: Euronext Dublin. Irish equities.\n- `LSE`: London Stock Exchange. UK equities.\n- `MTA`: Euronext Milan. Italian equities.\n- `MTAA`: Euronext Milan. Italian equities (segment MIC of `XMIL`).\n- `XAMS`: Euronext Amsterdam. Dutch equities.\n- `XBRU`: Euronext Brussels. Belgian equities.\n- `XCSE`: Nasdaq Copenhagen. Danish equities.\n- `XDUB`: Euronext Dublin. Irish equities.\n- `XETR`: Frankfurt Stock Exchange. German equities.\n- `XETRA`: Frankfurt Stock Exchange. German equities.\n- `XHEL`: Nasdaq Helsinki. Finnish equities.\n- `XLIS`: Euronext Lisbon. Portuguese equities.\n- `XLON`: London Stock Exchange. UK equities.\n- `XMIL`: Borsa Italiana. Italian equities (operating MIC, same calendar as `MTAA`).\n- `XOSL`: Oslo Børs. Norwegian equities.\n- `XPAR`: Euronext Paris. French equities.\n- `XSTO`: Nasdaq Stockholm. Swedish equities.\n\n**Asia & Middle East**\n- `HKEX`: Hong Kong Stock Exchange. Hong Kong equities.\n- `JPX`: Japan Exchange Group. Japanese equities.\n- `KRX`: Korea Exchange. South Korean equities.\n- `TADAWUL`: Saudi Stock Exchange. Saudi equities.\n- `XADS`: Abu Dhabi Securities Exchange. UAE equities.\n- `XDFM`: Dubai Financial Market. UAE equities.\n- `XHKG`: Hong Kong Stock Exchange. Hong Kong equities.\n- `XKRX`: Korea Exchange. South Korean equities.\n- `XSAU`: Saudi Stock Exchange. Saudi equities.\n- `XTKS`: Japan Exchange Group. Japanese equities.\n\n**Global**\n- `FX`: Foreign exchange. 24/5 interbank FX (Sun 17:00 - Fri 17:00 New York).\n",
         "example": "NYSE,LSE",
         "in": "query",
         "name": "markets",
@@ -606,7 +1011,7 @@
         }
       },
       "500": {
-        "description": "Internal server error. We recommend retrying these later. If the issue persists, please contact us on Slack or on the Community Forum.\n"
+        "description": "Internal server error. We recommend retrying these later. If the issue persists, please contact us on [Slack](https://alpaca.markets/slack) or on the [Community Forum](https://forum.alpaca.markets/).\n"
       }
     },
     "schemas": {
@@ -758,7 +1163,7 @@
             "type": "string"
           },
           "multiplier": {
-            "description": "Buying power multiplier that represents account margin classification; valid values 1 (standard limited margin account with 1x buying power), 2 (reg T margin account with 2x intraday and overnight buying power; this is the default for all non-PDT accounts with $2,000 or more equity), 4 (PDT account with 4x intraday buying power and 2x reg T overnight buying power)",
+            "description": "Buying power multiplier that represents account margin classification; valid values 1 (standard limited margin account with 1x buying power), 2 (reg T margin account with 2x intraday and overnight buying power; this is the default for all non-PDT accounts with $2,000 or more equity), 4 (PDT account with 4x intraday buying power and 2x reg T overnight buying power). Returned as a decimal string; other decimal values set by Alpaca may also be returned.",
             "type": "string"
           },
           "non_marginable_buying_power": {
@@ -868,7 +1273,7 @@
             "type": "boolean"
           },
           "max_margin_multiplier": {
-            "description": "Can be \"1\", \"2\", or \"4\"",
+            "description": "Decimal string. Public requests accept \"1\", \"2\", or \"4\". Responses can also return other values set by Alpaca.",
             "type": "string"
           },
           "max_options_trading_level": {
@@ -895,6 +1300,10 @@
           },
           "trade_confirm_email": {
             "description": "all or none. If none, emails for order fills are not sent.",
+            "enum": [
+              "all",
+              "none"
+            ],
             "type": "string"
           }
         },
@@ -997,7 +1406,7 @@
         "description": "Represents the common fields for all Activity V2 Events",
         "properties": {
           "activity_subtype": {
-            "description": "Sub category for activity type, if any",
+            "description": "Sub category for activity type, if any. For `FEE` activities, `ACATSOUT` marks the fee for an ACATS transfer out of the account and `DTCCOUT` the fee for a DTC transfer out. Older transfer fees can have no `activity_subtype`, and a fee booked manually can carry a sub-type that does not match its transfer.",
             "type": "string"
           },
           "activity_type": {
@@ -1087,21 +1496,23 @@
         "type": "object"
       },
       "ActivitySubType": {
-        "description": "Represents a more specific classification to the `activity_type`.\nThis field is optional and may not always be populated, depending on the activity type and the available data.\nEach `activity_type` has a set of valid `activity_sub_type` values.\n\nFull mapping of `activity_type` to `activity_sub_type`:\n\n- **CGD**: Capital Gains Distribution activity sub-types:\n  - **LTCG**: Long-Term Capital Gain\n  - **STCG**: Short-Term Capital Gain\n\n- **DIV**: Dividend activity sub-types:\n  - **CDIV**: Cash Dividend\n  - **ROC**: Return of Capital\n  - **SDIV**: Stock Dividend\n  - **SPD**: Substitute Payment In Lieu Of Dividend\n\n- **FEE**: Fee-related activity sub-types:\n  - **REG**: Regulatory Fee\n  - **TAF**: Trading Activity Fee\n  - **LCT**: Local Currency Trading Fee\n  - **ORF**: Options Regulatory Fee\n  - **OCC**: Options Clearing Corporation Fee\n  - **NRC**: Non-Retail Commission Fee\n  - **NRV**: Non-Retail Venue Fee\n  - **COM**: Commission\n  - **CAT**: Consolidated Audit Trail Fee\n\n- **INT**: Interest-related activity sub-types:\n  - **MGN**: Margin Interest\n  - **CDT**: Credit Interest\n  - **SWP**: Sweep Interest\n  - **QII**: Qualified Interest\n  - **FI**: Fixed Income Interest (coupon or accrued)\n\n- **MA**: Merger and Acquisition activity sub-types:\n  - **CMA**: Cash Merger\n  - **SMA**: Stock Merger\n  - **SCMA**: Stock & Cash Merger\n\n- **NC**: Name Change activity sub types\n  - **SNC**: Symbol Name Change\n  - **CNC**: CUSIP Name Change\n  - **SCNC**: Symbol & CUSIP Name Change\n\n- **OPCA**: Option Corporate Action activity sub-types:\n  - **DIV.CDIV**: Cash Dividend\n  - **DIV.ROC**: Return of Capital\n  - **DIV.SDIV**: Stock Dividend\n  - **MA.CMA**: Cash Merger\n  - **MA.SMA**: Stock Merger\n  - **MA.SCMA**: Stock & Cash Merger\n  - **NC.CNC**: CUSIP Name Change\n  - **NC.SNC**: Symbol Name Change\n  - **NC.SCNC**: Symbol & CUSIP Name Change\n  - **SPIN**: Spin-off\n  - **SPLIT.FSPLIT**: Forward Stock Split\n  - **SPLIT.RSPLIT**: Reverse Stock Split\n  - **SPLIT.USPLIT**: Unit Split\n\n- **REO**: Reorganization activity sub-types\n  - **REOS**: Stock only (1 or more stock legs)\n  - **REOC**: Cash only (1 cash leg)\n  - **REOSC**: Stock and cash\n\n- **REORG**: Activity sub-types:\n  - **WRM**: Worthless Removal\n\n- **SPLIT**: Stock Split activity sub-types:\n  - **FSPLIT**: Forward Stock Split\n  - **RSPLIT**: Reverse Stock Split\n  - **USPLIT**: Unit Split\n\n- **VOF**: Voluntary Offering activity sub-types:\n  - **VTND**: Tender Offer\n  - **VWRT**: Warrant Exercise\n  - **VRGT**: Rights Offer\n  - **VEXH**: Exchange Offer\n\n- **WH**: Withholding activity sub-types:\n  - **SWH**: State Withholding\n  - **FWH**: Federal Withholding\n  - **SLWH**: Sales Withholding",
+        "description": "Represents a more specific classification to the `activity_type`.\nThis field is optional and may not always be populated, depending on the activity type and the available data.\nEach `activity_type` has a set of valid `activity_sub_type` values.\n\nThis field is a free-form string rather than a closed enum: sub-type codes\noriginate from several upstream clearing, corporate-action, and international-fee\nsystems, and new codes can appear without a corresponding API change. The mapping\nbelow documents the sub-types known at the time of writing; it is not guaranteed\nto be exhaustive.\n\nFull mapping of `activity_type` to `activity_sub_type`:\n\n- **CGD**: Capital Gains Distribution activity sub-types:\n  - **LTCG**: Long-Term Capital Gain\n  - **STCG**: Short-Term Capital Gain\n\n- **DIV**: Dividend activity sub-types:\n  - **CDIV**: Cash Dividend\n  - **ROC**: Return of Capital\n  - **SDIV**: Stock Dividend\n  - **SPD**: Substitute Payment In Lieu Of Dividend\n\n- **FEE**: Fee-related activity sub-types:\n  - **REG**: Regulatory Fee\n  - **TAF**: Trading Activity Fee\n  - **LCT**: Local Currency Trading Fee\n  - **ORF**: Options Regulatory Fee\n  - **OCC**: Options Clearing Corporation Fee\n  - **NRC**: Non-Retail Commission Fee\n  - **NRV**: Non-Retail Venue Fee\n  - **COM**: Commission\n  - **CAT**: Consolidated Audit Trail Fee\n  - **ICF**: Index Contract Fee\n  - **EPI**: Exchange Proprietary Fee\n  - **ACATSOUT**: ACATS Transfer Out Fee\n  - **DTCCOUT**: DTC Transfer Out Fee\n\n  Older transfer fees can have no sub-type, and a fee booked manually\n  can carry a transfer sub-type that does not match its transfer.\n\n- **INT**: Interest-related activity sub-types:\n  - **MGN**: Margin Interest\n  - **CDT**: Credit Interest\n  - **SWP**: Sweep Interest\n  - **QII**: Qualified Interest\n  - **FI**: Fixed Income Interest (coupon or accrued)\n\n- **MA**: Merger and Acquisition activity sub-types:\n  - **CMA**: Cash Merger\n  - **SMA**: Stock Merger\n  - **SCMA**: Stock & Cash Merger\n\n- **NC**: Name Change activity sub types\n  - **SNC**: Symbol Name Change\n  - **CNC**: CUSIP Name Change\n  - **SCNC**: Symbol & CUSIP Name Change\n\n- **OPCA**: Option Corporate Action activity sub-types:\n  - **DIV.CDIV**: Cash Dividend\n  - **DIV.ROC**: Return of Capital\n  - **DIV.SDIV**: Stock Dividend\n  - **MA.CMA**: Cash Merger\n  - **MA.SMA**: Stock Merger\n  - **MA.SCMA**: Stock & Cash Merger\n  - **NC.CNC**: CUSIP Name Change\n  - **NC.SNC**: Symbol Name Change\n  - **NC.SCNC**: Symbol & CUSIP Name Change\n  - **SPIN**: Spin-off\n  - **SPLIT.FSPLIT**: Forward Stock Split\n  - **SPLIT.RSPLIT**: Reverse Stock Split\n  - **SPLIT.USPLIT**: Unit Split\n\n- **REO**: Reorganization activity sub-types\n  - **REOS**: Stock only (1 or more stock legs)\n  - **REOC**: Cash only (1 cash leg)\n  - **REOSC**: Stock and cash\n\n- **REORG**: Activity sub-types:\n  - **WRM**: Worthless Removal\n\n- **SPLIT**: Stock Split activity sub-types:\n  - **FSPLIT**: Forward Stock Split\n  - **RSPLIT**: Reverse Stock Split\n  - **USPLIT**: Unit Split\n\n- **VOF**: Voluntary Offering activity sub-types:\n  - **VTND**: Tender Offer\n  - **VWRT**: Warrant Exercise\n  - **VRGT**: Rights Offer\n  - **VEXH**: Exchange Offer\n\n- **WH**: Withholding activity sub-types:\n  - **SWH**: State Withholding\n  - **FWH**: Federal Withholding\n  - **SLWH**: Sales Withholding",
         "title": "ActivitySubType",
         "type": "string"
       },
       "ActivityType": {
-        "description": "- FILL\n  Order fills (both partial and full fills)\n\n- TRANS\n  Cash transactions (both CSD and CSW)\n\n- MISC\n  Miscellaneous or rarely used activity types (All types except those in TRANS, DIV, or FILL)\n\n- ACATC\n  ACATS IN/OUT (Cash)\n\n- ACATS\n  ACATS IN/OUT (Securities)\n\n- CFEE\n  Crypto fee\n\n- CGD\n  Capital gains distribution\n\n- CSD\n  Cash deposit(+)\n\n- CSW\n  Cash withdrawal(-)\n\n- DIV\n  Dividends\n\n- DIVCGL\n  Dividend (capital gains long term)\n\n- DIVCGS\n  Dividend (capital gains short term)\n\n- DIVFEE\n  Dividend fee\n\n- DIVFT\n  Dividend adjusted (Foreign Tax Withheld)\n\n- DIVNRA\n  Dividend adjusted (NRA Withheld)\n\n- DIVROC\n  Dividend return of capital\n\n- DIVTW\n  Dividend adjusted (Tefra Withheld)\n\n- DIVTXEX\n  Dividend (tax exempt)\n\n- FEE\n  Fee denominated in USD\n\n- INT\n  Interest (credit/margin)\n\n- INTNRA\n  Interest adjusted (NRA Withheld)\n\n- INTTW\n  Interest adjusted (Tefra Withheld)\n\n- JNL\n  Journal entry\n\n- JNLC\n  Journal entry (cash)\n\n- JNLS\n  Journal entry (stock)\n\n- MA\n  Merger/Acquisition\n\n- NC\n  Name change\n\n- OPASN\n  Option assignment\n\n- OPCA\n  Option corporate action\n\n- OPCSH\n  Option cash deliverable for non-standard contracts\n\n- OPEXC\n  Option exercise\n\n- OPEXP\n  Option expiration\n\n- OPTRD\n  Option trade\n\n- PTC\n  Pass Thru Charge\n\n- PTR\n  Pass Thru Rebate\n\n- REO\n  Reorganization\n\n- REORG\n  Worthless removal CA\n\n- SPIN\n  Stock spinoff\n\n- SPLIT\n  Stock split\n\n- FOPT\n  Free of Payment Transfers\n\n- OCT\n  On chain transactions (blockchain deposits/withdrawals)",
+        "description": "Entry type returned on an activity. The listing returns the stored entry type.\nIt omits ECJL, crypto-deposit JNLC, and SWP.\n\nTRANS and MISC are filter aliases. They are not returned as activity_type.\nThis is the known set. A new clearing code can appear without an API change.\n\nTrade activities always have the type FILL.\n\n- FILL\n  Order fills (both partial and full fills)\n\n- ACATC\n  ACATS IN/OUT (Cash)\n\n- ACATS\n  ACATS IN/OUT (Securities)\n\n- ALLOC\n  Allocation\n\n- CFEE\n  Crypto fee\n\n- CGD\n  Capital gains distribution\n\n- CIL\n  Cash in lieu of stock\n\n- CORR\n  Correction\n\n- CSD\n  Cash deposit (+), including returned withdrawals\n\n- CSR\n  Cash receipt (-)\n\n- CSW\n  Cash withdrawal (-), including returned deposits\n\n- DIV\n  Dividends\n\n- DIVCGL\n  Dividend (capital gains long term)\n\n- DIVCGS\n  Dividend (capital gains short term)\n\n- DIVFEE\n  Dividend fee\n\n- DIVFT\n  Dividend adjusted (Foreign Tax Withheld)\n\n- DIVNRA\n  Dividend adjusted (NRA Withheld)\n\n- DIVROC\n  Dividend return of capital\n\n- DIVTW\n  Dividend adjusted (Tefra Withheld)\n\n- DIVTXEX\n  Dividend (tax exempt)\n\n- DIVWH\n  Dividend withholding\n\n- DTCS\n  DTC security settlement\n\n- DVF\n  DVP flip\n\n- ECEXP\n  Event contract expiration\n\n- EXTRD\n  External trade\n\n- FEE\n  Fee denominated in USD. See `activity_sub_type` for the specific fee.\n\n- FIMAT\n  Fixed income maturity\n\n- FXCNV\n  FX conversion\n\n- FXTRD\n  FX trade\n\n- INT\n  Interest (credit/margin)\n\n- INTNRA\n  Interest adjusted (NRA Withheld)\n\n- INTTW\n  Interest adjusted (Tefra Withheld)\n\n- INVPNL\n  Inventory profit and loss\n\n- JNL\n  Journal entry\n\n- JNLC\n  Journal entry (cash)\n\n- JNLS\n  Journal entry (stock)\n\n- MA\n  Merger/Acquisition\n\n- MEM\n  Memopost\n\n- NC\n  Name change\n\n- OPASN\n  Option assignment\n\n- OPCA\n  Option corporate action\n\n- OPCSH\n  Option cash deliverable for non-standard contracts\n\n- OPEXC\n  Option exercise\n\n- OPEXP\n  Option expiration\n\n- OPTRD\n  Option trade\n\n- PTC\n  Pass Thru Charge\n\n- PTR\n  Pass Thru Rebate\n\n- REO\n  Reorganization\n\n- REORG\n  Worthless removal CA\n\n- SC\n  Symbol change\n\n- SEG\n  Segregation\n\n- SPIN\n  Stock spinoff\n\n- SPLIT\n  Stock split\n\n- SSO\n  Former stock spin-off code. Current spin-offs use `SPIN`.\n\n- SSP\n  Former stock split code. Current splits use `SPLIT`.\n\n- SUB\n  Subscription\n\n- VOF\n  Voluntary offering (tender, warrant, rights, or exchange offers)\n\n- WH\n  Withholding\n\n- FOPT\n  Free of Payment Transfers\n\n- OCT\n  On chain transactions (blockchain deposits/withdrawals)",
         "enum": [
           "FILL",
-          "TRANS",
-          "MISC",
           "ACATC",
           "ACATS",
+          "ALLOC",
           "CFEE",
           "CGD",
+          "CIL",
+          "CORR",
           "CSD",
+          "CSR",
           "CSW",
           "DIV",
           "DIVCGL",
@@ -1112,14 +1523,24 @@
           "DIVROC",
           "DIVTW",
           "DIVTXEX",
+          "DIVWH",
+          "DTCS",
+          "DVF",
+          "ECEXP",
+          "EXTRD",
           "FEE",
+          "FIMAT",
+          "FXCNV",
+          "FXTRD",
           "INT",
           "INTNRA",
           "INTTW",
+          "INVPNL",
           "JNL",
           "JNLC",
           "JNLS",
           "MA",
+          "MEM",
           "NC",
           "OPASN",
           "OPCA",
@@ -1131,8 +1552,15 @@
           "PTR",
           "REO",
           "REORG",
+          "SC",
+          "SEG",
           "SPIN",
           "SPLIT",
+          "SSO",
+          "SSP",
+          "SUB",
+          "VOF",
+          "WH",
           "FOPT",
           "OCT"
         ],
@@ -1140,6 +1568,72 @@
           "FILL"
         ],
         "title": "ActivityType",
+        "type": "string"
+      },
+      "ActivityTypeFilter": {
+        "description": "Activity type used to filter results. These are the values the backend accepts.\n\n`TRANS` and `MISC` are aliases. A response uses the expanded entry type, not the alias.\n\n`SWP` is accepted and then omitted from public results.\n\n- TRANS\n  Cash transactions (CSD, CSR, and CSW). Filter value only; not returned as an activity type.\n\n- MISC\n  A fixed group of less common activity types, such as ACATC, INT, and JNLC. FEE, CFEE, DIV, SPLIT, SPIN, OPCA, VOF, WH, OCT, and a few others are not included, so filter by those types directly. Filter value only; not returned as an activity type.",
+        "enum": [
+          "ACATC",
+          "ACATS",
+          "ALLOC",
+          "CFEE",
+          "CGD",
+          "CIL",
+          "CSD",
+          "CSR",
+          "CSW",
+          "DIV",
+          "DIVCGL",
+          "DIVCGS",
+          "DIVFEE",
+          "DIVFT",
+          "DIVNRA",
+          "DIVROC",
+          "DIVTW",
+          "DIVTXEX",
+          "DIVWH",
+          "DVF",
+          "ECEXP",
+          "EXTRD",
+          "FEE",
+          "FIMAT",
+          "FXCNV",
+          "FXTRD",
+          "INT",
+          "INTNRA",
+          "INTTW",
+          "INVPNL",
+          "JNL",
+          "JNLC",
+          "JNLS",
+          "MA",
+          "MEM",
+          "NC",
+          "OCT",
+          "OPASN",
+          "OPCA",
+          "OPCSH",
+          "OPEXC",
+          "OPEXP",
+          "OPTRD",
+          "PTC",
+          "PTR",
+          "REO",
+          "REORG",
+          "SC",
+          "SPIN",
+          "SPLIT",
+          "SUB",
+          "SWP",
+          "TRD",
+          "VOF",
+          "WH",
+          "FOPT",
+          "FILL",
+          "MISC",
+          "TRANS"
+        ],
+        "title": "ActivityTypeFilter",
         "type": "string"
       },
       "ActivityV2DetailNTA": {
@@ -1226,6 +1720,9 @@
             "$ref": "#/components/schemas/OpcaRSPLITActivityV2"
           },
           {
+            "$ref": "#/components/schemas/OpcaCGDActivityV2"
+          },
+          {
             "$ref": "#/components/schemas/OPASNActivityV2"
           },
           {
@@ -1309,6 +1806,7 @@
             "description": "The execution type",
             "enum": [
               "fill",
+              "partial_fill",
               "trade_correct",
               "trade_bust"
             ],
@@ -1361,7 +1859,7 @@
         "description": "Request format used for appending an asset to an existing watchlist.",
         "properties": {
           "symbol": {
-            "description": "the symbol name to add to the watchlist",
+            "description": "the symbol name to add to the watchlist. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added.\n",
             "example": "AAPL",
             "type": "string"
           }
@@ -1457,13 +1955,14 @@
         "type": "string"
       },
       "AssetClass": {
-        "description": "This represents the category to which the asset belongs to. It serves to identify the nature of the financial instrument, with options including \"us_equity\" for U.S. equities, \"us_option\" for U.S. options, \"crypto\" for cryptocurrencies, and \"ipo\" for IPO indications of interest/orders. This `asset_class: ipo` value is distinct from the assets API `attributes: [\"ipo\"]` flag.",
+        "description": "This represents the category to which the asset belongs to. It serves to identify the nature of the financial instrument, with options including \"us_equity\" for U.S. equities, \"us_option\" for U.S. options, \"crypto\" for cryptocurrencies, \"event_contract\" for prediction-market event contracts (currently available for paper trading only), and \"ipo\" for IPO indications of interest/orders. This `asset_class: ipo` value is distinct from the assets API `attributes: [\"ipo\"]` flag.",
         "enum": [
           "us_equity",
           "us_option",
           "crypto",
           "crypto_perp",
           "treasury",
+          "event_contract",
           "corporate",
           "global_equity",
           "us_index",
@@ -1483,7 +1982,6 @@
           {
             "borrow_status": "easy_to_borrow",
             "class": "us_equity",
-            "easy_to_borrow": true,
             "exchange": "NASDAQ",
             "fractionable": true,
             "id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
@@ -1534,7 +2032,7 @@
             "type": "boolean"
           },
           "id": {
-            "description": "Asset ID",
+            "description": "Asset ID. In a watchlist, an item with class `us_option` is an option contract and this is the contract ID; look it up with `GET /v2/options/contracts/{symbol_or_id}`.\n",
             "format": "uuid",
             "type": "string"
           },
@@ -1616,6 +2114,17 @@
         ],
         "title": "Assets",
         "type": "object"
+      },
+      "BrokerReason": {
+        "description": "Why Alpaca initiated the order.\n- `options_expiration`: Alpaca automatically closed all or part of an expiring options position, which can include buying back the short leg of a spread, before the market close on its expiration day.\n- `margin_call`: Alpaca liquidated positions to resolve a margin call.\n- `manual`: Alpaca initiated the order without a more specific reason. Examples: an Alpaca operations team member placed the order, including at the request of the account holder, or Alpaca automatically sold fractional shares that can't be moved in an account transfer.",
+        "enum": [
+          "options_expiration",
+          "margin_call",
+          "manual"
+        ],
+        "example": "margin_call",
+        "title": "BrokerReason",
+        "type": "string"
       },
       "CDIVActivityV2": {
         "allOf": [
@@ -1757,6 +2266,48 @@
           }
         },
         "title": "CanceledOrderResponse",
+        "type": "object"
+      },
+      "ClosePositionError": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The per-position error reported inside a close-all-positions 207 response when a position's `status` is not 200. Other rejection-specific string fields may appear.",
+        "properties": {
+          "available": {
+            "description": "Quantity available. On insufficient-quantity rejections, the position quantity available to close.",
+            "type": "string"
+          },
+          "code": {
+            "description": "Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several rejections can share the same code, so check `message` and the other fields for the specific reason.",
+            "type": "integer"
+          },
+          "existing_qty": {
+            "description": "Absolute quantity of the existing position. Present only on insufficient-quantity rejections.",
+            "type": "string"
+          },
+          "held_for_options": {
+            "description": "Position quantity held for options. Present only on insufficient-quantity rejections, and only when that hold is positive.",
+            "type": "string"
+          },
+          "held_for_orders": {
+            "description": "Position quantity held by open orders. Present only on insufficient-quantity rejections.",
+            "type": "string"
+          },
+          "message": {
+            "description": "Human-readable reason for the rejection.",
+            "type": "string"
+          },
+          "symbol": {
+            "description": "Symbol the rejection applies to. Set on insufficient-quantity rejections and on some other order rejections, such as admin trading restrictions.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Close Position Error",
         "type": "object"
       },
       "CommonAcatActivityV2": {
@@ -2121,6 +2672,9 @@
       "CommonOptionsActivityV2": {
         "allOf": [
           {
+            "$ref": "#/components/schemas/CommonNTAActivityV2"
+          },
+          {
             "description": "Shared fields for option-related non-trade activity records.",
             "properties": {
               "contract_symbol": {
@@ -2140,9 +2694,6 @@
               "group_id"
             ],
             "type": "object"
-          },
-          {
-            "$ref": "#/components/schemas/CommonNTAActivityV2"
           }
         ]
       },
@@ -2230,6 +2781,12 @@
       },
       "CommonSDIVActivityV2": {
         "properties": {
+          "additional_rate": {
+            "description": "Additional shares received per share held, as a decimal string. A 5%\nstock dividend is \"0.05\". Equal to `rate` minus 1. Omitted when `rate`\nis unavailable.\n",
+            "example": "0.05",
+            "format": "decimal",
+            "type": "string"
+          },
           "cusip": {
             "description": "The CUSIP of the security involved with the activity",
             "type": "string"
@@ -2251,7 +2808,8 @@
             "type": "string"
           },
           "rate": {
-            "description": "Dividend rate per share",
+            "description": "Post-distribution share ratio. A 5% stock dividend is \"1.05\"\n(one share held plus the additional shares).\n",
+            "format": "decimal",
             "type": "string"
           },
           "record_date": {
@@ -2595,8 +3153,17 @@
             "maxLength": 128,
             "type": "string"
           },
+          "event_outcome": {
+            "$ref": "#/components/schemas/EventOutcome"
+          },
+          "expires_at": {
+            "description": "Required when `time_in_force` is `gtd`. Must be in the future. Rejected for every other time in force.",
+            "example": "2026-12-31T21:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
           "extended_hours": {
-            "description": "(default) false. If true, order will be eligible for execution in the pre-market, after-hours, and overnight sessions. Only works with type `limit` and time_in_force set to either `day` or `gtc`",
+            "description": "(default) false. If true, order will be eligible for execution in the pre-market, after-hours, and overnight sessions. Only works with type `limit` and time_in_force set to either `day` or `gtc`. Event contracts do not support extended hours.",
             "example": false,
             "type": "boolean"
           },
@@ -2617,12 +3184,12 @@
             "type": "array"
           },
           "limit_price": {
-            "description": "Required if type is `limit` or `stop_limit`.\nIn case of `mleg`, the limit_price parameter is expressed with the following notation:\n- A positive value indicates a debit, representing a cost or payment to be made.\n- A negative value signifies a credit, reflecting an amount to be received.",
+            "description": "Required if type is `limit` or `stop_limit`.\nIn case of `mleg`, the limit_price parameter is expressed with the following notation:\n- A positive value indicates a debit, representing a cost or payment to be made.\n- A negative value signifies a credit, reflecting an amount to be received.\nEvent contract limit prices must be from 0.01 to 0.99.",
             "example": "150",
             "type": "string"
           },
           "notional": {
-            "description": "dollar amount to trade. Cannot work with `qty`. Can only work for market order types and day for time in force.",
+            "description": "dollar amount to trade. Cannot work with `qty`. Can only work for market order types and day for time in force. Event contract orders do not accept `notional`.",
             "example": "500",
             "type": "string"
           },
@@ -2633,7 +3200,7 @@
             "$ref": "#/components/schemas/PositionIntent"
           },
           "qty": {
-            "description": "number of shares to trade. Can be fractionable for only market and day order types. Required for `mleg` order class, represents the number of units to trade of this strategy.",
+            "description": "number of shares to trade. Can be fractionable for only market and day order types. Required for `mleg` order class, represents the number of units to trade of this strategy. Event contract orders require a whole number of contracts.",
             "example": "2",
             "type": "string"
           },
@@ -2710,10 +3277,11 @@
             "type": "string"
           },
           "symbols": {
-            "description": "List of asset symbols to include in the watchlist.",
+            "description": "List of asset symbols to include in the watchlist. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added.\n",
             "example": [
               "AAPL",
-              "TSLA"
+              "TSLA",
+              "AAPL250620C00100000"
             ],
             "items": {
               "type": "string"
@@ -3020,9 +3588,11 @@
       "Error": {
         "properties": {
           "code": {
+            "description": "Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several errors can share the same code, so check `message` for the specific reason.",
             "type": "number"
           },
           "message": {
+            "description": "Human-readable reason for the rejection.",
             "type": "string"
           }
         },
@@ -3043,8 +3613,18 @@
         },
         "type": "object"
       },
+      "EventOutcome": {
+        "description": "Which side of an event contract this order or position is for. Required when placing an event contract order and rejected for other asset classes. Omitted from orders and positions for other asset classes. Use it with `side`:\n- `buy` and `yes` buys Yes.\n- `buy` and `no` buys No.\n- `sell` and `yes` sells Yes contracts you hold.\n- `sell` and `no` sells No contracts you hold.\nYes and No holdings are both returned as `long` positions. `event_outcome` is what tells them apart. You cannot hold Yes and No on the same contract at the same time: an order to buy one outcome is rejected while you hold the other or have an opening order for it, and an order to sell one outcome is rejected while you hold the other.",
+        "enum": [
+          "yes",
+          "no"
+        ],
+        "example": "yes",
+        "title": "EventOutcome",
+        "type": "string"
+      },
       "Exchange": {
-        "description": "Represents the current exchanges Alpaca supports. List is currently:\n\nUS equities:\n- AMEX\n- ARCA\n- BATS\n- NYSE\n- NASDAQ\n- NYSEARCA\n- OTC\n- TXSE\n\nCrypto:\n- CRYPTO\n- ERSX\n- CRXL\n\nCrypto perpetuals:\n- ASCX\n\nIndex symbols:\n- INDEX\n\nINDEX is the artificial exchange for index symbols such as SPX.",
+        "description": "Represents the current exchanges Alpaca supports. List is currently:\n\nUS equities:\n- AMEX\n- ARCA\n- BATS\n- NYSE\n- NASDAQ\n- NYSEARCA\n- OTC\n- TXSE\n\nEvent contracts:\n- kalshi\n\nCrypto:\n- CRYPTO\n- ERSX\n- CRXL\n\nCrypto perpetuals:\n- ASCX\n\nIndex symbols:\n- INDEX\n\nINDEX is the artificial exchange for index symbols such as SPX.\n\nCan be empty if not applicable (e.g., for options contracts in a watchlist)",
         "enum": [
           "AMEX",
           "ARCA",
@@ -3058,14 +3638,16 @@
           "ERSX",
           "CRXL",
           "ASCX",
-          "INDEX"
+          "INDEX",
+          "kalshi",
+          ""
         ],
         "example": "NYSE",
         "title": "Exchange",
         "type": "string"
       },
       "ExchangeForPosition": {
-        "description": "Represents the current exchanges Alpaca supports. List is currently:\n\nUS equities:\n- AMEX\n- ARCA\n- BATS\n- NYSE\n- NASDAQ\n- NYSEARCA\n- OTC\n- TXSE\n\nCrypto:\n- CRYPTO\n- ERSX\n- CRXL\n\nCrypto perpetuals:\n- ASCX\n\nIndex symbols:\n- INDEX\n\nINDEX is the artificial exchange for index symbols such as SPX.\n\nCan be empty if not applicable (e.g., for options contracts)",
+        "description": "Represents the current exchanges Alpaca supports. List is currently:\n\nUS equities:\n- AMEX\n- ARCA\n- BATS\n- NYSE\n- NASDAQ\n- NYSEARCA\n- OTC\n- TXSE\n\nEvent contracts:\n- kalshi\n\nCrypto:\n- CRYPTO\n- ERSX\n- CRXL\n\nCrypto perpetuals:\n- ASCX\n\nIndex symbols:\n- INDEX\n\nINDEX is the artificial exchange for index symbols such as SPX.\n\nCan be empty if not applicable (e.g., for options contracts)",
         "enum": [
           "AMEX",
           "ARCA",
@@ -3075,6 +3657,7 @@
           "NYSEARCA",
           "OTC",
           "CRYPTO",
+          "kalshi",
           "TXSE",
           "ERSX",
           "CRXL",
@@ -3115,7 +3698,7 @@
                 "type": "string"
               },
               "parent_id": {
-                "description": "The parent transaction's ID. Present for fees with a one-to-one relationship to a parent trade (e.g. COM). Omitted for volume-based or bulk fees charged across multiple trades for a period (e.g. REG, TAF, CAT, ORF, NRV, NRC, BSWP) and for LOC fees that are not linked to a parent transaction.",
+                "description": "The parent transaction's ID. Present for fees with a one-to-one relationship to a parent trade (e.g. COM). Omitted for volume-based or bulk fees charged across multiple trades for a period (e.g. REG, TAF, CAT, ORF, NRV, NRC, BSWP), for transfer fees (ACATSOUT, DTCCOUT), and for LOC fees that are not linked to a parent transaction.",
                 "format": "uuid",
                 "type": "string"
               },
@@ -3936,6 +4519,67 @@
         "description": "Options corporate action of cash dividend or return of capital",
         "type": "object"
       },
+      "OpcaCGDActivityV2": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CommonOPCAActivityV2"
+          },
+          {
+            "properties": {
+              "cusip": {
+                "description": "The CUSIP of the underlying security",
+                "type": "string"
+              },
+              "ex_date": {
+                "description": "The ex_date for the underlying capital gains distribution",
+                "format": "date",
+                "minLength": 1,
+                "type": "string"
+              },
+              "isin": {
+                "description": "The ISIN of the underlying security, when applicable",
+                "type": "string"
+              },
+              "long_term_rate": {
+                "description": "Long-term capital gains distribution rate per share, when applicable",
+                "type": "string"
+              },
+              "payable_date": {
+                "description": "The payable_date for the underlying capital gains distribution",
+                "format": "date",
+                "minLength": 1,
+                "type": "string"
+              },
+              "rate": {
+                "description": "Combined per-share capital-gains rate (LTCG + STCG). By default this is the strike reduction applied to the option contract; the adjusted strike is reflected in `new_contract_symbol`.",
+                "type": "string"
+              },
+              "record_date": {
+                "description": "The record_date for the underlying capital gains distribution",
+                "format": "date",
+                "minLength": 1,
+                "type": "string"
+              },
+              "short_term_rate": {
+                "description": "Short-term capital gains distribution rate per share, when applicable",
+                "type": "string"
+              },
+              "symbol": {
+                "description": "The symbol of the underlying security",
+                "type": "string"
+              }
+            },
+            "required": [
+              "cusip",
+              "symbol",
+              "rate"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "Options corporate action of capital gains distributions. Used for both Long-Term (`CGD.LTCG`) and Short-Term (`CGD.STCG`) sub-types; `CGD.STCG` is emitted only when the distribution has no long-term leg. `rate` is the combined (LTCG + STCG) per-share rate; `long_term_rate` and `short_term_rate` carry the individual legs when present.",
+        "type": "object"
+      },
       "OpcaFSPLITActivityV2": {
         "allOf": [
           {
@@ -4387,6 +5031,17 @@
             "format": "uuid",
             "type": "string"
           },
+          "broker_reason": {
+            "description": "Why Alpaca initiated the order. Set only when `origin` is `broker`; otherwise `null`.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BrokerReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "canceled_at": {
             "format": "date-time",
             "type": [
@@ -4403,6 +5058,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "event_outcome": {
+            "$ref": "#/components/schemas/EventOutcome"
+          },
           "expired_at": {
             "format": "date-time",
             "type": [
@@ -4411,6 +5069,7 @@
             ]
           },
           "expires_at": {
+            "description": "When the order expires. Set on every order. For `gtd`, this is the `expires_at` from the request. For other time in force values, Alpaca sets it from the time in force and the asset's trading session.",
             "format": "date-time",
             "type": "string"
           },
@@ -4496,8 +5155,19 @@
           },
           "order_type": {
             "deprecated": true,
-            "description": "Deprecated in favour of the field \"type\" ",
+            "description": "Deprecated in favour of the field \"type\".",
             "type": "string"
+          },
+          "origin": {
+            "description": "Who initiated the order. `null` for orders created before this field was introduced.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Origin"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "position_intent": {
             "$ref": "#/components/schemas/PositionIntent"
@@ -4597,7 +5267,7 @@
         "type": "object"
       },
       "OrderClass": {
-        "description": "The order classes supported by Alpaca vary based on the order's security type. The following provides a comprehensive breakdown of the supported order classes for each category:\n  - Equity trading: simple (or \"\"), oco, oto, bracket.\n  - Options trading:\n    - simple (or \"\")\n    - mleg (required for multi-leg complex option strategies)\n  - Crypto trading: simple (or \"\").",
+        "description": "The order classes supported by Alpaca vary based on the order's security type. The following provides a comprehensive breakdown of the supported order classes for each category:\n  - Equity trading: simple (or \"\"), oco, oto, bracket.\n  - Options trading:\n    - simple (or \"\")\n    - mleg (required for multi-leg complex option strategies)\n  - Crypto trading: simple (or \"\").\n  - Event contract trading: simple (or \"\").",
         "enum": [
           "simple",
           "bracket",
@@ -4631,6 +5301,17 @@
             "description": "Asset ID (For options this represents the option contract ID)",
             "format": "uuid",
             "type": "string"
+          },
+          "broker_reason": {
+            "description": "Why Alpaca initiated the order. Set only when `origin` is `broker`; otherwise `null`.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BrokerReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "canceled_at": {
             "format": "date-time",
@@ -4738,8 +5419,19 @@
           },
           "order_type": {
             "deprecated": true,
-            "description": "Deprecated in favour of the field \"type\" ",
+            "description": "Deprecated in favour of the field \"type\".",
             "type": "string"
+          },
+          "origin": {
+            "description": "Who initiated the order. `null` for orders created before this field was introduced.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Origin"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "position_intent": {
             "$ref": "#/components/schemas/PositionIntent"
@@ -4844,7 +5536,7 @@
         "type": "string"
       },
       "OrderStatus": {
-        "description": "An order executed through Alpaca can experience several status changes during its lifecycle. The most common statuses are described in detail below:\n\n- new\n  The order has been received by Alpaca, and routed to exchanges for execution. This is the usual initial state of an order.\n\n- partially_filled\n  The order has been partially filled.\n\n- filled\n  The order has been filled, and no further updates will occur for the order.\n\n- done_for_day\n  The order is done executing for the day, and will not receive further updates until the next trading day.\n\n- canceled\n  The order has been canceled, and no further updates will occur for the order. This can be either due to a cancel request by the user, or the order has been canceled by the exchanges due to its time-in-force.\n\n- expired\n  The order has expired, and no further updates will occur for the order.\n\n- replaced\n  The order was replaced by another order, or was updated due to a market event such as corporate action.\n\n- pending_cancel\n  The order is waiting to be canceled.\n\n- pending_replace\n  The order is waiting to be replaced by another order. The order will reject cancel request while in this state.\n\nLess common states are described below. Note that these states only occur on very rare occasions, and most users will likely never see their orders reach these states:\n\n- accepted\n  The order has been received by Alpaca, but hasn't yet been routed to the execution venue. This could be seen often out side of trading session hours.\n\n- pending_new\n  The order has been received by Alpaca, and routed to the exchanges, but has not yet been accepted for execution. This state only occurs on rare occasions.\n\n- accepted_for_bidding\n  The order has been received by exchanges, and is evaluated for pricing. This state only occurs on rare occasions.\n\n- stopped\n  The order has been stopped, and a trade is guaranteed for the order, usually at a stated price or better, but has not yet occurred. This state only occurs on rare occasions.\n\n- rejected\n  The order has been rejected, and no further updates will occur for the order. This state occurs on rare occasions and may occur based on various conditions decided by the exchanges.\n\n- suspended\n  The order has been suspended, and is not eligible for trading. This state only occurs on rare occasions.\n\n- calculated\n  The order has been completed for the day (either filled or done for day), but remaining settlement calculations are still pending. This state only occurs on rare occasions.\n\n\nAn order may be canceled through the API up until the point it reaches a state of either filled, canceled, or expired.",
+        "description": "An order executed through Alpaca can experience several status changes during its lifecycle. The most common statuses are described in detail below:\n\n- new\n  The order has been received by Alpaca, and routed to exchanges for execution. This is the usual initial state of an order.\n\n- partially_filled\n  The order has been partially filled.\n\n- filled\n  The order has been filled, and no further updates will occur for the order.\n\n- done_for_day\n  The order is done executing for the day, and will not receive further updates until the next trading day.\n\n- canceled\n  The order has been canceled, and no further updates will occur for the order. This can be either due to a cancel request by the user, or the order has been canceled by the exchanges due to its time-in-force.\n\n- expired\n  The order has expired, and no further updates will occur for the order.\n\n- replaced\n  The order was replaced by another order, or was updated due to a market event such as corporate action.\n\n- pending_cancel\n  The order is waiting to be canceled.\n\n- pending_replace\n  The order is waiting to be replaced by another order. The order will reject cancel request while in this state.\n\nLess common states are described below. Note that these states only occur on very rare occasions, and most users will likely never see their orders reach these states:\n\n- accepted\n  The order has been received by Alpaca, but hasn't yet been routed to the execution venue. This could be seen often out side of trading session hours.\n\n- pending_new\n  The order has been received by Alpaca, and routed to the exchanges, but has not yet been accepted for execution. This state only occurs on rare occasions.\n\n- accepted_for_bidding\n  The order has been received by exchanges, and is evaluated for pricing. This state only occurs on rare occasions.\n\n- pending_review\n  The order is waiting for review. Once approved, it can move to accepted, new, or a fill state. This state only occurs on rare occasions.\n\n- stopped\n  The order has been stopped, and a trade is guaranteed for the order, usually at a stated price or better, but has not yet occurred. This state only occurs on rare occasions.\n\n- rejected\n  The order has been rejected, and no further updates will occur for the order. This state occurs on rare occasions and may occur based on various conditions decided by the exchanges.\n\n- suspended\n  The order has been suspended, and is not eligible for trading. This state only occurs on rare occasions.\n\n- calculated\n  The order has been completed for the day (either filled or done for day), but remaining settlement calculations are still pending. This state only occurs on rare occasions.\n\n\nAn order may be canceled through the API up until the point it reaches a state of either filled, canceled, or expired.",
         "enum": [
           "new",
           "partially_filled",
@@ -4858,6 +5550,7 @@
           "accepted",
           "pending_new",
           "accepted_for_bidding",
+          "pending_review",
           "stopped",
           "rejected",
           "suspended",
@@ -4869,7 +5562,7 @@
         "type": "string"
       },
       "OrderType": {
-        "description": "The order types supported by Alpaca vary based on the order's security type. The following provides a comprehensive breakdown of the supported order types for each category:\n - Equity trading: market, limit, stop, stop_limit, trailing_stop.\n - Options trading: market, limit, stop, stop_limit.\n - Multileg Options trading: market, limit.\n - Crypto trading: market, limit, stop_limit.",
+        "description": "The order types supported by Alpaca vary based on the order's security type. The following provides a comprehensive breakdown of the supported order types for each category:\n - Equity trading: market, limit, stop, stop_limit, trailing_stop.\n - Options trading: market, limit, stop, stop_limit.\n - Multileg Options trading: market, limit.\n - Crypto trading: market, limit, stop_limit.\n - Event contract trading: limit.",
         "enum": [
           "market",
           "limit",
@@ -4879,6 +5572,17 @@
         ],
         "example": "market",
         "title": "OrderType",
+        "type": "string"
+      },
+      "Origin": {
+        "description": "Who initiated the order. The value follows the account the order belongs to, not the application that submitted it.\n- `client`: The order was placed by the account holder or by an application they authorized.\n- `partner`: The order was placed on an account that belongs to a broker partner, by the partner or on its behalf.\n- `broker`: Alpaca initiated the order. `broker_reason` says why.\n\nReplacement orders and the other orders of a `bracket`, `oto`, or `oco` order carry the value of the original order.",
+        "enum": [
+          "client",
+          "partner",
+          "broker"
+        ],
+        "example": "client",
+        "title": "Origin",
         "type": "string"
       },
       "PatchOrderRequest": {
@@ -4926,6 +5630,31 @@
       },
       "PortfolioHistory": {
         "description": "Timeseries data for equity and profit loss information of the account.",
+        "example": {
+          "base_value": 2774.16,
+          "base_value_asof": "2023-10-18",
+          "equity": [
+            2773.79,
+            2769.04,
+            2768.65
+          ],
+          "profit_loss": [
+            -0.37,
+            -5.12,
+            -5.51
+          ],
+          "profit_loss_pct": [
+            -0.0001,
+            -0.0018,
+            -0.002
+          ],
+          "timeframe": "15Min",
+          "timestamp": [
+            1697722200,
+            1697723100,
+            1697724000
+          ]
+        },
         "properties": {
           "base_value": {
             "description": "Basis in dollar of the profit loss calculation.",
@@ -5008,11 +5737,14 @@
         "type": "object"
       },
       "PortfolioHistoryError": {
+        "description": "Error returned by the portfolio history endpoint.",
         "properties": {
           "code": {
+            "example": 40010001,
             "type": "integer"
           },
           "message": {
+            "example": "query: \"timeframe\": invalid value: \"2Min\"",
             "type": "string"
           }
         },
@@ -5077,6 +5809,27 @@
             "unrealized_intraday_plpc": "-0.0028035244307129",
             "unrealized_pl": "-0.98",
             "unrealized_plpc": "-0.0028035244307129"
+          },
+          {
+            "asset_class": "event_contract",
+            "asset_id": "c3d91a07-5e42-4b88-a1f6-7e0b2c4d8a90",
+            "asset_marginable": false,
+            "avg_entry_price": "0.65",
+            "change_today": "0.00",
+            "cost_basis": "6.50",
+            "current_price": "0.65",
+            "event_outcome": "yes",
+            "exchange": "kalshi",
+            "lastday_price": "0.65",
+            "market_value": "6.50",
+            "qty": "10",
+            "qty_available": "10",
+            "side": "long",
+            "symbol": "KXFED-26DEC-T4.00",
+            "unrealized_intraday_pl": "0.00",
+            "unrealized_intraday_plpc": "0.00",
+            "unrealized_pl": "0.00",
+            "unrealized_plpc": "0.00"
           }
         ],
         "properties": {
@@ -5115,6 +5868,9 @@
             "description": "Current asset price per share",
             "minLength": 1,
             "type": "string"
+          },
+          "event_outcome": {
+            "$ref": "#/components/schemas/EventOutcome"
           },
           "exchange": {
             "$ref": "#/components/schemas/ExchangeForPosition"
@@ -5209,12 +5965,13 @@
         "type": "object"
       },
       "PositionClosedResponse": {
-        "description": "Represents the result of asking the api to close a position. ",
+        "description": "Represents the result of asking the api to close a position.\n\nWhen `status` is 200, `body` is the Order used to close out the position. For any other `status`, `body` is the error object describing why the close was rejected.",
         "examples": [
           {
             "body": {
               "asset_class": "us_equity",
               "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+              "broker_reason": null,
               "canceled_at": null,
               "client_order_id": "52f8574c-96d5-49b6-94c1-2570a268434e",
               "created_at": "2022-02-04T16:53:29.53427917Z",
@@ -5231,6 +5988,7 @@
               "notional": null,
               "order_class": "",
               "order_type": "market",
+              "origin": "client",
               "qty": "2",
               "replaced_at": null,
               "replaced_by": null,
@@ -5252,7 +6010,15 @@
         ],
         "properties": {
           "body": {
-            "$ref": "#/components/schemas/Order"
+            "description": "The Order used to close out the position when `status` is 200; otherwise the error object.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Order"
+              },
+              {
+                "$ref": "#/components/schemas/ClosePositionError"
+              }
+            ]
           },
           "status": {
             "description": "HTTP status code for the attempt to close this position",
@@ -5525,14 +6291,15 @@
         "type": "object"
       },
       "TimeInForce": {
-        "description": "The Time-In-Force values supported by Alpaca vary based on the order's security type. Here is a breakdown of the supported TIFs for each specific security type:\n- Equity trading: day, gtc, opg, cls, ioc, fok.\n- Options trading: day, gtc.\n- Crypto trading: gtc, ioc.\n\nBelow are the descriptions of each TIF:\n- day:\n  A day order is eligible for execution only on the day it is live. By default, the order is only valid during Regular Trading Hours (9:30am - 4:00pm ET). If unfilled after the closing auction, it is automatically canceled. If submitted after the close, it is queued and submitted the following trading day. However, if marked as eligible for extended hours, the order can also execute during supported extended hours.\n\n- gtc:\n  The order is good until canceled. Non-marketable GTC limit orders are subject to price adjustments to offset corporate actions affecting the issue. We do not currently support Do Not Reduce (DNR) orders to opt out of such price adjustments.\n\n- opg:\n  Use this TIF with a market/limit order type to submit \"market on open\" (MOO) and \"limit on open\" (LOO) orders. This order is eligible to execute only in the market opening auction. Any unfilled orders after the open will be cancelled. OPG orders submitted after 9:28am but before 7:00pm ET will be rejected. OPG orders submitted after 7:00pm will be queued and routed to the following day's opening auction. On open/on close orders are routed to the primary exchange. Such orders do not necessarily execute exactly at 9:30am / 4:00pm ET but execute per the exchange's auction rules.\n\n- cls:\n  Use this TIF with a market/limit order type to submit \"market on close\" (MOC) and \"limit on close\" (LOC) orders. This order is eligible to execute only in the market closing auction. Any unfilled orders after the close will be cancelled. CLS orders submitted after 3:50pm but before 7:00pm ET will be rejected. CLS orders submitted after 7:00pm will be queued and routed to the following day's closing auction. Only available with API v2.\n\n- ioc:\n  An Immediate Or Cancel (IOC) order requires all or part of the order to be executed immediately. Any unfilled portion of the order is canceled. Only available with API v2. Most market makers who receive IOC orders will attempt to fill the order on a principal basis only, and cancel any unfilled balance. On occasion, this can result in the entire order being cancelled if the market maker does not have any existing inventory of the security in question.\n\n- fok:\n  A Fill or Kill (FOK) order is only executed if the entire order quantity can be filled, otherwise the order is canceled. Only available with API v2.",
+        "description": "The Time-In-Force values supported by Alpaca vary based on the order's security type. Here is a breakdown of the supported TIFs for each specific security type:\n- Equity trading: day, gtc, opg, cls, ioc, fok.\n- Options trading: day, gtc.\n- Crypto trading: gtc, ioc.\n- Event contract trading: day, gtc, ioc, fok, gtd. An event contract `day` order stays open until 12:05 a.m. ET the next day, including weekends and holidays.\n\nBelow are the descriptions of each TIF:\n- day:\n  A day order is eligible for execution only on the day it is live. By default, the order is only valid during Regular Trading Hours (9:30am - 4:00pm ET). If unfilled after the closing auction, it is automatically canceled. If submitted after the close, it is queued and submitted the following trading day. However, if marked as eligible for extended hours, the order can also execute during supported extended hours.\n\n- gtc:\n  The order is good until canceled. Non-marketable GTC limit orders are subject to price adjustments to offset corporate actions affecting the issue. We do not currently support Do Not Reduce (DNR) orders to opt out of such price adjustments.\n\n- opg:\n  Use this TIF with a market/limit order type to submit \"market on open\" (MOO) and \"limit on open\" (LOO) orders. This order is eligible to execute only in the market opening auction. Any unfilled orders after the open will be cancelled. OPG orders submitted after 9:28am but before 7:00pm ET will be rejected. OPG orders submitted after 7:00pm will be queued and routed to the following day's opening auction. On open/on close orders are routed to the primary exchange. Such orders do not necessarily execute exactly at 9:30am / 4:00pm ET but execute per the exchange's auction rules.\n\n- cls:\n  Use this TIF with a market/limit order type to submit \"market on close\" (MOC) and \"limit on close\" (LOC) orders. This order is eligible to execute only in the market closing auction. Any unfilled orders after the close will be cancelled. CLS orders submitted after 3:50pm but before 7:00pm ET will be rejected. CLS orders submitted after 7:00pm will be queued and routed to the following day's closing auction. Only available with API v2.\n\n- ioc:\n  An Immediate Or Cancel (IOC) order requires all or part of the order to be executed immediately. Any unfilled portion of the order is canceled. Only available with API v2. Most market makers who receive IOC orders will attempt to fill the order on a principal basis only, and cancel any unfilled balance. On occasion, this can result in the entire order being cancelled if the market maker does not have any existing inventory of the security in question.\n\n- fok:\n  A Fill or Kill (FOK) order is only executed if the entire order quantity can be filled, otherwise the order is canceled. Only available with API v2.\n\n- gtd:\n  A Good Till Date (GTD) order stays live until `expires_at`, then it is canceled. `expires_at` is required and must be in the future. Only available for event contracts, and only when placing the order. A replacement cannot set `gtd` or change `expires_at`. Cancel the order and submit a new one to use `gtd` or change its expiry.",
         "enum": [
           "day",
           "gtc",
           "opg",
           "cls",
           "ioc",
-          "fok"
+          "fok",
+          "gtd"
         ],
         "example": "day",
         "title": "TimeInForce",
@@ -5542,8 +6309,10 @@
         "description": "The tokenized asset's issuer",
         "enum": [
           "binance",
+          "bitget",
           "coinbase",
           "ondo",
+          "robinhood",
           "st0x",
           "xstocks"
         ],
@@ -5553,6 +6322,11 @@
       },
       "TokenizationMintRequest": {
         "properties": {
+          "client_request_id": {
+            "description": "Optional label of your choosing for this mint request. It is returned on the mint response and on the tokenization request, and you can retrieve the request by it with the Get Tokenization Request by `client_request_id` endpoint. If multiple requests within the same account share the same `client_request_id`, the endpoint returns the most recent matching request. To prevent duplicate processing, use the `Idempotency-Key` header.\n\nMust be at most 128 printable ASCII characters with no leading or trailing whitespace.",
+            "maxLength": 128,
+            "type": "string"
+          },
           "issuer": {
             "$ref": "#/components/schemas/TokenizationIssuer"
           },
@@ -5584,6 +6358,10 @@
       },
       "TokenizationMintResponse": {
         "properties": {
+          "client_request_id": {
+            "description": "The `client_request_id` supplied on the mint request. Omitted when none was supplied.",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -5637,11 +6415,15 @@
           "ethereum",
           "hypercore",
           "hyperevm",
+          "ink",
           "mantle",
+          "monad",
+          "optimism",
           "robinhood",
           "solana",
           "ton",
-          "tron"
+          "tron",
+          "xlayer"
         ],
         "example": "solana",
         "title": "TokenizationNetwork",
@@ -5649,6 +6431,17 @@
       },
       "TokenizationRequest": {
         "properties": {
+          "account": {
+            "deprecated": true,
+            "description": "**Deprecation notice:**\nUse `client_account_id` instead.\n\nSince: 2026-07-15\nSunset: 2027-02-28\n\n---\n\nAlpaca account ID associated with this tokenization request.",
+            "example": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
+            "type": "string",
+            "x-deprecation": {
+              "reason": "Use `client_account_id` instead.",
+              "since": "2026-07-15",
+              "sunset": "2027-02-28"
+            }
+          },
           "client_account_id": {
             "description": "Alpaca account UUID of the Authorized Participant associated with this tokenization request",
             "example": "06b9d76e-1733-460c-844e-48d1ae0f10c3",
@@ -5680,6 +6473,17 @@
           },
           "issuer": {
             "$ref": "#/components/schemas/TokenizationIssuer"
+          },
+          "issuer_account": {
+            "deprecated": true,
+            "description": "**Deprecation notice:**\nUse `client_external_account_id` instead.\n\nSince: 2026-07-15\nSunset: 2027-02-28\n\n---\n\nIssuer's account ID associated with this tokenization request.",
+            "example": "AP-EXT-001",
+            "type": "string",
+            "x-deprecation": {
+              "reason": "Use `client_external_account_id` instead.",
+              "since": "2026-07-15",
+              "sunset": "2027-02-28"
+            }
           },
           "issuer_request_id": {
             "description": "Unique identifier of the tokenization request set by the issuer",
@@ -5840,7 +6644,12 @@
             "type": "string"
           },
           "side": {
-            "description": "buy or sell",
+            "description": "Side of the fill. Includes `sell_short` when the fill short-sells.",
+            "enum": [
+              "buy",
+              "sell",
+              "sell_short"
+            ],
             "type": "string"
           },
           "symbol": {
@@ -6271,7 +7080,7 @@
             "type": "string"
           },
           "symbols": {
-            "description": "List of asset symbols to include in the watchlist. The existing assets will be replaced with the new list.",
+            "description": "List of asset symbols to include in the watchlist. The existing assets will be replaced with the new list. An option contract can be given by its OCC symbol, contract ID or name; only active, tradable contracts that have not expired can be added.\n",
             "items": {
               "type": "string"
             },
@@ -6418,14 +7227,14 @@
         "type": "object"
       },
       "Watchlist": {
-        "description": "The watchlist API provides CRUD operation for the account's watchlist. An account can have multiple watchlists and each is uniquely identified by id but can also be addressed by user-defined name. Each watchlist is an ordered list of assets.\n",
+        "description": "The watchlist API provides CRUD operation for the account's watchlist. An account can have multiple watchlists and each is uniquely identified by id but can also be addressed by user-defined name. Each watchlist is an ordered list of assets and option contracts.\n\nAn option contract item has class `us_option`, its contract ID as `id`, and an empty `exchange`. Only `symbol`, `name`, `status` and `tradable` describe the contract; the other asset fields are either omitted or returned with placeholder values (`false`, `0`, `\"0\"` or `[]`) and do not apply to options. Expired contracts are left out of the list.\n",
         "examples": [
           {
             "account_id": "abe25343-a7ba-4255-bdeb-f7e013e9ee5d",
             "assets": [
               {
+                "borrow_status": "easy_to_borrow",
                 "class": "us_equity",
-                "easy_to_borrow": true,
                 "exchange": "NASDAQ",
                 "fractionable": true,
                 "id": "8ccae427-5dd0-45b3-b5fe-7ba5e422c766",
@@ -6434,6 +7243,22 @@
                 "shortable": true,
                 "status": "active",
                 "symbol": "TSLA",
+                "tradable": true
+              },
+              {
+                "attributes": [],
+                "class": "us_option",
+                "exchange": "",
+                "fractionable": false,
+                "id": "98359ef7-5124-49f3-85ea-5cf02df6defa",
+                "maintenance_margin_requirement": 0,
+                "margin_requirement_long": "0",
+                "margin_requirement_short": "0",
+                "marginable": false,
+                "name": "AAPL Jun 20 2025 100 Call",
+                "shortable": false,
+                "status": "active",
+                "symbol": "AAPL250620C00100000",
                 "tradable": true
               }
             ],
@@ -6609,6 +7434,18 @@
           },
           "lunch_start": {
             "description": "The start time of the lunch session.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "overnight_end": {
+            "description": "The end time of the overnight session.",
+            "example": "2025-01-02T04:00:00-05:00",
+            "format": "date-time",
+            "type": "string"
+          },
+          "overnight_start": {
+            "description": "The start time of the overnight session, on the previous calendar day.",
+            "example": "2025-01-01T21:00:00-05:00",
             "format": "date-time",
             "type": "string"
           },
@@ -6799,17 +7636,22 @@
         "type": "array"
       },
       "market": {
-        "description": "The market identifier (MIC, BIC, or acronym).",
+        "description": "The market identifier. MIC, BIC or acronym.",
         "enum": [
           "BMO",
           "BNYM",
           "BOATS",
+          "BOSS",
+          "BRUCE",
           "CEUX",
           "CHIX",
+          "FX",
           "HKEX",
           "IEX",
           "IEXG",
           "ISE",
+          "JPX",
+          "KRX",
           "LSE",
           "MTA",
           "MTAA",
@@ -6821,18 +7663,27 @@
           "OTCM",
           "SIFMA",
           "TADAWUL",
+          "XADS",
           "XAMS",
           "XBRU",
+          "XCSE",
           "XDUB",
+          "XDFM",
           "XETR",
           "XETRA",
+          "XHEL",
           "XHKG",
+          "XKRX",
           "XLIS",
           "XLON",
+          "XMIL",
           "XNAS",
           "XNYS",
+          "XOSL",
           "XPAR",
-          "XSAU"
+          "XSAU",
+          "XSTO",
+          "XTKS"
         ],
         "type": "string"
       },
@@ -6862,6 +7713,7 @@
       "phase": {
         "enum": [
           "closed",
+          "overnight",
           "pre",
           "core",
           "lunch",
@@ -7473,6 +8325,14 @@
           "200": {
             "content": {
               "text/event-stream": {
+                "examples": {
+                  "FeeACATSOUT": {
+                    "$ref": "#/components/examples/ActivityEventV2FeeACATSOUT"
+                  },
+                  "FeeDTCCOUT": {
+                    "$ref": "#/components/examples/ActivityEventV2FeeDTCCOUT"
+                  }
+                },
                 "schema": {
                   "items": {
                     "$ref": "#/components/schemas/ActivityEventV2"
@@ -7563,7 +8423,7 @@
             "name": "activity_types",
             "schema": {
               "items": {
-                "$ref": "#/components/schemas/ActivityType"
+                "$ref": "#/components/schemas/ActivityTypeFilter"
               },
               "type": "array"
             },
@@ -7787,12 +8647,12 @@
       },
       "parameters": [
         {
-          "description": "The activity type you want to view entries for. A list of valid activity types can be found at the bottom of this page.",
+          "description": "Activity type to filter by. Accepted values are `ActivityTypeFilter`. `TRANS` and `MISC` expand to the entry types named there.",
           "in": "path",
           "name": "activity_type",
           "required": true,
           "schema": {
-            "type": "string"
+            "$ref": "#/components/schemas/ActivityTypeFilter"
           }
         }
       ]
@@ -7854,7 +8714,7 @@
         "operationId": "getAccountPortfolioHistory",
         "parameters": [
           {
-            "description": "The total duration of history being requested defined as `number` + `unit`.\nValid units are: `D`, `W`, `M`, and `A` (annum).\n\nThe following restrictions apply:\n- MUST NOT be included if both `start` and `end` are provided.\n- Default value is `1M` when `start` or `end` is omitted.\n",
+            "description": "The total duration of history being requested defined as `number` + `unit`.\nValid units are: `D`, `W`, `M`, `Y` and `A` (annum).\n\nThe tokens `intraday` and `all` are also accepted.\n- `intraday` returns history for the window according to `intraday_reporting` at `5Min` intervals.\n- `all` returns the entire history of the account at `1D` intervals.\n\nThe following restrictions apply:\n- MUST NOT be included if both `start` and `end` are provided.\n- Default value is `1M` when `start` or `end` is omitted.\n- \"all\" always returns `1D` intervals and ignores `timeframe`, `start`, `end`, and `cashflow_types`.\n- \"intraday\" returns `5Min` intervals from the most recent market or session open until now (the last 24 hours when `intraday_reporting=continuous`), and ignores `timeframe` and `cashflow_types`.\n",
             "in": "query",
             "name": "period",
             "schema": {
@@ -7862,8 +8722,11 @@
                 "7D",
                 "4W",
                 "1M",
-                "1A"
+                "1A",
+                "all",
+                "intraday"
               ],
+              "pattern": "^((INTRADAY|intraday)|(ALL|all|All)|[1-9][0-9]*[DdWwMmAaYy])$",
               "type": "string"
             }
           },
@@ -7969,11 +8832,17 @@
             }
           },
           {
-            "description": "**deprecated**: Users are strongly advised to **rely on the `intraday_reporting` query parameter** for better control\nof the reporting range.\n\nIf true, include extended hours in the result. This is effective only for timeframe less than 1D.\n",
+            "deprecated": true,
+            "description": "**Deprecation notice:**\nSuperseded by `intraday_reporting`.\n\nReplace:\n- `extended_hours=true` with `intraday_reporting=extended_hours`\n- `extended_hours=false` with `intraday_reporting=market_hours`\n\n\nSince: 2026-01-15\nSunset: 2027-05-31\n\n---\n\nCompute equity for extended market hours (e.g. 04:00-09:30 and 16:00-20:00 ET).\nAccepts `true` or `false`. Has no effect when the effective timeframe is `1D`.",
             "in": "query",
             "name": "extended_hours",
             "schema": {
               "type": "string"
+            },
+            "x-deprecation": {
+              "reason": "Superseded by `intraday_reporting`.\n\nReplace:\n- `extended_hours=true` with `intraday_reporting=extended_hours`\n- `extended_hours=false` with `intraday_reporting=market_hours`\n",
+              "since": "2026-01-15",
+              "sunset": "2027-05-31"
             }
           },
           {
@@ -7994,6 +8863,36 @@
             "name": "cashflow_types",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "**Deprecation notice:**\nUse `start` with an explicit UTC offset. To match `date_start=2026-03-16`, send New York midnight: `start=2026-03-16T00:00:00-04:00` (`-05:00` outside US daylight saving time). A bare date in `start` is parsed as midnight UTC instead.\n\n\nSince: 2026-01-15\nSunset: 2027-05-31\n\n---\n\nLegacy date-only start parameter, parsed as midnight in `America/New_York`.",
+            "in": "query",
+            "name": "date_start",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "x-deprecation": {
+              "reason": "Use `start` with an explicit UTC offset. To match `date_start=2026-03-16`, send New York midnight: `start=2026-03-16T00:00:00-04:00` (`-05:00` outside US daylight saving time). A bare date in `start` is parsed as midnight UTC instead.\n",
+              "since": "2026-01-15",
+              "sunset": "2027-05-31"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "**Deprecation notice:**\nUse `end` with an explicit UTC offset. To match `date_end=2026-03-17`, send New York midnight: `end=2026-03-17T00:00:00-04:00` (`-05:00` outside US daylight saving time). A bare date in `end` is parsed as midnight UTC instead.\n\n\nSince: 2026-01-15\nSunset: 2027-05-31\n\n---\n\nLegacy date-only end parameter, parsed as midnight in `America/New_York`.",
+            "in": "query",
+            "name": "date_end",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            },
+            "x-deprecation": {
+              "reason": "Use `end` with an explicit UTC offset. To match `date_end=2026-03-17`, send New York midnight: `end=2026-03-17T00:00:00-04:00` (`-05:00` outside US daylight saving time). A bare date in `end` is parsed as midnight UTC instead.\n",
+              "since": "2026-01-15",
+              "sunset": "2027-05-31"
             }
           }
         ],
@@ -8595,7 +9494,7 @@
         },
         "summary": "Get US Market Clock",
         "tags": [
-          "Clock"
+          "Calendar"
         ]
       }
     },
@@ -8680,9 +9579,9 @@
                         "ca_sub_type": "DIV",
                         "ca_type": "Dividend",
                         "cash": "0.018",
-                        "corporate_actions_id": "F58684224_XY37",
+                        "corporate_action_id": "F58684224_XY37",
                         "declaration_date": "2021-01-05",
-                        "expiration_date": "2021-01-12",
+                        "ex_date": "2021-01-12",
                         "id": "be3c368a-4c7c-4384-808e-f02c9f5a8afe",
                         "initiating_original_cusip": "55275E101",
                         "initiating_symbol": "MLLAX",
@@ -9082,6 +9981,7 @@
                   "crypto",
                   "crypto_perp",
                   "treasury",
+                  "event_contract",
                   "corporate",
                   "global_equity",
                   "us_index",
@@ -9117,19 +10017,61 @@
               "application/json": {
                 "examples": {
                   "Crypto": {
-                    "$ref": "#/components/examples/CryptoOrderResponse"
+                    "$ref": "#/components/examples/CryptoOrderListResponse"
                   },
                   "Equity": {
-                    "$ref": "#/components/examples/EquityOrderResponse"
+                    "$ref": "#/components/examples/EquityOrderListResponse"
+                  },
+                  "Event Contract": {
+                    "value": [
+                      {
+                        "asset_class": "event_contract",
+                        "asset_id": "c3d91a07-5e42-4b88-a1f6-7e0b2c4d8a90",
+                        "canceled_at": null,
+                        "client_order_id": "4f2c9a10-8e7b-4d61-a3c5-91b0e6d27f48",
+                        "created_at": "2026-11-24T15:04:12.418372Z",
+                        "event_outcome": "yes",
+                        "expired_at": null,
+                        "extended_hours": false,
+                        "failed_at": null,
+                        "filled_at": null,
+                        "filled_avg_price": null,
+                        "filled_qty": "0",
+                        "hwm": null,
+                        "id": "a1c4e8b2-6d3f-4a90-9c17-2b8e5f0d4a61",
+                        "legs": null,
+                        "limit_price": "0.65",
+                        "notional": null,
+                        "order_class": "",
+                        "order_type": "limit",
+                        "position_intent": "buy_to_open",
+                        "qty": "10",
+                        "replaced_at": null,
+                        "replaced_by": null,
+                        "replaces": null,
+                        "side": "buy",
+                        "source": null,
+                        "status": "accepted",
+                        "stop_price": null,
+                        "submitted_at": "2026-11-24T15:04:12.402119Z",
+                        "subtag": null,
+                        "symbol": "KXFED-26DEC-T4.00",
+                        "time_in_force": "day",
+                        "trail_percent": null,
+                        "trail_price": null,
+                        "type": "limit",
+                        "updated_at": "2026-11-24T15:04:12.418372Z"
+                      }
+                    ]
                   },
                   "IPO": {
-                    "$ref": "#/components/examples/IPOOrderResponse"
+                    "$ref": "#/components/examples/IPOOrderListResponse"
                   },
                   "MultilegOptions": {
-                    "$ref": "#/components/examples/MultilegOptionsOrderResponse"
+                    "$ref": "#/components/examples/MultilegOptionsOrderListResponse"
                   },
                   "Options": {
-                    "$ref": "#/components/examples/OptionOrderResponse"
+                    "$ref": "#/components/examples/OptionOrderListResponse"
                   }
                 },
                 "schema": {
@@ -9174,6 +10116,18 @@
                     "side": "buy",
                     "symbol": "AAPL",
                     "time_in_force": "gtc",
+                    "type": "limit"
+                  }
+                },
+                "Event Contract": {
+                  "summary": "Buy an event contract",
+                  "value": {
+                    "event_outcome": "yes",
+                    "limit_price": "0.65",
+                    "qty": "10",
+                    "side": "buy",
+                    "symbol": "KXFED-26DEC-T4.00",
+                    "time_in_force": "day",
                     "type": "limit"
                   }
                 },
@@ -9245,6 +10199,9 @@
                   "Equity": {
                     "$ref": "#/components/examples/EquityOrderResponse"
                   },
+                  "Event Contract": {
+                    "$ref": "#/components/examples/EventContractOrderResponse"
+                  },
                   "IPO": {
                     "$ref": "#/components/examples/IPOOrderResponse"
                   },
@@ -9263,7 +10220,46 @@
             "description": "Successful response"
           },
           "403": {
-            "description": "Forbidden\n\nBuying power or shares is not sufficient."
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Insufficient Buying Power": {
+                    "value": {
+                      "code": 40310000,
+                      "message": "insufficient buying power"
+                    }
+                  },
+                  "Opposite Opening Order Active": {
+                    "value": {
+                      "code": 40310000,
+                      "message": "cannot open no while an opening yes order is active for this market"
+                    }
+                  },
+                  "Opposite Outcome Held": {
+                    "value": {
+                      "code": 40310000,
+                      "message": "cannot open no while yes is held for this market"
+                    }
+                  },
+                  "Opposite Outcome Sell": {
+                    "value": {
+                      "code": 40310000,
+                      "message": "cannot sell no while yes is held for this market"
+                    }
+                  },
+                  "Potential Wash Trade": {
+                    "value": {
+                      "code": 40310000,
+                      "message": "potential wash trade detected. use complex orders"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden\n\nBuying power or shares is not sufficient, a new limit would cross an open order on the other side of the same symbol (a potential wash trade), or the order conflicts with an existing position or open order on the other outcome of the same event contract.\n\nThe wash-trade message says to use a complex order. Event contracts cannot. Price the new order so it does not cross, or cancel the open order."
           },
           "422": {
             "description": "Unprocessable\n\nInput parameters are not recognized."
@@ -9319,6 +10315,9 @@
                   "Equity": {
                     "$ref": "#/components/examples/EquityOrderResponse"
                   },
+                  "Event Contract": {
+                    "$ref": "#/components/examples/EventContractOrderResponse"
+                  },
                   "IPO": {
                     "$ref": "#/components/examples/IPOOrderResponse"
                   },
@@ -9369,6 +10368,13 @@
                     "time_in_force": "gtc"
                   }
                 },
+                "Event Contract": {
+                  "summary": "Adjust an event contract's limit price",
+                  "value": {
+                    "limit_price": "0.70",
+                    "time_in_force": "day"
+                  }
+                },
                 "IPO": {
                   "summary": "Update notional on an IPO indication of interest",
                   "value": {
@@ -9397,6 +10403,9 @@
                 "examples": {
                   "Equity": {
                     "$ref": "#/components/examples/EquityOrderResponse"
+                  },
+                  "Event Contract": {
+                    "$ref": "#/components/examples/EventContractOrderResponse"
                   },
                   "IPO": {
                     "$ref": "#/components/examples/IPOOrderResponse"
@@ -9454,7 +10463,7 @@
     },
     "/v2/positions": {
       "delete": {
-        "description": "Closes (liquidates) all of the account's open long and short positions. A response will be provided for each order that is attempted to be cancelled. If an order is no longer cancelable, the server will respond with status 500 and reject the request.",
+        "description": "Closes (liquidates) all of the account's open long and short positions. The 207 response contains one result per position: `body` is the closing Order when `status` is 200, otherwise the error describing why that position was not closed.",
         "operationId": "deleteAllOpenPositions",
         "parameters": [
           {
@@ -9470,6 +10479,108 @@
           "207": {
             "content": {
               "application/json": {
+                "examples": {
+                  "All Closed": {
+                    "value": [
+                      {
+                        "body": {
+                          "asset_class": "us_equity",
+                          "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+                          "broker_reason": null,
+                          "canceled_at": null,
+                          "client_order_id": "52f8574c-96d5-49b6-94c1-2570a268434e",
+                          "created_at": "2022-02-04T16:53:29.53427917Z",
+                          "expired_at": null,
+                          "extended_hours": false,
+                          "failed_at": null,
+                          "filled_at": null,
+                          "filled_avg_price": null,
+                          "filled_qty": "0",
+                          "hwm": null,
+                          "id": "f7f25e89-939a-4587-aaf6-414a6b3c341d",
+                          "legs": null,
+                          "limit_price": null,
+                          "notional": null,
+                          "order_class": "",
+                          "order_type": "market",
+                          "origin": "client",
+                          "qty": "2",
+                          "replaced_at": null,
+                          "replaced_by": null,
+                          "replaces": null,
+                          "side": "sell",
+                          "status": "accepted",
+                          "stop_price": null,
+                          "submitted_at": "2022-02-04T16:53:29.533738219Z",
+                          "symbol": "AAPL",
+                          "time_in_force": "day",
+                          "trail_percent": null,
+                          "trail_price": null,
+                          "type": "market",
+                          "updated_at": "2022-02-04T16:53:29.53427917Z"
+                        },
+                        "status": 200,
+                        "symbol": "AAPL"
+                      }
+                    ]
+                  },
+                  "Partially Closed": {
+                    "value": [
+                      {
+                        "body": {
+                          "asset_class": "us_equity",
+                          "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+                          "broker_reason": null,
+                          "canceled_at": null,
+                          "client_order_id": "52f8574c-96d5-49b6-94c1-2570a268434e",
+                          "created_at": "2022-02-04T16:53:29.53427917Z",
+                          "expired_at": null,
+                          "extended_hours": false,
+                          "failed_at": null,
+                          "filled_at": null,
+                          "filled_avg_price": null,
+                          "filled_qty": "0",
+                          "hwm": null,
+                          "id": "f7f25e89-939a-4587-aaf6-414a6b3c341d",
+                          "legs": null,
+                          "limit_price": null,
+                          "notional": null,
+                          "order_class": "",
+                          "order_type": "market",
+                          "origin": "client",
+                          "qty": "2",
+                          "replaced_at": null,
+                          "replaced_by": null,
+                          "replaces": null,
+                          "side": "sell",
+                          "status": "accepted",
+                          "stop_price": null,
+                          "submitted_at": "2022-02-04T16:53:29.533738219Z",
+                          "symbol": "AAPL",
+                          "time_in_force": "day",
+                          "trail_percent": null,
+                          "trail_price": null,
+                          "type": "market",
+                          "updated_at": "2022-02-04T16:53:29.53427917Z"
+                        },
+                        "status": 200,
+                        "symbol": "AAPL"
+                      },
+                      {
+                        "body": {
+                          "available": "2",
+                          "code": 40310000,
+                          "existing_qty": "2",
+                          "held_for_orders": "0",
+                          "message": "insufficient qty available for order (requested: 10, available: 2)",
+                          "symbol": "NVDA"
+                        },
+                        "status": 403,
+                        "symbol": "NVDA"
+                      }
+                    ]
+                  }
+                },
                 "schema": {
                   "items": {
                     "$ref": "#/components/schemas/PositionClosedResponse"
@@ -9480,8 +10591,41 @@
             },
             "description": "Multi-Status with body.\n\nan array of PositionClosed responses"
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Invalid cancel_orders": {
+                    "value": {
+                      "code": 40010001,
+                      "message": "cancel_orders must be true or false"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid Parameters.\n\nOne or more parameters provided are invalid."
+          },
           "500": {
-            "description": "Failed to liquidate"
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Internal Server Error": {
+                    "value": {
+                      "code": 50010000,
+                      "message": "internal server error occurred"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request-level failure; no per-position results are returned. Positions that fail to close are reported in the 207 response."
           }
         },
         "summary": "Close All Positions",
@@ -10197,16 +11341,21 @@
           }
         },
         {
-          "description": "Deprecated. Use chain instead. Optional network identifier which is used to request wallets for a specific network when asset is a multi-chain crypto asset. When both 'chain' and 'network' are specified, 'chain' will take precedence and 'network' will be ignored. If 'chain' and 'network' are not specified, the default 'network' (ethereum) will be used.",
+          "deprecated": true,
+          "description": "**Deprecation notice:**\nUse `chain` instead.\n\nSince: 2026-11-02\nSunset: 2027-02-02\n\n---\n\nDeprecated. Use chain instead. Optional network identifier which is used to request wallets for a specific network when asset is a multi-chain crypto asset. When both 'chain' and 'network' are specified, 'chain' will take precedence and 'network' will be ignored. If 'chain' and 'network' are not specified, the default 'network' (ethereum) will be used.",
           "in": "query",
           "name": "network",
           "schema": {
-            "deprecated": true,
             "enum": [
               "ethereum",
               "solana"
             ],
             "type": "string"
+          },
+          "x-deprecation": {
+            "reason": "Use `chain` instead.",
+            "since": "2026-11-02",
+            "sunset": "2027-02-02"
           }
         }
       ]
@@ -10648,6 +11797,24 @@
               }
             },
             "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Option Contract Not Addable": {
+                    "value": {
+                      "code": 40010001,
+                      "message": "option contract is not active or tradable: AAPL250620C00100000"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid Parameters.\n\nThe name is longer than 64 characters or already used, a symbol or option contract is not found (expired contracts count as not found), an option contract is not active or tradable, or a symbol is repeated."
           }
         },
         "summary": "Create Watchlist",
@@ -10727,6 +11894,24 @@
               }
             },
             "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Option Contract Not Addable": {
+                    "value": {
+                      "code": 40010001,
+                      "message": "option contract is not active or tradable: AAPL250620C00100000"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid Parameters.\n\nThe symbol or option contract is not found (expired contracts count as not found), the option contract is not active or tradable, or the symbol is already in the watchlist."
           }
         },
         "summary": "Add Asset to Watchlist",
@@ -10756,6 +11941,24 @@
               }
             },
             "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Option Contract Not Addable": {
+                    "value": {
+                      "code": 40010001,
+                      "message": "option contract is not active or tradable: AAPL250620C00100000"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid Parameters.\n\nThe name is longer than 64 characters or already used, a symbol or option contract is not found (expired contracts count as not found), or an option contract that is not already in the watchlist is not active or tradable."
           }
         },
         "summary": "Update Watchlist By Id",
@@ -10797,7 +12000,7 @@
           }
         },
         {
-          "description": "symbol name to remove from the watchlist content",
+          "description": "symbol name to remove from the watchlist content. For an option contract, use its OCC symbol, contract ID or name.",
           "in": "path",
           "name": "symbol",
           "required": true,
@@ -10896,6 +12099,24 @@
               }
             },
             "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Option Contract Not Addable": {
+                    "value": {
+                      "code": 40010001,
+                      "message": "option contract is not active or tradable: AAPL250620C00100000"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid Parameters.\n\nThe symbol or option contract is not found (expired contracts count as not found), the option contract is not active or tradable, or the symbol is already in the watchlist."
           }
         },
         "summary": "Add Asset to Watchlist By Name",
@@ -10936,6 +12157,24 @@
               }
             },
             "description": "Successful response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Option Contract Not Addable": {
+                    "value": {
+                      "code": 40010001,
+                      "message": "option contract is not active or tradable: AAPL250620C00100000"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid Parameters.\n\nThe name is longer than 64 characters or already used, a symbol or option contract is not found (expired contracts count as not found), or an option contract that is not already in the watchlist is not active or tradable."
           }
         },
         "summary": "Update Watchlist By Name",
@@ -11046,7 +12285,7 @@
         },
         "summary": "Get Market Clock",
         "tags": [
-          "Clock"
+          "Calendar"
         ]
       }
     }
@@ -11096,10 +12335,8 @@
       "name": "Account Activities"
     },
     {
+      "description": "Market calendars and clocks. Trading days, session times, and the current market phase for each supported market.",
       "name": "Calendar"
-    },
-    {
-      "name": "Clock"
     },
     {
       "name": "Crypto Funding"
@@ -11118,6 +12355,7 @@
   ],
   "x-readme": {
     "explorer-enabled": true,
-    "proxy-enabled": false
+    "proxy-enabled": false,
+    "apply-tag-changes": true
   }
 }

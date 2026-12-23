@@ -1,5 +1,7 @@
 import ast
 import importlib
+import inspect
+import pickle
 import re
 import subprocess
 import sys
@@ -7,6 +9,7 @@ import warnings
 from pathlib import Path
 
 import pytest
+from pydantic import BaseModel
 
 import alpaca.broker
 from alpaca._deprecating_enum import DeprecatingEnumMeta
@@ -20,6 +23,8 @@ from alpaca.common._deprecation import (
 )
 from alpaca.common.models import ModelWithID
 from alpaca.trading import enums as trading_enums
+from alpaca.trading import models as trading_models
+from alpaca.trading._generated import models as generated_trading_models
 
 # Same-name generated types that intentionally keep the handwritten public binding.
 # Generated implementations stay available from alpaca.broker._generated.*.
@@ -112,6 +117,193 @@ def _replacements_from_deprecated(message: str) -> list[str]:
 
 
 @pytest.mark.parametrize(
+    ("broker_name", "trading_name"),
+    [
+        ("AccountConfiguration", "AccountConfiguration"),
+        ("AllAccountsPositions", "AllAccountsPositions"),
+        ("BaseActivity", "BaseActivity"),
+        ("BrokerAsset", "Asset"),
+        ("BrokerClock", "Clock"),
+        ("BrokerNonTradeActivity", "NonTradeActivity"),
+        ("BrokerPortfolioHistory", "PortfolioHistory"),
+        ("BrokerPosition", "Position"),
+        ("BrokerTradeActivity", "TradeActivity"),
+        ("BrokerWatchlist", "Watchlist"),
+        ("Calendar", "Calendar"),
+        ("ClosePositionResponse", "ClosePositionResponse"),
+        ("CorporateActionAnnouncement", "CorporateActionAnnouncement"),
+    ],
+)
+def test_broker_exports_preserve_legacy_class_identity_and_pickle_path(
+    broker_name, trading_name
+):
+    broker_model = getattr(models, broker_name)
+    trading_model = getattr(trading_models, trading_name)
+
+    assert broker_model is trading_model
+    assert f"class {trading_name}(" in inspect.getsource(broker_model)
+    assert pickle.dumps(broker_model, protocol=0) == (
+        f"calpaca.trading.models\n{trading_name}\np0\n.".encode()
+    )
+
+
+def test_account_configuration_patch_method_keeps_its_public_pickle_path():
+    method = models.AccountConfiguration.to_patch_payload
+    assert method.__module__ == "alpaca.trading.models"
+    assert pickle.loads(pickle.dumps(method)) is method
+
+
+def test_broker_extensions_preserve_legacy_base_classes():
+    assert issubclass(models.Order, trading_models.Order)
+    assert issubclass(models.TradeAccount, trading_models.TradeAccount)
+
+
+@pytest.mark.parametrize(
+    "broker_model",
+    [
+        models.AccountConfiguration,
+        models.BrokerClock,
+        models.BrokerNonTradeActivity,
+        models.Order,
+        models.TradeAccount,
+    ],
+)
+def test_shared_models_can_be_subclassed_with_a_consumer_metaclass(broker_model):
+    class ConsumerMeta(type(BaseModel)):
+        pass
+
+    class ConsumerModel(BaseModel, metaclass=ConsumerMeta):
+        label: str
+
+    class ConsumerResponse(broker_model, ConsumerModel):
+        pass
+
+    assert type(ConsumerResponse) is ConsumerMeta
+    assert issubclass(ConsumerResponse, broker_model)
+    assert set(ConsumerResponse.model_fields) == {
+        *broker_model.model_fields,
+        "label",
+    }
+
+
+@pytest.mark.parametrize(
+    "first_module",
+    [
+        "alpaca.common._legacy_models",
+        "alpaca.broker",
+        "alpaca.trading.models",
+    ],
+)
+def test_shared_models_bootstrap_from_each_public_entry_point(first_module):
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import importlib.util
+import inspect
+import pickle
+import sys
+
+importlib.import_module(sys.argv[1])
+from alpaca.broker.models import AccountConfiguration, BrokerClock
+
+if sys.argv[1] != "alpaca.trading.models":
+    assert "alpaca.trading.models" not in sys.modules
+    from alpaca.common._deprecation import parse_from_response
+
+    raw_clock = {
+        "timestamp": "2026-01-01T00:00:00Z",
+        "is_open": False,
+        "next_open": "2026-01-02T00:00:00Z",
+        "next_close": "2026-01-02T12:00:00Z",
+    }
+    assert type(parse_from_response(list[BrokerClock], [raw_clock])[0]) is BrokerClock
+    assert "alpaca.trading.models" not in sys.modules
+
+assert "class Clock(" in inspect.getsource(BrokerClock)
+assert pickle.loads(pickle.dumps(BrokerClock)) is BrokerClock
+patch_method = AccountConfiguration.to_patch_payload
+assert pickle.loads(pickle.dumps(patch_method)) is patch_method
+assert importlib.util.find_spec("alpaca.trading._legacy_models") is None
+
+from alpaca.trading import *
+from alpaca.trading.models import Clock as LegacyClock
+assert Clock is LegacyClock is BrokerClock
+assert TradingClient.__name__ == "TradingClient"
+assert TradingStream.__name__ == "TradingStream"
+""",
+            first_module,
+        ],
+        check=True,
+    )
+
+
+def test_shared_model_source_waits_for_concurrent_trading_import():
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
+from importlib import import_module
+import inspect
+import sys
+from threading import Event
+
+from alpaca.broker.models import BrokerClock
+
+module_name = "alpaca.trading.models"
+assert module_name not in sys.modules
+import_started = Event()
+release_import = Event()
+inspection_started = Event()
+
+def pause_trading_import(frame, event, arg):
+    if (
+        event == "call"
+        and frame.f_globals.get("__name__") == module_name
+        and frame.f_code.co_name == "<module>"
+    ):
+        import_started.set()
+        assert release_import.wait(5)
+
+def import_trading():
+    sys.settrace(pause_trading_import)
+    try:
+        return import_module(module_name)
+    finally:
+        sys.settrace(None)
+
+def inspect_clock():
+    inspection_started.set()
+    return inspect.getsource(BrokerClock)
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+    importing = executor.submit(import_trading)
+    try:
+        assert import_started.wait(5)
+        inspection = executor.submit(inspect_clock)
+        assert inspection_started.wait(5)
+        try:
+            inspection.result(timeout=0.5)
+        except TimeoutError:
+            pass
+        else:
+            raise AssertionError("source lookup did not wait for the Trading import")
+    finally:
+        release_import.set()
+
+    assert importing.result(timeout=5).Clock is BrokerClock
+    assert "class Clock(" in inspection.result(timeout=5)
+""",
+        ],
+        check=True,
+        timeout=15,
+    )
+
+
+@pytest.mark.parametrize(
     ("module_name", "public_module", "generated_module"),
     [(name, public, generated) for name, (public, generated) in PUBLIC_MODULES.items()],
 )
@@ -172,6 +364,23 @@ def test_canonical_public_types_are_generated(
             enums.RebalancingConditionsType,
         ),
         ("alpaca.broker.models.cip", "ModelWithID", ModelWithID),
+        (
+            "alpaca.broker.client",
+            "_BrokerAccountConfigurations",
+            generated_models.AccountConfigurations,
+        ),
+        ("alpaca.broker.client", "_BrokerAsset", generated_models.Asset),
+        (
+            "alpaca.broker.client",
+            "_BrokerLegacyCalendarDay",
+            generated_models.LegacyCalendarDay,
+        ),
+        ("alpaca.broker.client", "_BrokerLegacyClock", generated_models.LegacyClock),
+        (
+            "alpaca.broker.client",
+            "_TradingAccountConfigurations",
+            generated_trading_models.AccountConfigurations,
+        ),
     ],
 )
 def test_legacy_import_paths_stay_bound(module_path, name, canonical):

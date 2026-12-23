@@ -14,14 +14,17 @@ import pytest
 from pydantic import BaseModel
 
 from alpaca.broker.client import BrokerClient
-from alpaca.broker.models import AccountExtended, Order, RebalancingRun
-from alpaca.common.enums import BaseURL, PaginationType
-from alpaca.trading.models import (
+from alpaca.broker.models import (
+    AccountExtended,
+    BrokerNonTradeActivity,
+    BrokerTradeActivity,
     Calendar,
     ClosePositionResponse,
-    NonTradeActivity,
-    TradeActivity,
+    Order,
+    RebalancingRun,
 )
+from alpaca.common.enums import BaseURL, PaginationType
+from alpaca.trading.models import FailedClosePositionDetails
 from alpaca.trading.requests import GetAccountActivitiesRequest
 from tests.common.factories.trading import create_dummy_order
 
@@ -96,7 +99,19 @@ def test_order_lists_do_not_warn(reqmock, client: BrokerClient, order_json):
     )
     reqmock.delete(
         f"{_BASE}/v1/trading/accounts/{_ACCOUNT}/positions",
-        text=json.dumps([{"symbol": "AAPL", "status": 200, "body": order_json}]),
+        json=[
+            {
+                "symbol": "AAPL",
+                "status": 200,
+                "order_id": order_json["id"],
+                "body": order_json,
+            },
+            {
+                "symbol": "MSFT",
+                "status": 403,
+                "body": {"code": 40310000, "message": "insufficient quantity"},
+            },
+        ],
     )
 
     orders = _without_model_warnings(lambda: client.get_orders_for_account(_ACCOUNT))
@@ -105,7 +120,10 @@ def test_order_lists_do_not_warn(reqmock, client: BrokerClient, order_json):
     )
 
     assert [type(order) for order in orders] == [Order]
-    assert [type(response) for response in closed] == [ClosePositionResponse]
+    assert [type(response) for response in closed] == [ClosePositionResponse] * 2
+    assert str(closed[0].order_id) == order_json["id"]
+    assert isinstance(closed[1].body, FailedClosePositionDetails)
+    assert closed[1].body.message == "insufficient quantity"
 
 
 def test_get_calendar_does_not_warn(reqmock, client: BrokerClient):
@@ -151,7 +169,10 @@ def test_get_account_activities_does_not_warn(reqmock, client: BrokerClient):
         )
     )
 
-    assert [type(a) for a in activities] == [TradeActivity, NonTradeActivity]
+    assert [type(a) for a in activities] == [
+        BrokerTradeActivity,
+        BrokerNonTradeActivity,
+    ]
 
 
 def test_rebalancing_runs_do_not_warn(reqmock, client: BrokerClient, order_json):

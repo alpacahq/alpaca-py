@@ -1,6 +1,7 @@
 import pytest
 
 from alpaca.broker.client import BrokerClient
+from alpaca.broker.models import CorporateActionAnnouncement
 from alpaca.common.enums import BaseURL
 from alpaca.trading.enums import CorporateActionType
 from alpaca.trading.requests import GetCorporateAnnouncementsRequest
@@ -51,8 +52,9 @@ def test_get_corporate_announcement_by_id_is_deprecated(reqmock, client: BrokerC
     )
 
     with pytest.deprecated_call(match="get_corporate_actions") as caught:
-        client.get_corporate_announcement_by_id(announcement_id)
+        announcement = client.get_corporate_announcement_by_id(announcement_id)
 
+    assert type(announcement) is CorporateActionAnnouncement
     assert caught[0].filename == __file__
     assert BrokerClient.get_corporate_announcement_by_id.__deprecated__.startswith(
         "get_corporate_announcement_by_id is deprecated"

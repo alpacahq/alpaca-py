@@ -190,9 +190,11 @@ def test_deprecated_public_types_point_at_existing_replacements(public_module):
             ), f"{name} points at missing replacement {replacement}"
 
 
-def test_compatibility_shape_warns_when_instantiated():
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
+def test_compatibility_shape_is_deprecated_without_a_runtime_warning():
+    # Same-name shapes have nothing to migrate to: type checkers flag them, but
+    # instantiating one must not warn, even with warnings turned into errors.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
         models.Mover(
             symbol="AAPL",
             percent_change=1.0,
@@ -200,11 +202,7 @@ def test_compatibility_shape_warns_when_instantiated():
             price=100.0,
         )
 
-    assert any(
-        warning.category is DeprecationWarning
-        and "OpenAPI-generated Mover" in str(warning.message)
-        for warning in caught
-    )
+    assert "OpenAPI-generated Mover" in models.Mover.__deprecated__
 
 
 def test_deprecated_enum_warns_when_constructed():

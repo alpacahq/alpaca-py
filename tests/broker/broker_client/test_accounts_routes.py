@@ -1355,6 +1355,60 @@ def test_trade_configuration_methods_return_a_configuration_that_is_the_broker_c
         client.get_trade_configuration_for_account(account_id, generated=True)
 
 
+@pytest.mark.parametrize(
+    "configurations_cls", [TradingAccountConfigurations, BrokerAccountConfigurations]
+)
+def test_update_trade_configuration_for_account_does_not_send_null(
+    reqmock, client: BrokerClient, configurations_cls
+):
+    # None fields marked as set (as model_validate of a response does) must not be
+    # sent as null, which could reset those settings.
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+    reqmock.patch(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/trading/accounts/{account_id}/account/configurations",
+        text="""
+        {
+          "fractional_trading": false,
+          "max_margin_multiplier": "2",
+          "no_shorting": false,
+          "suspend_trade": true,
+          "trade_confirm_email": "all",
+          "ptp_no_exception_entry": false
+        }
+        """,
+    )
+
+    configurations = configurations_cls.model_validate(
+        {
+            "disable_overnight_trading": None,
+            "max_options_trading_level": None,
+            "suspend_trade": True,
+        }
+    )
+    client.update_trade_configuration_for_account(
+        account_id=account_id, config=configurations
+    )
+
+    assert reqmock.request_history[0].json() == {"suspend_trade": True}
+
+
+@pytest.mark.parametrize(
+    "configurations_cls", [TradingAccountConfigurations, BrokerAccountConfigurations]
+)
+def test_update_trade_configuration_for_account_rejects_configurations_without_values(
+    reqmock, client: BrokerClient, configurations_cls
+):
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+
+    with pytest.raises(ValueError, match="nothing to update"):
+        client.update_trade_configuration_for_account(
+            account_id=account_id,
+            config=configurations_cls(disable_overnight_trading=None),
+        )
+
+    assert reqmock.call_count == 0
+
+
 def test_update_trade_configuration_for_account_validates_id(
     reqmock, client: BrokerClient
 ):

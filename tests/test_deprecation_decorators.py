@@ -1,13 +1,15 @@
-"""Deprecations must be visible to type checkers and warn at runtime.
+"""Deprecations must be visible to type checkers, and warn at runtime when users can act.
 
 PEP 702 type checkers only recognise ``@deprecated(...)`` written on the class with a
 string literal message. A deprecation applied inside a helper, or with a computed
 message, still works at runtime but is invisible to them.
 
-Deprecated models also need ``@_warn_on_direct_instantiation`` for the runtime
-warning: ``@deprecated`` on a model is declared with ``category=None`` so it does not
-warn when a subclass is declared, and the wrapper stays silent while a client builds
-the model from an API response.
+A model replaced by a differently named class also needs
+``@_warn_on_direct_instantiation`` for the runtime warning: ``@deprecated`` on a model
+is declared with ``category=None`` so it does not warn when a subclass is declared,
+and the wrapper stays silent while a client builds the model from an API response.
+A compatibility shape keeps its name when its generated twin replaces it, so users
+have nothing to migrate to: it must not warn at runtime.
 
 Messages follow CONTRIBUTING: a renamed class says "X is deprecated and will be
 removed in a future version. Please use `Y` instead.", a compatibility shape starts
@@ -88,14 +90,24 @@ def test_deprecated_classes_use_a_literal_deprecated_decorator(path):
 
 
 @pytest.mark.parametrize("path", MODULES)
-def test_deprecated_models_warn_on_direct_instantiation(path):
+def test_renamed_models_warn_on_direct_instantiation(path):
     for node, cls, message in _deprecated_classes(path):
-        if not issubclass(cls, BaseModel):
+        if not issubclass(cls, BaseModel) or SHAPE_MESSAGE.match(message):
             continue
         assert _literal_argument(node, WARN_NAMES) == message, (
             f"{path}: {node.name} must also be decorated with "
             "@_warn_on_direct_instantiation and the same message so it warns at runtime"
         )
+
+
+@pytest.mark.parametrize("path", MODULES)
+def test_compatibility_shapes_do_not_warn_at_runtime(path):
+    for node, _, message in _deprecated_classes(path):
+        if SHAPE_MESSAGE.match(message):
+            assert _literal_argument(node, WARN_NAMES) is None, (
+                f"{path}: {node.name} is a compatibility shape with nothing to migrate "
+                "to, so it must not be decorated with @_warn_on_direct_instantiation"
+            )
 
 
 @pytest.mark.parametrize("path", MODULES)

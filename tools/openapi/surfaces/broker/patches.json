@@ -104,6 +104,20 @@
         "PortfolioWeightCashEntry"
       ],
       "reason": "only the replaced PortfolioWeightRequest oneOf referenced it"
+    },
+    {
+      "path": [
+        "components",
+        "schemas",
+        "ClosePositionError",
+        "properties",
+        "code"
+      ],
+      "value": {
+        "description": "Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several rejections can share the same code, so check `message` and the other fields for the specific reason.",
+        "type": "integer"
+      },
+      "reason": "the spec types code as a string, but its own close-all-positions 207 example returns the integer 40310000, which the generated strict string rejects; the Trading spec types the same field as an integer, and this value copies it"
     }
   ]
 }

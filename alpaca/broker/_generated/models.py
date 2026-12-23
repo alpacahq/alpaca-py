@@ -2463,8 +2463,8 @@ class ClosePositionError(ValidateBaseModel):
         default=None,
         description="Quantity available. On insufficient-quantity rejections, the position quantity available to close.",
     )
-    code: StrictStr = Field(
-        description='Alpaca error code, such as `"40310000"`. Usually the HTTP status code followed by a five-digit suffix. Several rejections can share the same code, so check `message` and the other fields for the specific reason.'
+    code: StrictInt = Field(
+        description="Alpaca error code, such as `40310000`. Usually the HTTP status code followed by a five-digit suffix. Several rejections can share the same code, so check `message` and the other fields for the specific reason."
     )
     existing_qty: Optional[StrictStr] = Field(
         default=None,

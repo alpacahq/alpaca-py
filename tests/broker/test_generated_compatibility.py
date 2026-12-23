@@ -867,3 +867,24 @@ def test_broker_client_reads_dashboard_and_partial_liquidation_runs(reqmock, cli
     ]
     assert page.runs[1].initiated_from == "dashboard"
     assert page.runs[2].type is enums.RunType.PARTIAL_LIQUIDATION
+
+
+def test_position_closed_response_parses_the_documented_error():
+    # The "Partially Closed" example of the close-all-positions 207 response.
+    response = models.PositionClosedResponse.model_validate(
+        {
+            "symbol": "NVDA",
+            "status": 403,
+            "body": {
+                "available": "2",
+                "code": 40310000,
+                "existing_qty": "2",
+                "held_for_orders": "0",
+                "message": "insufficient qty available for order (requested: 10, available: 2)",
+                "symbol": "NVDA",
+            },
+        }
+    )
+
+    assert type(response.body) is models.ClosePositionError
+    assert response.body.code == 40310000

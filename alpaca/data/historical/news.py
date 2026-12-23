@@ -55,8 +55,9 @@ class NewsClient(RESTClient):
         Args:
             request_params (NewsRequest): The request params to filter the news data.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
-              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns
-              one merged NewsSet. ``PaginationType.ITERATOR`` yields one page at a time.
+              ``PaginationType.FULL``, which fetches every page and returns one merged NewsSet.
+              ``PaginationType.ITERATOR`` yields one page at a time. ``PaginationType.NONE`` fetches
+              only one page; pass its ``next_page_token`` as the request's ``page_token`` to continue.
         """
         return self._get_paginated_marketdata(
             path="/news",

@@ -115,10 +115,19 @@ def test_get_activities_for_account_default_asserts(reqmock, client: BrokerClien
 
     result = client.get_account_activities(GetAccountActivitiesRequest())
 
-    assert reqmock.call_count == 1
+    assert reqmock.call_count == 3
     assert isinstance(result, List)
-    assert len(result) == 4
+    assert len(result) == 8
     assert isinstance(result[0], NonTradeActivity)
+    assert isinstance(result[2], TradeActivity)
+
+    # verify we asked for the correct ids when paginating
+    assert reqmock.request_history[1].qs == {
+        "page_token": ["20220419000000000::f77b60bf-ea39-4551-a3d6-000548e6f11c"]
+    }
+    assert reqmock.request_history[2].qs == {
+        "page_token": ["20220419000000000::e96b84c0-15b8-4821-9c78-cce1d836ff5b"]
+    }
 
 
 def test_get_activities_for_account_raw_data(reqmock, raw_client: BrokerClient):
@@ -126,9 +135,9 @@ def test_get_activities_for_account_raw_data(reqmock, raw_client: BrokerClient):
 
     result = raw_client.get_account_activities(GetAccountActivitiesRequest())
 
-    assert reqmock.call_count == 1
+    assert reqmock.call_count == 3
     assert isinstance(result, list)
-    assert len(result) == 4
+    assert len(result) == 8
     assert all(isinstance(activity, dict) for activity in result)
     assert not any(
         isinstance(activity, (TradeActivity, NonTradeActivity)) for activity in result
@@ -346,6 +355,21 @@ def test_get_account_activities_iterator_pagination(reqmock, client: BrokerClien
     assert reqmock.call_count == 3
 
     assert results is None
+
+
+def test_get_activities_for_account_max_items_without_pagination_type(
+    reqmock,
+    client: BrokerClient,
+):
+    # 0.45.0 accepted max_items_limit alone, because the default is FULL.
+    setup_reqmock_for_paginated_account_activities_response(reqmock)
+
+    result = client.get_account_activities(
+        GetAccountActivitiesRequest(), max_items_limit=5
+    )
+
+    assert reqmock.call_count == 2
+    assert len(result) == 5
 
 
 def test_get_account_activities_validates_max_items(reqmock, client: BrokerClient):

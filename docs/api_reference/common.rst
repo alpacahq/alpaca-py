@@ -10,3 +10,8 @@ This module represents a bunch of classes that have common/shared functionality 
    common/enums
    common/exceptions
    common/models
+
+Request timeouts
+----------------
+
+.. autodata:: alpaca.common.types.RequestTimeout

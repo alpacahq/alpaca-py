@@ -106,6 +106,7 @@ from alpaca.common.constants import (
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import HTTPResult, RESTClient
+from alpaca.common.types import RequestTimeout
 from alpaca.common.utils import (
     encode_path_symbol,
     validate_symbol_or_asset_id,
@@ -211,6 +212,7 @@ class BrokerClient(BrokerOperations, RESTClient):
         raw_data: bool = False,
         url_override: Optional[str] = None,
         oauth_token: Optional[str] = None,
+        timeout: Optional[RequestTimeout] = None,
     ):
         """
         Args:
@@ -222,6 +224,14 @@ class BrokerClient(BrokerOperations, RESTClient):
                 This has not been implemented yet.
             url_override (Optional[str]): A url to override and use as the base url.
             oauth_token (Optional[str]): The oauth token if authenticating via OAuth. Defaults to None.
+            timeout (Optional[RequestTimeout]): Connect and read timeout in seconds for each HTTP
+                request, or a ``(connect, read)`` pair where either side may be ``None``. A request
+                that times out raises ``requests.exceptions.Timeout`` and is not retried.
+                Event streams and ``download_trade_document_for_account_by_id`` use no timeout.
+                Defaults to None (no timeout).
+
+        Raises:
+            ValueError: If ``timeout`` is not a positive number of seconds or a valid pair.
         """
         base_url = (
             url_override
@@ -237,6 +247,7 @@ class BrokerClient(BrokerOperations, RESTClient):
             api_version=api_version,
             sandbox=sandbox,
             raw_data=raw_data,
+            timeout=timeout,
         )
 
     def _get_auth_headers(self) -> dict:

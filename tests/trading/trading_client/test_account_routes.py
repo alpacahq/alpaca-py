@@ -2,11 +2,13 @@ import json
 import pytest
 from alpaca.common.enums import BaseURL
 from alpaca.trading.models import (
+    Account,
     AccountConfiguration,
     AccountConfigurations,
     TradeAccount,
 )
 from alpaca.trading.client import TradingClient
+from alpaca.trading.enums import TradeConfirmationEmail
 from requests_mock import Mocker
 
 
@@ -246,6 +248,90 @@ def test_set_account_configurations_accepts_the_generated_configurations(
     }
     assert isinstance(result, AccountConfiguration)
     assert result.no_shorting is True
+
+
+def test_get_account_returns_a_trade_account_that_is_an_account(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/account",
+        text="""
+        {
+          "id": "e6fe16f3-64a4-4921-8928-cadf02f92f98",
+          "account_number": "010203ABCD",
+          "status": "ACTIVE",
+          "currency": "USD",
+          "cash": "-23140.2",
+          "buying_power": "262113.632",
+          "equity": "103820.56",
+          "last_equity": "103529.24",
+          "multiplier": "4",
+          "created_at": "2019-06-12T22:47:07.99658Z",
+          "options_approved_level": 1,
+          "options_trading_level": 1
+        }
+        """,
+    )
+
+    account = trading_client.get_account()
+    assert type(account) is TradeAccount
+    assert isinstance(account, Account)
+    assert account.account_number == "010203ABCD"
+    # The deprecated shape keeps its field types until it is removed.
+    assert type(account.options_approved_level) is int
+
+    with pytest.raises(TypeError):
+        trading_client.get_account(generated=True)
+
+
+def test_account_configuration_methods_return_a_configuration_that_is_the_generated_class(
+    reqmock: Mocker, trading_client: TradingClient
+):
+    url = f"{BaseURL.TRADING_PAPER.value}/v2/account/configurations"
+    reqmock.get(
+        url,
+        text="""
+        {
+          "dtbp_check": "entry",
+          "no_shorting": false,
+          "suspend_trade": false,
+          "fractional_trading": true,
+          "max_margin_multiplier": "4",
+          "pdt_check": "entry",
+          "trade_confirm_email": "all",
+          "ptp_no_exception_entry": false
+        }
+        """,
+    )
+    reqmock.patch(
+        url,
+        text="""
+        {
+          "dtbp_check": "entry",
+          "no_shorting": false,
+          "suspend_trade": false,
+          "fractional_trading": true,
+          "max_margin_multiplier": "4",
+          "pdt_check": "entry",
+          "trade_confirm_email": "all",
+          "ptp_no_exception_entry": false
+        }
+        """,
+    )
+
+    config = trading_client.get_account_configurations()
+    assert type(config) is AccountConfiguration
+    assert isinstance(config, AccountConfigurations)
+    update = AccountConfigurations(no_shorting=False)
+    result = trading_client.set_account_configurations(update)
+    assert type(result) is AccountConfiguration
+    assert isinstance(result, AccountConfigurations)
+    assert result.max_margin_multiplier == "4"
+    # The deprecated shape keeps its field types until it is removed.
+    assert result.trade_confirm_email is TradeConfirmationEmail.ALL
+
+    with pytest.raises(TypeError):
+        trading_client.get_account_configurations(generated=True)
 
 
 def test_set_account_configurations_does_not_send_null_for_generated_configurations(

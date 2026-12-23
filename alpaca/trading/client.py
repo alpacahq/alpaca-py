@@ -618,7 +618,8 @@ class TradingClient(RESTClient):
         number of day trades, and account status.
 
         Returns:
-            alpaca.trading.models.TradeAccount: The account details
+            alpaca.trading.models.TradeAccount: The account details. TradeAccount is a deprecated subclass of
+              Account, so the result can be annotated and used as an Account; a future version returns Account.
         """
 
         response = self.get("/account")
@@ -634,7 +635,9 @@ class TradingClient(RESTClient):
         trader confirmation emails, and Pattern Day Trading (PDT) checks.
 
         Returns:
-            alpaca.broker.models.AccountConfiguration: The account configuration details
+            AccountConfiguration: The account configuration details. AccountConfiguration is a deprecated
+              subclass of AccountConfigurations, so the result can be annotated and used as an
+              AccountConfigurations; a future version returns AccountConfigurations.
         """
         response = self.get("/account/configurations")
 
@@ -656,7 +659,9 @@ class TradingClient(RESTClient):
               With the generated AccountConfigurations, only the fields you set are sent.
 
         Returns:
-            alpaca.broker.models.TradeAccountConfiguration: The account configuration details
+            AccountConfiguration: The account configuration details. AccountConfiguration is a deprecated
+              subclass of AccountConfigurations, so the result can be annotated and used as an
+              AccountConfigurations; a future version returns AccountConfigurations.
         """
         response = self.patch(
             "/account/configurations",

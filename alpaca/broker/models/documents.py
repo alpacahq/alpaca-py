@@ -20,7 +20,7 @@ class AccountDocument(BaseModel):
     This model is different from the TradeDocument model in that this model represents documents having to do with a
     brokerage Account.
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#the-account-model
+    see https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:
         id (UUID): ID of the Document
@@ -84,7 +84,7 @@ class W8BenDocument(BaseModel):
     Represents the information normally contained in a W8BEN document as fields for convenience if you don't
     want to upload a file.
 
-    Please see https://docs.alpaca.markets/docs/international-accounts
+    Please see https://docs.alpaca.markets/us/docs/international-accounts
     for more information.
 
     TODO: None of the docs or code explain what any of these fields mean. Guessing based on name alone for

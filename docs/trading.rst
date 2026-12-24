@@ -12,7 +12,7 @@ Paper Trading
 
 Alpaca offers a paper trading sandbox environment so you can test out the API or paper trade your strategy
 before you go live. The paper trading environment is free to use. You can learn more about paper trading
-on the `Alpaca API documentation <https://alpaca.markets/docs/trading/paper-trading/>`_.
+on the `Alpaca API documentation <https://docs.alpaca.markets/us/docs/paper-trading>`_.
 
 To use paper trading, you will need to set the `paper` parameter to `True` when instantiating the
 `TradingClient`. Make sure the keys you are providing correspond to a paper account.
@@ -44,7 +44,7 @@ Assets
 
 The assets API serves a list of assets available on Alpaca for trading and data consumption.
 It is important to note that not all assets are tradable on Alpaca, and those assets will be marked
-with ``tradable=False``. To learn more about Assets, visit the `Alpaca API documentation <https://alpaca.markets/docs/api-references/trading-api/assets/>`__.
+with ``tradable=False``. To learn more about Assets, visit the `Alpaca API documentation <https://docs.alpaca.markets/us/docs/working-with-assets>`__.
 
 Getting All Assets
 ^^^^^^^^^^^^^^^^^^
@@ -72,7 +72,7 @@ Orders
 
 The orders API allows you to submit orders and then manage those orders. You can customize
 your order with various order types, order time in forces or by creating multi-leg orders.
-To learn more about orders, visit the `Alpaca API documentation <https://alpaca.markets/docs/trading/orders/>`__.
+To learn more about orders, visit the `Alpaca API documentation <https://docs.alpaca.markets/us/docs/orders-at-alpaca>`__.
 
 Creating an Order
 ^^^^^^^^^^^^^^^^^
@@ -191,7 +191,7 @@ Positions
 ---------
 
 The positions endpoints lets you track and manage open positions in your portfolio.
-Learn more about the positions endpoints in the `API docs <https://alpaca.markets/docs/api-references/trading-api/positions/>`_.
+Learn more about the positions endpoints in the `API docs <https://docs.alpaca.markets/us/docs/working-with-positions>`_.
 
 Getting All Positions
 ^^^^^^^^^^^^^^^^^^^^^
@@ -231,7 +231,7 @@ Streaming Trade Updates
 There is also a ``TradingStream`` websocket client which allows you to stream order updates.
 Whenever an order is submitted, filled, cancelled, etc, you will receive a response on the client.
 
-You can learn more on the `API documentation <https://alpaca.markets/docs/api-references/trading-api/streaming/>`_
+You can learn more on the `API documentation <https://docs.alpaca.markets/us/docs/websocket-streaming#trade-updates>`_
 
 Here is an example
 

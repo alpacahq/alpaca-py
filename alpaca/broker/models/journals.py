@@ -19,7 +19,7 @@ class Journal(ModelWithID):
     When you use Journal API to bundle a bulk of transfers for the end-users, you will need to tell about
     the breakdown and each transmitter information using the optional fields of the POST request.
 
-    Learn more about journals here: https://alpaca.markets/docs/api-references/broker-api/journals/
+    Learn more about journals here: https://docs.alpaca.markets/us/docs/funding-via-journals
 
     Attributes:
         id (UUID): The journal ID

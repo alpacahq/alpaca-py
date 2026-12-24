@@ -559,7 +559,7 @@ class NewsRequest(NonEmptyRequest):
 class CorporateActionsRequest(NonEmptyRequest):
     """
     This request class is used to submit a request for corporate actions data.
-    ref. https://docs.alpaca.markets/reference/corporateactions-1
+    ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
     Attributes:
         symbols (Optional[List[str]]): The list of ticker identifiers.

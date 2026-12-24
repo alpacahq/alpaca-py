@@ -165,9 +165,9 @@ sandbox keys. Once you have your keys, you can pass them into ``BrokerClient`` t
 Support
 -------
 
-- **Library / SDK issues:** Bugs, feature requests, or questions specific to this SDK → `GitHub Issues <https://github.com/alpacahq/alpaca-py/issues/new/choose>`_.
+- **Library / SDK issues:** For bugs, feature requests, or questions specific to this SDK, open `Alpaca-py Issues <https://github.com/alpacahq/alpaca-py/issues/new/choose>`_.
 - **Security vulnerabilities:** Do not report them publicly. Follow Alpaca's `vulnerability-disclosure process <https://alpaca.markets/security>`_.
-- **Alpaca API bugs:** Bugs in the Alpaca API itself, its OpenAPI specs, or its documentation → `alpacahq/alpaca-api <https://github.com/alpacahq/alpaca-api/issues/new/choose>`_.
-- **Community:** API feature requests, general questions, and dashboard bugs → `Alpaca Community Forum <https://forum.alpaca.markets/>`_ or `Slack <https://alpaca.markets/slack>`_.
+- **Alpaca API bugs:** For bugs in the API itself, its OpenAPI specs, or its documentation, open `Alpaca API Issues <https://github.com/alpacahq/alpaca-api/issues/new/choose>`_.
+- **Community:** API feature requests, general questions, and dashboard bugs → `Alpaca Community Forum <https://forum.alpaca.markets/>`_ or `Slack <https://docs.alpaca.markets/us/docs/additional-resources#slack-community>`_.
 - **Account help:** Questions about your account, funding, or orders → `Support request <https://alpaca.markets/support/request>`_.
 - **Outages:** Service status and incident updates → `Status page <https://status.alpaca.markets/>`_.

@@ -25,7 +25,7 @@ class TradingStream:
     """
     This is a WebSocket client which allows you to streaming data from your trading account.
 
-    Learn more here: https://alpaca.markets/docs/api-references/trading-api/streaming/
+    Learn more here: https://docs.alpaca.markets/us/docs/websocket-streaming#trade-updates
 
     If using paper keys, make sure to set ``paper`` to True when instantiating the client.
     """

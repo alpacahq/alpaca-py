@@ -23,6 +23,22 @@ typecheck: ## Check the return types that type checkers infer for the public cli
 generate: ## Generate the documentation
 	./tools/scripts/generate-docs.sh
 
+# Single source of truth for the published base URL is `html_baseurl` in docs/conf.py.
+DOCS_BASE_URL := $(shell sed -n 's/^html_baseurl = "\(.*\)"$$/\1/p' docs/conf.py)
+DOCS_BASE_URL_REGEX := $(shell printf '%s' '$(DOCS_BASE_URL)' | sed 's/[.]/\\./g')
+# Explicit retry policy so transient 429/5xx responses do not fail the required lint job.
+LYCHEE_MAX_RETRIES ?= 3
+LYCHEE_RETRY_WAIT ?= 2
+
+.PHONY: check-doc-links
+check-doc-links: generate ## Check links and anchors in the generated documentation with Lychee
+	$(if $(strip $(DOCS_BASE_URL_REGEX)),,$(error Could not read html_baseurl from docs/conf.py for the Lychee remap))
+	lychee --no-ignore --include-verbatim --include-fragments \
+		--max-retries $(LYCHEE_MAX_RETRIES) --retry-wait-time $(LYCHEE_RETRY_WAIT) \
+		--exclude '^https://github\.com/[^/]+/[^/]+/issues/new/choose$$' \
+		--remap '^$(DOCS_BASE_URL_REGEX)(.*) file://$(CURDIR)/docs/_build/html/$$1' \
+		--index-files index.html $(LYCHEE_FLAGS) 'docs/_build/html/**/*.html'
+
 .PHONY: test
 test: ## Run the unit tests
 	poetry run pytest

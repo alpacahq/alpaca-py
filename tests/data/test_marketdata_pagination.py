@@ -495,3 +495,69 @@ def test_crypto_and_option_time_series_support_iteration(
     )
     assert len(single[symbol]) == 2
     assert single.next_page_token == "p1"
+
+
+def test_null_symbol_entry_does_not_crash_with_limit(
+    reqmock, stock_client: StockHistoricalDataClient
+):
+    _serve_pages(
+        reqmock,
+        "https://data.alpaca.markets/v2/stocks/bars",
+        "bars",
+        [{"AAPL": _items(BAR, 2, 2), "XYZ": None}],
+    )
+    request = StockBarsRequest(
+        symbol_or_symbols=["AAPL", "XYZ"],
+        timeframe=TimeFrame.Minute,
+        limit=5,
+    )
+
+    result = stock_client.get_stock_bars(request)
+
+    assert len(result["AAPL"]) == 2
+    assert "XYZ" not in result
+
+
+def test_null_symbol_entry_across_pages_preserves_prior_bars(
+    reqmock, stock_client: StockHistoricalDataClient
+):
+    _serve_pages(
+        reqmock,
+        "https://data.alpaca.markets/v2/stocks/bars",
+        "bars",
+        [
+            {"AAPL": _items(BAR, 2, 2)},
+            {"AAPL": None, "MSFT": _items(BAR, 1, 3)},
+        ],
+    )
+    request = StockBarsRequest(
+        symbol_or_symbols=["AAPL", "MSFT"],
+        timeframe=TimeFrame.Minute,
+    )
+
+    full = stock_client.get_stock_bars(request)
+    assert len(full["AAPL"]) == 2
+    assert len(full["MSFT"]) == 1
+
+    pages = list(
+        stock_client.get_stock_bars(request, handle_pagination=PaginationType.ITERATOR)
+    )
+    assert len(pages) == 2
+    assert len(pages[0]["AAPL"]) == 2
+    assert "AAPL" not in pages[1]
+    assert len(pages[1]["MSFT"]) == 1
+
+
+@pytest.mark.parametrize(
+    "set_type,template",
+    [
+        (BarSet, BAR),
+        (QuoteSet, QUOTE),
+        (TradeSet, TRADE),
+    ],
+)
+def test_dataset_models_skip_null_symbol_entries(set_type, template):
+    dataset = set_type({"AAPL": None, "MSFT": _items(template, 1, 2)})
+
+    assert "AAPL" not in dataset
+    assert len(dataset["MSFT"]) == 1

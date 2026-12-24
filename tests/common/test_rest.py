@@ -11,6 +11,7 @@ from alpaca.common.exceptions import APIError
 from alpaca.common.rest import RESTClient
 from alpaca.common.utils import get_default_user_agent
 from alpaca.trading.client import TradingClient
+from alpaca.trading.requests import ClosePositionRequest
 
 USER_AGENT_RE = re.compile(r"^APCA-PY/[^\s]+ Python/[^\s]+$")
 
@@ -158,13 +159,54 @@ def test_post_is_not_retried_after_504(monkeypatch):
 
 
 def test_get_is_retried_after_504(monkeypatch):
-    """Idempotent methods keep the 504 retry behaviour."""
+    """Read-only methods keep the 504 retry behaviour."""
     client, calls = _client_with_504_first(monkeypatch)
 
     client.get("/v2/clock")
 
     # One initial attempt plus one successful retry.
     assert calls == ["GET", "GET"]
+
+
+def test_delete_is_not_retried_after_504(monkeypatch):
+    """Writes are not replayed after 504, even though HTTP DELETE is idempotent."""
+    client, calls = _client_with_504_first(monkeypatch)
+
+    with pytest.raises(APIError):
+        client.delete("/v2/positions/AAPL", {"qty": "1"})
+
+    assert calls == ["DELETE"]
+
+
+def test_partial_position_liquidation_is_not_retried_after_504(monkeypatch):
+    """A partial close uses DELETE to submit an order, so a 504 must not replay it."""
+    client = TradingClient("key", "secret")
+    calls = []
+
+    class _Response:
+        status_code = 504
+        text = '{"message": "gateway timeout"}'
+
+        def raise_for_status(self):
+            raise __import__("requests").HTTPError()
+
+    def fake_request(method, url, **kwargs):
+        calls.append((method, url, kwargs.get("params")))
+        return _Response()
+
+    client._session.request = fake_request
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+
+    with pytest.raises(APIError):
+        client.close_position("AAPL", ClosePositionRequest(qty="1"))
+
+    assert calls == [
+        (
+            "DELETE",
+            f"{BaseURL.TRADING_PAPER.value}/v2/positions/AAPL",
+            {"qty": "1"},
+        )
+    ]
 
 
 def test_custom_retry_codes_are_preserved(monkeypatch):

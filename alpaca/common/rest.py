@@ -215,12 +215,14 @@ class RESTClient(ABC):
             response.raise_for_status()
         except HTTPError as http_error:
             # Honour the configured retry codes. A 504 (gateway timeout) can be
-            # returned after the server already committed a non-idempotent
-            # operation, so only replay it for methods that are safe to repeat;
-            # replaying a POST such as a transfer would duplicate it.
-            idempotent = method.upper() in ("GET", "HEAD", "OPTIONS", "PUT", "DELETE")
+            # returned after the server already committed the request, so only
+            # replay it automatically for read-only methods. Writes are unsafe
+            # even when their HTTP method looks idempotent: DELETE also submits
+            # liquidation orders in the trading API, and a retried partial close
+            # can liquidate twice.
+            read_only = method.upper() in ("GET", "HEAD", "OPTIONS")
             retryable_status = response.status_code in self._retry_codes and (
-                response.status_code != 504 or idempotent
+                response.status_code != 504 or read_only
             )
             if retryable_status and retry > 0:
                 raise RetryException()

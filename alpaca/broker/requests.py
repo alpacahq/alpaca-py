@@ -814,9 +814,8 @@ class OrderRequest(BaseOrderRequest):
         """
         if (
             values.get("type") != OrderType.MARKET
-            and "currency" in values
-            and values.get("currency", SupportedCurrencies.USD)
-            != SupportedCurrencies.USD
+            and values.get("currency") is not None
+            and values["currency"] != SupportedCurrencies.USD
         ):
             raise ValueError(
                 "Order type must be OrderType.MARKET if the order is in a local currency."

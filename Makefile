@@ -32,6 +32,7 @@ LYCHEE_RETRY_WAIT ?= 2
 
 .PHONY: check-doc-links
 check-doc-links: generate ## Check links and anchors in the generated documentation with Lychee
+	$(if $(strip $(DOCS_BASE_URL_REGEX)),,$(error Could not read html_baseurl from docs/conf.py for the Lychee remap))
 	lychee --no-ignore --include-verbatim --include-fragments \
 		--max-retries $(LYCHEE_MAX_RETRIES) --retry-wait-time $(LYCHEE_RETRY_WAIT) \
 		--exclude '^https://github\.com/[^/]+/[^/]+/issues/new/choose$$' \

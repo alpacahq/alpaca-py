@@ -30,12 +30,16 @@ class CryptoHistoricalDataClient(RESTClient):
 
     However, authenticating increases your data rate limit.
 
-    Learn more about crypto historical data here:
-    bars: https://docs.alpaca.markets/us/reference/cryptobars-1
-    quotes: https://docs.alpaca.markets/us/reference/cryptoquotes-1
-    trades: https://docs.alpaca.markets/us/reference/cryptotrades-1
-    snapshots: https://docs.alpaca.markets/us/reference/cryptosnapshots-1
-    order book: https://docs.alpaca.markets/us/reference/cryptolatestorderbooks-1
+    Crypto market data API references:
+
+    - Historical bars: https://docs.alpaca.markets/us/reference/cryptobars-1
+    - Historical quotes: https://docs.alpaca.markets/us/reference/cryptoquotes-1
+    - Historical trades: https://docs.alpaca.markets/us/reference/cryptotrades-1
+    - Latest bars: https://docs.alpaca.markets/us/reference/cryptolatestbars-1
+    - Latest quotes: https://docs.alpaca.markets/us/reference/cryptolatestquotes-1
+    - Latest trades: https://docs.alpaca.markets/us/reference/cryptolatesttrades-1
+    - Latest order book: https://docs.alpaca.markets/us/reference/cryptolatestorderbooks-1
+    - Snapshots: https://docs.alpaca.markets/us/reference/cryptosnapshots-1
     """
 
     def __init__(

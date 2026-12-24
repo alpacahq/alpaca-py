@@ -118,3 +118,81 @@ def test_zero_retries_raise_on_first_rate_limit(reqmock: Mocker, monkeypatch):
         client.get("/clock")
     assert reqmock.call_count == 1
     assert sleeps == []
+
+
+def test_request_does_not_retry_504_on_post(reqmock: Mocker, monkeypatch):
+    """A 504 Gateway Timeout on POST must not be retried because the server may
+    have already processed the non-idempotent request."""
+    sleeps = []
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)
+    client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret")
+    reqmock.post(
+        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+        status_code=504,
+        text="gateway timeout",
+    )
+
+    with pytest.raises(APIError):
+        client.post("/orders", {"symbol": "AAPL"})
+
+    assert reqmock.call_count == 1
+    assert sleeps == []
+
+
+def test_request_does_not_retry_504_on_patch(reqmock: Mocker, monkeypatch):
+    """A 504 Gateway Timeout on PATCH must not be retried."""
+    sleeps = []
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)
+    client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret")
+    reqmock.patch(
+        f"{BaseURL.TRADING_PAPER.value}/v2/orders/123",
+        status_code=504,
+        text="gateway timeout",
+    )
+
+    with pytest.raises(APIError):
+        client.patch("/orders/123", {"qty": "2"})
+
+    assert reqmock.call_count == 1
+    assert sleeps == []
+
+
+def test_request_retries_429_on_post(reqmock: Mocker, monkeypatch):
+    """A 429 Rate Limit response on POST is still retried because the request
+    was rejected before processing."""
+    sleeps = []
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)
+    client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret")
+    reqmock.post(
+        f"{BaseURL.TRADING_PAPER.value}/v2/orders",
+        [
+            {"status_code": 429, "json": {"message": "rate limit exceeded"}},
+            {"status_code": 200, "json": {"id": "order-1"}},
+        ],
+    )
+
+    result = client.post("/orders", {"symbol": "AAPL"})
+
+    assert result == {"id": "order-1"}
+    assert reqmock.call_count == 2
+    assert sleeps == [DEFAULT_RETRY_WAIT_SECONDS]
+
+
+def test_request_retries_504_on_get(reqmock: Mocker, monkeypatch):
+    """A 504 Gateway Timeout on an idempotent GET request is still retried."""
+    sleeps = []
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)
+    client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret")
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/clock",
+        [
+            {"status_code": 504, "text": "gateway timeout"},
+            {"status_code": 200, "json": {"is_open": True}},
+        ],
+    )
+
+    result = client.get("/clock")
+
+    assert result == {"is_open": True}
+    assert reqmock.call_count == 2
+    assert sleeps == [DEFAULT_RETRY_WAIT_SECONDS]

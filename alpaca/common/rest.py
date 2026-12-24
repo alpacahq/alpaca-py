@@ -36,6 +36,9 @@ if TYPE_CHECKING:
     from alpaca.data.models.base import BaseDataSet
 
 
+_IDEMPOTENT_HTTP_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "PUT", "DELETE"})
+
+
 class RESTClient(ABC):
     """Abstract base class for REST clients"""
 
@@ -220,8 +223,18 @@ class RESTClient(ABC):
         try:
             response.raise_for_status()
         except HTTPError as http_error:
-            # retry if we hit Rate Limit
-            if response.status_code in self._retry_codes and retry > 0:
+            # Retry configured status codes while retries remain, except 504
+            # (Gateway Timeout) on non-idempotent methods where the server may
+            # have already processed the request.
+            is_ambiguous_non_idempotent = (
+                response.status_code == 504
+                and method.upper() not in _IDEMPOTENT_HTTP_METHODS
+            )
+            if (
+                response.status_code in self._retry_codes
+                and retry > 0
+                and not is_ambiguous_non_idempotent
+            ):
                 raise RetryException()
 
             # raise API error for all other errors

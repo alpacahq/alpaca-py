@@ -147,7 +147,8 @@ class TradingStream:
         )
         r = await self._ws.recv()
         msg = json.loads(r)
-        if msg.get("data").get("status") != "authorized":
+        data = msg.get("data") if isinstance(msg, dict) else None
+        if not isinstance(data, dict) or data.get("status") != "authorized":
             raise ValueError("failed to authenticate")
 
     async def _dispatch(self, msg: Dict) -> None:

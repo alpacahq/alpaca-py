@@ -172,3 +172,24 @@ def test_run_forever_stops_cleanly_cross_thread_when_no_subscriptions(
         if thread.is_alive():
             thread.join(timeout=1.0)
         loop.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        '{"stream": "error", "message": "invalid credentials"}',
+        '{"stream": "authorization", "data": null}',
+        '{"stream": "authorization", "data": "unauthorized"}',
+        "[]",
+    ],
+)
+async def test_auth_raises_value_error_when_data_missing_or_malformed(
+    trading_stream: TradingStream, payload: str
+):
+    mock_ws = AsyncMock()
+    mock_ws.recv = AsyncMock(return_value=payload)
+    trading_stream._ws = mock_ws
+
+    with pytest.raises(ValueError, match="failed to authenticate"):
+        await trading_stream._auth()

@@ -38,6 +38,7 @@ from alpaca.broker.requests import (
     GetEventsRequest,
     GetJournalsRequest,
     GetTradeDocumentsRequest,
+    OrderRequest,
     CreateAccountRequest,
     CreateBankRequest,
     CreateACHRelationshipRequest,
@@ -1259,3 +1260,33 @@ def test_transfer_keeps_ira_details():
 
     assert transfer.ira.fed_withholding_pct == "10.25"
     assert transfer.ira.tax_year == "2024"
+
+
+def test_order_request_treats_none_currency_as_usd():
+    fields = {
+        "symbol": "AAPL",
+        "qty": 1,
+        "side": "buy",
+        "type": "limit",
+        "time_in_force": "day",
+    }
+
+    order = OrderRequest(**fields, currency=None)
+    assert "currency" not in order.to_request_fields()
+
+    # Assignment re-runs the model validators with every field, currency=None included.
+    order = OrderRequest(**fields)
+    order.qty = 2
+    assert order.qty == 2
+
+
+def test_order_request_rejects_local_currency_for_non_market_orders():
+    with pytest.raises(ValueError, match="Order type must be OrderType.MARKET"):
+        OrderRequest(
+            symbol="AAPL",
+            qty=1,
+            side="buy",
+            type="limit",
+            time_in_force="day",
+            currency="EUR",
+        )

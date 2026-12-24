@@ -5,3 +5,4 @@ from .funding import *
 from .trading import *
 from .journals import *
 from .rebalancing import *
+from .events import *

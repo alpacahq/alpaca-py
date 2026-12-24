@@ -1,0 +1,62 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since",
+            "2024-03-01"
+          ],
+          [
+            "until",
+            "2024-03-08"
+          ]
+        ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v2/events/trades"
+      },
+      "response": {
+        "body": {
+          "text": ":heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}\n\n:heartbeat\n\ndata: {\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"event\": \"fill\"}\n\n:heartbeat\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "event": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"event\": \"new\"}"
+  },
+  "result_from": {
+    "alpaca-py": "0.0.0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.14.7",
+    "requests": "2.34.2"
+  },
+  "scenario": "broker_events_v2.trade_events_use_v2_endpoint",
+  "scenario_sha256": "f97f2ba6b26fd0799d9e184b461fe3f09f32e2356d9055fe386b680aea188cc2",
+  "vars": {}
+}

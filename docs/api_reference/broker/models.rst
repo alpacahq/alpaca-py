@@ -130,3 +130,9 @@ BatchJournalResponse
 --------------------
 
 .. autoclass:: alpaca.broker.models.journals.BatchJournalResponse
+
+
+StreamEvent
+-----------
+
+.. autoclass:: alpaca.broker.models.events.StreamEvent

@@ -1,5 +1,20 @@
 import base64
-from typing import Any, Callable, Dict, Iterator, List, Optional, Type, Union
+import json
+import re
+import warnings
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Generator,
+    Iterator,
+    List,
+    Literal,
+    Optional,
+    Type,
+    Union,
+    overload,
+)
 from uuid import UUID
 
 import sseclient
@@ -22,6 +37,7 @@ from alpaca.broker.models import (
     RebalancingRun,
     RebalancingRunPage,
     Subscription,
+    StreamEvent,
     SubscriptionPage,
     TradeAccount,
     TradeDocument,
@@ -61,7 +77,7 @@ from alpaca.common.constants import (
     BROKER_DOCUMENT_UPLOAD_LIMIT,
 )
 from alpaca.common.enums import BaseURL, PaginationType
-from alpaca.common.exceptions import APIError
+from alpaca.common.exceptions import APIError, EventStreamError
 from alpaca.common.rest import HTTPResult, RESTClient
 from alpaca.common.utils import (
     encode_path_symbol,
@@ -123,6 +139,62 @@ from .requests import (
     UploadDocumentRequest,
     UploadW8BenDocumentRequest,
 )
+
+# The values ``get_trade_events`` and ``get_journal_events`` accept as ``api_version``.
+_EVENT_API_VERSIONS = ("v1", "v2")
+
+# SSE comments Alpaca's events service uses to report lost events or a failing
+# stream (the same ones alpaca-trade-api-js treats as errors). Other comments,
+# such as ``:heartbeat``, are ignored.
+_DROPPED_EVENTS_COMMENT = re.compile(
+    r"^you are reading too slowly,\s*dropped (\d+) messages$", re.IGNORECASE
+)
+_SERVER_ERROR_COMMENT = re.compile(r"^internal server error$", re.IGNORECASE)
+_SSE_LINE_BREAK = re.compile(rb"\r\n|\r|\n")
+
+
+class _EventStreamWatcher:
+    """
+    Passes an SSE byte stream through unchanged, raising ``EventStreamError`` on the
+    comment lines that report lost events or a failing stream.
+
+    ``sseclient`` drops every comment line, so they are checked here, before the
+    chunk that holds them reaches it. No event after the report is yielded, and
+    neither are events read in the same chunk before it: a stored cursor never moves
+    past them, so resuming delivers them again.
+    """
+
+    def __init__(self, source: Any):
+        self._source = source
+
+    def __iter__(self) -> Iterator[bytes]:
+        partial_line = b""
+        for chunk in self._source:
+            lines = _SSE_LINE_BREAK.split(partial_line + chunk)
+            partial_line = lines.pop()
+            for line in lines:
+                self._check(line)
+            yield chunk
+
+        self._check(partial_line)
+
+    def close(self) -> None:
+        self._source.close()
+
+    @staticmethod
+    def _check(line: bytes) -> None:
+        if not line.startswith(b":"):
+            return
+
+        comment = line[1:].decode("utf-8", errors="replace").strip()
+        dropped = _DROPPED_EVENTS_COMMENT.match(comment)
+        if dropped:
+            raise EventStreamError(
+                f"The events stream dropped events: {comment}",
+                dropped=int(dropped.group(1)),
+            )
+        if _SERVER_ERROR_COMMENT.match(comment):
+            raise EventStreamError(f"The events stream failed: {comment}")
 
 
 class BrokerClient(RESTClient):
@@ -1966,95 +2038,262 @@ class BrokerClient(RESTClient):
 
     # ############################## EVENTS ################################# #
 
+    @overload
     def get_account_status_events(
-        self, filter: Optional[GetEventsRequest] = None
-    ) -> Iterator:
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Generator[str, None, None]: ...
+
+    @overload
+    def get_account_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Generator[StreamEvent, None, None]: ...
+
+    @overload
+    def get_account_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
+
+    def get_account_status_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool = False,
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for account status events.
 
+        Use ``contextlib.closing`` around the iterator if you may stop early.
+
         Args:
             filter: The arguments for filtering the events stream.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-
-        params = {}
-
-        if filter:
-            params = filter.to_request_fields()
-
-        url = self._base_url + "/" + self._api_version + "/events/accounts/status"
-
-        response = self._session.get(
-            url=url,
-            params=params,
-            stream=True,
-            headers=self._get_sse_headers(),
+        yield from self._stream_events(
+            f"/{self._api_version}/events/accounts/status",
+            filter,
+            include_event_id,
+            strict=include_event_id,
         )
 
-        client = sseclient.SSEClient(response)
+    @overload
+    def get_trade_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+        api_version: Optional[str] = None,
+    ) -> Generator[str, None, None]: ...
 
-        for event in client.events():
-            yield event.data
+    @overload
+    def get_trade_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+        api_version: Optional[str] = None,
+    ) -> Generator[StreamEvent, None, None]: ...
 
-    def get_trade_events(self, filter: Optional[GetEventsRequest] = None) -> Iterator:
+    @overload
+    def get_trade_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+        api_version: Optional[str] = None,
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
+
+    def get_trade_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool = False,
+        api_version: Optional[str] = None,
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for trade events.
 
+        By default, this uses the client's API version (``v1`` unless configured
+        otherwise). Alpaca has removed GET /v1/events/trades, which returns 404, so a
+        call on ``v1`` emits a ``FutureWarning``. Pass
+        ``api_version="v2"`` to use GET /v2/events/trades. Its events use a different
+        schema: ``event_id`` is a ULID string.
+
+        Without ``since`` or ``since_ulid`` the stream sends no history, only new
+        events, and it does not end unless ``until`` or ``until_ulid`` is set.
+
+        Use ``since``/``until`` (dates) or ``since_ulid``/``until_ulid`` (event ULIDs)
+        on the filter to choose where in the event history to start. v2 takes ULIDs
+        as ``since_id``/``until_id``, so they are sent under those names when
+        ``api_version`` or ``include_event_id`` is set. A client built with
+        ``api_version="v2"`` that sets neither sends them as
+        ``since_ulid``/``until_ulid``, which v2 does not recognize.
+
+        Use ``contextlib.closing`` to release the response when stopping early::
+
+            from contextlib import closing
+
+            with closing(client.get_trade_events(api_version="v2")) as events:
+                for event in events:
+                    handle(event)
+                    break
+
         Args:
             filter: The arguments for filtering the events stream.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
+            api_version: ``"v1"`` or ``"v2"``. Defaults to the client's API version.
+
+        Raises:
+            ValueError: If ``api_version`` is not one of the values above, or (when
+              ``api_version`` or ``include_event_id`` is set) if the filter is not valid
+              for a v2 endpoint. With ``include_event_id``, also on an event without a
+              ULID.
+            APIError: When ``api_version`` or ``include_event_id`` is set and the API
+              returns an error status.
+            EventStreamError: When ``api_version`` or ``include_event_id`` is set and
+              the server reports that it dropped events or is closing the stream on
+              an error.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        params = {}
+        version = self._event_api_version(api_version)
+        if version == "v1":
+            warnings.warn(
+                "GET /v1/events/trades has been removed and returns 404. Use "
+                "get_trade_events(api_version='v2') instead. The v2 stream sends "
+                "no history without since or since_ulid and stays open without "
+                "until or until_ulid.",
+                FutureWarning,
+                stacklevel=2,
+            )
 
-        if filter:
-            params = filter.to_request_fields()
-
-        url = self._base_url + "/" + self._api_version + "/events/trades"
-
-        response = self._session.get(
-            url=url,
-            params=params,
-            stream=True,
-            headers=self._get_sse_headers(),
+        yield from self._stream_events(
+            f"/{version}/events/trades",
+            filter,
+            include_event_id,
+            strict=include_event_id or api_version is not None,
         )
 
-        client = sseclient.SSEClient(response)
+    @overload
+    def get_journal_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+        api_version: Optional[str] = None,
+    ) -> Generator[str, None, None]: ...
 
-        for event in client.events():
-            yield event.data
+    @overload
+    def get_journal_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+        api_version: Optional[str] = None,
+    ) -> Generator[StreamEvent, None, None]: ...
 
-    def get_journal_events(self, filter: Optional[GetEventsRequest] = None) -> Iterator:
+    @overload
+    def get_journal_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+        api_version: Optional[str] = None,
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
+
+    def get_journal_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool = False,
+        api_version: Optional[str] = None,
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for journal status events.
 
+        Use ``contextlib.closing`` around the iterator if you may stop early.
+
+        By default this uses the client's API version (``v1`` unless configured
+        otherwise). Pass ``api_version="v2"`` to use GET /v2/events/journals/status.
+        The v2 stream is not compatible with v1: its event ids (ULIDs) are always
+        different and the number of events may differ, so do not reuse v1 cursors
+        with v2.
+
         Args:
             filter: The arguments for filtering the events stream.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
+            api_version: ``"v1"`` or ``"v2"``. Defaults to the client's API version.
+
+        Raises:
+            ValueError: If ``api_version`` is not one of the values above, or (when
+              ``api_version`` or ``include_event_id`` is set) if the filter is not valid
+              for a v2 endpoint. With ``include_event_id``, also on an event without a
+              ULID.
+            APIError: When ``api_version`` or ``include_event_id`` is set and the API
+              returns an error status.
+            EventStreamError: When ``api_version`` or ``include_event_id`` is set and
+              the server reports that it dropped events or is closing the stream on
+              an error.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        params = {}
+        version = self._event_api_version(api_version)
 
-        if filter:
-            params = filter.to_request_fields()
-
-        url = self._base_url + "/" + self._api_version + "/events/journals/status"
-
-        response = self._session.get(
-            url=url,
-            params=params,
-            stream=True,
-            headers=self._get_sse_headers(),
+        yield from self._stream_events(
+            f"/{version}/events/journals/status",
+            filter,
+            include_event_id,
+            strict=include_event_id or api_version is not None,
         )
 
-        client = sseclient.SSEClient(response)
+    @overload
+    def get_transfer_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Generator[str, None, None]: ...
 
-        for event in client.events():
-            yield event.data
+    @overload
+    def get_transfer_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Generator[StreamEvent, None, None]: ...
+
+    @overload
+    def get_transfer_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     @_deprecated(
         "get_transfer_events is deprecated and will be removed in a future version. "
@@ -2062,8 +2301,11 @@ class BrokerClient(RESTClient):
         "use GET /v2/events/funding/status instead",
     )
     def get_transfer_events(
-        self, filter: Optional[GetEventsRequest] = None
-    ) -> Iterator:
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool = False,
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         .. deprecated:: 0.45.0
             The legacy transfer events endpoint this method calls (GET /v1/events/transfers/status)
@@ -2072,61 +2314,247 @@ class BrokerClient(RESTClient):
 
         Subscribes to SSE stream for transfer status events.
 
+        Use ``contextlib.closing`` around the iterator if you may stop early.
+
         Args:
             filter: The arguments for filtering the events stream.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        params = {}
-
-        if filter:
-            params = filter.to_request_fields()
-
-        url = self._base_url + "/" + self._api_version + "/events/transfers/status"
-
-        response = self._session.get(
-            url=url,
-            params=params,
-            stream=True,
-            headers=self._get_sse_headers(),
+        yield from self._stream_events(
+            f"/{self._api_version}/events/transfers/status",
+            filter,
+            include_event_id,
+            strict=include_event_id,
         )
 
-        client = sseclient.SSEClient(response)
+    @overload
+    def get_non_trading_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[False] = False,
+    ) -> Generator[str, None, None]: ...
 
-        for event in client.events():
-            yield event.data
+    @overload
+    def get_non_trading_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: Literal[True],
+    ) -> Generator[StreamEvent, None, None]: ...
+
+    @overload
+    def get_non_trading_activity_events(
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool,
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_non_trading_activity_events(
-        self, filter: Optional[GetEventsRequest] = None
-    ) -> Iterator:
+        self,
+        filter: Optional[GetEventsRequest] = None,
+        *,
+        include_event_id: bool = False,
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for non trading activity events.
 
+        Use ``contextlib.closing`` around the iterator if you may stop early.
+
         Args:
             filter: The arguments for filtering the events stream.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        params = {}
+        yield from self._stream_events(
+            f"/{self._api_version}/events/nta",
+            filter,
+            include_event_id,
+            strict=include_event_id,
+        )
 
-        if filter:
-            params = filter.to_request_fields()
+    def _event_api_version(self, api_version: Optional[str]) -> str:
+        """
+        Returns the API version an events call uses: ``api_version`` if given,
+        otherwise the client's.
 
-        url = self._base_url + "/" + self._api_version + "/events/nta"
+        Raises:
+            ValueError: If ``api_version`` is given and is not ``"v1"`` or ``"v2"``.
+        """
+        if api_version is None:
+            return self._api_version
+        if api_version not in _EVENT_API_VERSIONS:
+            raise ValueError(
+                f"api_version must be one of {', '.join(_EVENT_API_VERSIONS)}, "
+                f"got {api_version!r}"
+            )
+        return api_version
+
+    def _stream_events(
+        self,
+        path: str,
+        filter: Optional[GetEventsRequest],
+        include_event_id: bool,
+        strict: bool,
+    ) -> Generator[Union[str, StreamEvent], None, None]:
+        """
+        Opens an events SSE stream and yields its events.
+
+        ``strict`` turns on handling that would change what existing calls send or
+        return, so it is only set on calls that opt in to something new
+        (``include_event_id``, an explicit ``api_version``). Under ``strict``:
+
+        * on endpoints other than v1, ULID cursors are renamed to the v2 param names, and a
+          filter v2 cannot accept raises ``ValueError`` before anything is sent
+          (see ``_to_v2_event_cursor_params``);
+        * an error status raises ``APIError`` instead of ending the stream silently;
+        * a comment reporting dropped events or a server error raises
+          ``EventStreamError`` instead of being skipped.
+
+        Without ``strict`` the filter is sent as given and an error status ends the
+        stream without raising.
+
+        Args:
+            path: The endpoint path, including the API version (e.g. ``/v2/events/trades``).
+            filter: The arguments for filtering the events stream.
+            include_event_id: If True, yield ``StreamEvent`` objects instead of the bare
+              data, and raise ``ValueError`` on an event that carries no ULID.
+            strict: Apply the validation and error handling described above.
+
+        Returns:
+            Generator: Yields events as they arrive
+        """
+        # Only the v1 endpoints take ULIDs as ``since_ulid``/``until_ulid``.
+        if filter is not None and strict and not path.startswith("/v1/"):
+            params = self._to_v2_event_cursor_params(filter)
+        else:
+            params = filter.to_request_fields() if filter else {}
 
         response = self._session.get(
-            url=url,
+            url=self._base_url + path,
             params=params,
             stream=True,
             headers=self._get_sse_headers(),
         )
 
-        client = sseclient.SSEClient(response)
+        try:
+            if strict:
+                try:
+                    response.raise_for_status()
+                except HTTPError as http_error:
+                    raise APIError(response.text, http_error) from http_error
 
-        for event in client.events():
-            yield event.data
+            client = sseclient.SSEClient(
+                _EventStreamWatcher(response) if strict else response
+            )
+
+            for event in client.events():
+                if not include_event_id:
+                    yield event.data
+                    continue
+
+                cursor = self._event_cursor(event.data)
+                if cursor is None:
+                    raise ValueError(
+                        f"{path} sent an event without a ULID (event_ulid, or a "
+                        f"string event_id on v2), so it has no cursor to resume "
+                        f"from: {event.data[:200]!r}"
+                    )
+                yield StreamEvent(cursor=cursor, data=event.data)
+        finally:
+            response.close()
+
+    @staticmethod
+    def _event_cursor(data: str) -> Optional[str]:
+        """
+        Returns the ULID to resume a stream from, for one event, or None if it has none.
+
+        Alpaca's event payloads always carry their ULID (the events service does not
+        send an event without one): ``event_ulid`` on v1 streams, and ``event_id`` (a
+        ULID string) on v2 streams. Integer ``event_id`` values are legacy ids, not
+        cursors. The SSE ``id`` field is not used: the service never sends it.
+        """
+        try:
+            payload = json.loads(data)
+        except ValueError:
+            payload = None
+
+        if isinstance(payload, dict):
+            for key in ("event_ulid", "event_id"):
+                value = payload.get(key)
+                if isinstance(value, str) and value:
+                    return value
+
+        return None
+
+    @staticmethod
+    def _to_v2_event_cursor_params(request: GetEventsRequest) -> dict:
+        """
+        Renames ULID cursor params to the names the v2 events endpoints expect.
+
+        The v1 endpoints take event ULIDs as ``since_ulid``/``until_ulid`` (and
+        deprecated integer ids as ``since_id``/``until_id``). Later versions (``v2``,
+        ``v2beta1``) take ULIDs as ``since_id``/``until_id`` and have no ``*_ulid``
+        params, so callers keep using ``since_ulid``/``until_ulid``
+        and this maps them. Only used on strict paths (see ``_stream_events``).
+
+        Raises:
+            ValueError: If ``id`` or an integer ``since_id``/``until_id`` is set, a
+              bound is blank, a date and a ULID are set for the same bound, or an
+              end bound is set without its corresponding start bound.
+        """
+        if request.id is not None:
+            raise ValueError("id is not supported by v2 events endpoints.")
+
+        # Serialization omits empty strings, which would silently remove a bound.
+        for field in ("since", "until", "since_ulid", "until_ulid"):
+            value = getattr(request, field)
+            if isinstance(value, str) and not value.strip():
+                raise ValueError(f"{field} cannot be blank on v2 events endpoints.")
+
+        requested = request.to_request_fields()
+        params = requested.copy()
+
+        for bound in ("since", "until"):
+            id_key = f"{bound}_id"
+            ulid_key = f"{bound}_ulid"
+
+            if id_key in params:
+                raise ValueError(
+                    f"{id_key} (integer event id) is not supported by v2 events "
+                    f"endpoints. Use {ulid_key} instead."
+                )
+
+            if bound in params and ulid_key in params:
+                raise ValueError(
+                    f"{bound} and {ulid_key} can't be used together on v2 events "
+                    "endpoints. Set only one of them."
+                )
+
+            if ulid_key in params:
+                params[id_key] = params.pop(ulid_key)
+
+        for start, end in (("since", "until"), ("since_ulid", "until_ulid")):
+            if end in requested and start not in requested:
+                raise ValueError(
+                    f"{end} requires {start} on v2 events endpoints. Set {start} too."
+                )
+
+        return params
 
     def _get_sse_headers(self) -> dict:
         headers = self._get_default_headers()

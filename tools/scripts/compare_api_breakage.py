@@ -1362,8 +1362,6 @@ def _annotation_drops_raw_data(new: str, old: str) -> bool:
     new_members = _split_top_level_union(new)
     if _drops_raw_data(set(old_members), set(new_members)):
         return True
-    if len(old_members) == 1 and len(new_members) == 1:
-        return _generic_args_drop_raw_data(new_members[0], old_members[0])
     old_by_origin: dict[str, list[tuple[str, list[str]]]] = {}
     new_by_origin: dict[str, list[tuple[str, list[str]]]] = {}
     for member in old_members:
@@ -1372,29 +1370,22 @@ def _annotation_drops_raw_data(new: str, old: str) -> bool:
             old_by_origin.setdefault(generic[0], []).append(generic)
     for member in new_members:
         generic = _split_generic(member)
-        if generic is not None:
-            new_by_origin.setdefault(generic[0], []).append(generic)
+        if generic is None:
+            continue
+        origin, args = generic
+        new_by_origin.setdefault(origin, []).append(generic)
+        # Compare only yielded values against older Iterator and Iterable arms.
+        if origin == "collections.abc.Generator" and len(args) == 3:
+            origin, args = "collections.abc.Iterator", args[:1]
+            new_by_origin.setdefault(origin, []).append((origin, args))
+        if origin == "collections.abc.Iterator" and len(args) == 1:
+            iterable = "collections.abc.Iterable"
+            new_by_origin.setdefault(iterable, []).append((iterable, args))
     for origin, old_group in old_by_origin.items():
         new_group = new_by_origin.get(origin)
         if new_group and _generic_group_drops_raw_data(new_group, old_group):
             return True
     return False
-
-
-def _generic_args_drop_raw_data(new: str, old: str) -> bool:
-    new_generic = _split_generic(new)
-    old_generic = _split_generic(old)
-    if (
-        new_generic is None
-        or old_generic is None
-        or new_generic[0] != old_generic[0]
-        or len(new_generic[1]) != len(old_generic[1])
-    ):
-        return False
-    return any(
-        _annotation_drops_raw_data(new_arg, old_arg)
-        for new_arg, old_arg in zip(new_generic[1], old_generic[1])
-    )
 
 
 def _generic_group_drops_raw_data(
@@ -1479,6 +1470,23 @@ def _is_subtype(new: str, old: str, ancestry: dict[str, set[str]]) -> bool:
         return True
     new_generic = _split_generic(new)
     old_generic = _split_generic(old)
+    if (
+        new_generic is not None
+        and new_generic[0] == "collections.abc.Generator"
+        and len(new_generic[1]) == 3
+    ):
+        # Iterating a generator exposes its yield type, independent of send and return.
+        if old == "collections.abc.Iterator":
+            return True
+        if (
+            old_generic is not None
+            and old_generic[0] == "collections.abc.Iterator"
+            and len(old_generic[1]) == 1
+        ):
+            old_yield = old_generic[1][0]
+            return old_yield == "Any" or _union_narrows(
+                new_generic[1][0], old_yield, ancestry
+            )
     if new_generic is None and old_generic is None:
         return old in ancestry.get(new, ())
     if new_generic is None or old_generic is None:
@@ -1725,7 +1733,7 @@ def _compare_return_annotations(
                 old_members & _TOP_TYPES
                 or _union_narrows(new_normalized, old_normalized, ancestry)
             )
-            and not _drops_raw_data(old_members, new_members)
+            and not _annotation_drops_raw_data(new_normalized, old_normalized)
         ):
             message = (
                 f"{short_name} return type narrowed: "

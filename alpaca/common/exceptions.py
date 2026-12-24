@@ -4,8 +4,10 @@ from typing import Optional
 
 class APIError(Exception):
     """
-    Represent API related error.
-    error.status_code will have http status code.
+    Represents an API error. Use ``status_code`` for the HTTP status and
+    ``str(error)`` for the raw response body, which can be plain text. The
+    ``code`` and ``message`` properties require the corresponding JSON fields.
+    Broker event streams can return a JSON ``message`` without a ``code``.
     """
 
     def __init__(self, error, http_error=None):
@@ -60,8 +62,8 @@ class EventStreamError(Exception):
       connection would still arrive, so a stored cursor would move past the gap.
     * ``: internal server error``: the server is about to close the stream.
 
-    In both cases, reconnect from the last event you handled (see
-    ``alpaca.broker.models.StreamEvent``) to receive the missed events again.
+    In both cases, reconnect from before the last event you handled and skip
+    cursors you already processed. See ``alpaca.broker.models.StreamEvent``.
 
     Attributes:
         dropped (Optional[int]): The number of events the server dropped, or None if

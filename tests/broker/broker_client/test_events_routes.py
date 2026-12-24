@@ -1,6 +1,7 @@
 import inspect
 import json
 import warnings
+from contextlib import closing
 from datetime import date
 from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
@@ -320,6 +321,11 @@ def test_v1_events_keep_ulid_cursor_params(reqmock, client: BrokerClient):
         ),
         ({"since_ulid": ULID_1, "until": date(2024, 3, 8)}, "until requires since"),
         ({"until": date(2024, 3, 8), "until_ulid": ULID_2}, "until and until_ulid"),
+        ({"id": ULID_1}, "id is not supported by v2"),
+        ({"since": ""}, "since cannot be blank"),
+        ({"since": date(2024, 3, 1), "until": " "}, "until cannot be blank"),
+        ({"since_ulid": ""}, "since_ulid cannot be blank"),
+        ({"since_ulid": ULID_1, "until_ulid": ""}, "until_ulid cannot be blank"),
     ],
 )
 def test_trade_events_reject_filters_v2_cannot_accept(reqmock, client, fields, match):
@@ -491,7 +497,9 @@ ERROR = {
         "journals_explicit_api_version",
     ],
 )
-def test_strict_paths_raise_api_error(reqmock, client: BrokerClient, call):
+def test_strict_paths_raise_api_error(
+    reqmock, client: BrokerClient, call, closed_responses
+):
     reqmock.get(requests_mock.ANY, **ERROR)
 
     with pytest.raises(APIError) as error:
@@ -499,6 +507,24 @@ def test_strict_paths_raise_api_error(reqmock, client: BrokerClient, call):
 
     assert error.value.status_code == 400
     assert error.value.message == "since_id is required if until_id is specified"
+    assert closed_responses == [reqmock.last_request.url]
+
+
+def test_response_closed_when_reading_http_error_body_fails(
+    reqmock, client: BrokerClient, monkeypatch, closed_responses
+):
+    url = f"{BASE}/v2/events/trades"
+    reqmock.get(url, status_code=502)
+
+    def interrupted_body(response):
+        raise requests.exceptions.ChunkedEncodingError("truncated error response")
+
+    monkeypatch.setattr(requests.Response, "text", property(interrupted_body))
+
+    with pytest.raises(requests.exceptions.ChunkedEncodingError):
+        next(client.get_trade_events(api_version="v2"))
+
+    assert closed_responses == [url]
 
 
 @pytest.mark.filterwarnings("ignore::DeprecationWarning", "ignore::FutureWarning")
@@ -599,6 +625,28 @@ def test_server_error_comment_raises(reqmock, client: BrokerClient, call):
     assert error.value.dropped is None
 
 
+@pytest.mark.parametrize(
+    "report, match, dropped",
+    [
+        (DROPPED, "dropped", 10000),
+        (SERVER_ERROR, "internal server error", None),
+    ],
+)
+def test_final_comment_without_newline_raises(
+    reqmock, client: BrokerClient, closed_responses, report, match, dropped
+):
+    url = f"{BASE}/v2/events/trades"
+    reqmock.get(url, text=EVENT_1 + report.rstrip("\n"))
+    stream = client.get_trade_events(include_event_id=True, api_version="v2")
+
+    assert next(stream).cursor == ULID_1
+    with pytest.raises(EventStreamError, match=match) as error:
+        next(stream)
+
+    assert error.value.dropped == dropped
+    assert closed_responses == [url]
+
+
 def test_other_comments_are_ignored(reqmock, client: BrokerClient):
     body = (
         ": welcome to the Alpaca events\n\n:heartbeat\n\n: heartbeat\n\n"
@@ -691,14 +739,16 @@ def closed_responses(monkeypatch) -> List[str]:
 
 @pytest.mark.filterwarnings("ignore::FutureWarning")
 @pytest.mark.parametrize("strict", [False, True], ids=["legacy", "opt_in"])
-def test_response_closed_when_caller_closes_stream(
+def test_response_closed_when_leaving_closing_context_after_break(
     reqmock, client: BrokerClient, closed_responses, strict
 ):
     reqmock.get(requests_mock.ANY, text=V2_BODY)
     stream = client.get_trade_events(**({"api_version": "v2"} if strict else {}))
 
-    next(stream)
-    stream.close()
+    with closing(stream) as events:
+        for _ in events:
+            break
+        assert not closed_responses
 
     assert len(closed_responses) == 1
 

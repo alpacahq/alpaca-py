@@ -377,6 +377,6 @@
     "requests": "2.34.2"
   },
   "scenario": "broker_events_v2.event_streams_resume_from_event_id",
-  "scenario_sha256": "60df4887ec8583850a9d0dab30acc9f67e64a27f5b381365ede7a2f13b53e297",
+  "scenario_sha256": "3579c9d4734e819ed4b7907637d8bfea7e6877e4986a225689ff1753cee2acf3",
   "vars": {}
 }

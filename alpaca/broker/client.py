@@ -6,6 +6,7 @@ from typing import (
     Any,
     Callable,
     Dict,
+    Generator,
     Iterator,
     List,
     Literal,
@@ -164,15 +165,17 @@ class _EventStreamWatcher:
 
     def __init__(self, source: Any):
         self._source = source
-        self._partial_line = b""
 
     def __iter__(self) -> Iterator[bytes]:
+        partial_line = b""
         for chunk in self._source:
-            lines = _SSE_LINE_BREAK.split(self._partial_line + chunk)
-            self._partial_line = lines.pop()
+            lines = _SSE_LINE_BREAK.split(partial_line + chunk)
+            partial_line = lines.pop()
             for line in lines:
                 self._check(line)
             yield chunk
+
+        self._check(partial_line)
 
     def close(self) -> None:
         self._source.close()
@@ -2040,7 +2043,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_account_status_events(
@@ -2048,7 +2051,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_account_status_events(
@@ -2056,16 +2059,18 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_account_status_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for account status events.
+
+        Use ``contextlib.closing`` around the iterator if you may stop early.
 
         Args:
             filter: The arguments for filtering the events stream.
@@ -2076,7 +2081,7 @@ class BrokerClient(RESTClient):
               event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         yield from self._stream_events(
             f"/{self._api_version}/events/accounts/status",
@@ -2092,7 +2097,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: Literal[False] = False,
         api_version: Optional[str] = None,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_trade_events(
@@ -2101,7 +2106,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: Literal[True],
         api_version: Optional[str] = None,
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_trade_events(
@@ -2110,7 +2115,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: bool,
         api_version: Optional[str] = None,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_trade_events(
         self,
@@ -2118,7 +2123,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: bool = False,
         api_version: Optional[str] = None,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for trade events.
 
@@ -2137,6 +2142,15 @@ class BrokerClient(RESTClient):
         ``api_version`` or ``include_event_id`` is set. A client built with
         ``api_version="v2"`` that sets neither sends them as
         ``since_ulid``/``until_ulid``, which v2 does not recognize.
+
+        Use ``contextlib.closing`` to release the response when stopping early::
+
+            from contextlib import closing
+
+            with closing(client.get_trade_events(api_version="v2")) as events:
+                for event in events:
+                    handle(event)
+                    break
 
         Args:
             filter: The arguments for filtering the events stream.
@@ -2159,13 +2173,15 @@ class BrokerClient(RESTClient):
               an error.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         version = self._event_api_version(api_version)
         if version == "v1":
             warnings.warn(
                 "GET /v1/events/trades has been removed and returns 404. Use "
-                "get_trade_events(api_version='v2') (GET /v2/events/trades) instead.",
+                "get_trade_events(api_version='v2') instead. The v2 stream sends "
+                "no history without since or since_ulid and stays open without "
+                "until or until_ulid.",
                 FutureWarning,
                 stacklevel=2,
             )
@@ -2184,7 +2200,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: Literal[False] = False,
         api_version: Optional[str] = None,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_journal_events(
@@ -2193,7 +2209,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: Literal[True],
         api_version: Optional[str] = None,
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_journal_events(
@@ -2202,7 +2218,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: bool,
         api_version: Optional[str] = None,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_journal_events(
         self,
@@ -2210,9 +2226,11 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: bool = False,
         api_version: Optional[str] = None,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for journal status events.
+
+        Use ``contextlib.closing`` around the iterator if you may stop early.
 
         By default this uses the client's API version (``v1`` unless configured
         otherwise). Pass ``api_version="v2"`` to use GET /v2/events/journals/status.
@@ -2241,7 +2259,7 @@ class BrokerClient(RESTClient):
               an error.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         version = self._event_api_version(api_version)
 
@@ -2258,7 +2276,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_transfer_events(
@@ -2266,7 +2284,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_transfer_events(
@@ -2274,7 +2292,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     @_deprecated(
         "get_transfer_events is deprecated and will be removed in a future version. "
@@ -2286,7 +2304,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         .. deprecated:: 0.45.0
             The legacy transfer events endpoint this method calls (GET /v1/events/transfers/status)
@@ -2294,6 +2312,8 @@ class BrokerClient(RESTClient):
             Please use GET /v2/events/funding/status instead.
 
         Subscribes to SSE stream for transfer status events.
+
+        Use ``contextlib.closing`` around the iterator if you may stop early.
 
         Args:
             filter: The arguments for filtering the events stream.
@@ -2304,7 +2324,7 @@ class BrokerClient(RESTClient):
               event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         yield from self._stream_events(
             f"/{self._api_version}/events/transfers/status",
@@ -2319,7 +2339,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_non_trading_activity_events(
@@ -2327,7 +2347,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_non_trading_activity_events(
@@ -2335,16 +2355,18 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_non_trading_activity_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for non trading activity events.
+
+        Use ``contextlib.closing`` around the iterator if you may stop early.
 
         Args:
             filter: The arguments for filtering the events stream.
@@ -2355,7 +2377,7 @@ class BrokerClient(RESTClient):
               event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         yield from self._stream_events(
             f"/{self._api_version}/events/nta",
@@ -2387,7 +2409,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest],
         include_event_id: bool,
         strict: bool,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Opens an events SSE stream and yields its events.
 
@@ -2413,13 +2435,13 @@ class BrokerClient(RESTClient):
             strict: Apply the validation and error handling described above.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        params = filter.to_request_fields() if filter else {}
-
         # Only the v1 endpoints take ULIDs as ``since_ulid``/``until_ulid``.
-        if strict and not path.startswith("/v1/"):
-            params = self._to_v2_event_cursor_params(params)
+        if filter is not None and strict and not path.startswith("/v1/"):
+            params = self._to_v2_event_cursor_params(filter)
+        else:
+            params = filter.to_request_fields() if filter else {}
 
         response = self._session.get(
             url=self._base_url + path,
@@ -2428,19 +2450,17 @@ class BrokerClient(RESTClient):
             headers=self._get_sse_headers(),
         )
 
-        if strict:
-            try:
-                response.raise_for_status()
-            except HTTPError as http_error:
-                error = response.text
-                response.close()
-                raise APIError(error, http_error)
-
-        client = sseclient.SSEClient(
-            _EventStreamWatcher(response) if strict else response
-        )
-
         try:
+            if strict:
+                try:
+                    response.raise_for_status()
+                except HTTPError as http_error:
+                    raise APIError(response.text, http_error) from http_error
+
+            client = sseclient.SSEClient(
+                _EventStreamWatcher(response) if strict else response
+            )
+
             for event in client.events():
                 if not include_event_id:
                     yield event.data
@@ -2455,8 +2475,6 @@ class BrokerClient(RESTClient):
                     )
                 yield StreamEvent(cursor=cursor, data=event.data)
         finally:
-            # Also runs when the caller stops early (break, close(), or garbage
-            # collection of the generator), so the connection is always released.
             response.close()
 
     @staticmethod
@@ -2483,7 +2501,7 @@ class BrokerClient(RESTClient):
         return None
 
     @staticmethod
-    def _to_v2_event_cursor_params(params: dict) -> dict:
+    def _to_v2_event_cursor_params(request: GetEventsRequest) -> dict:
         """
         Renames ULID cursor params to the names the v2 events endpoints expect.
 
@@ -2494,13 +2512,21 @@ class BrokerClient(RESTClient):
         and this maps them. Only used on strict paths (see ``_stream_events``).
 
         Raises:
-            ValueError: If integer ``since_id``/``until_id`` are set (v2 only accepts
-              ULIDs), a date and a ULID are set for the same bound (v2 does not
-              accept both), or an end bound is set without its start bound
-              (``until`` needs ``since``, ``until_ulid`` needs ``since_ulid``).
+            ValueError: If ``id`` or an integer ``since_id``/``until_id`` is set, a
+              bound is blank, a date and a ULID are set for the same bound, or an
+              end bound is set without its corresponding start bound.
         """
-        requested = dict(params)
-        params = dict(params)
+        if request.id is not None:
+            raise ValueError("id is not supported by v2 events endpoints.")
+
+        # Serialization omits empty strings, which would silently remove a bound.
+        for field in ("since", "until", "since_ulid", "until_ulid"):
+            value = getattr(request, field)
+            if isinstance(value, str) and not value.strip():
+                raise ValueError(f"{field} cannot be blank on v2 events endpoints.")
+
+        requested = request.to_request_fields()
+        params = requested.copy()
 
         for bound in ("since", "until"):
             id_key = f"{bound}_id"

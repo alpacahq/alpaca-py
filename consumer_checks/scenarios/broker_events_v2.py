@@ -111,16 +111,17 @@ def event_streams_resume_from_event_id(ctx: Context) -> Dict[str, Any]:
         ctx.broker.get_journal_events(window, include_event_id=True, api_version="v2")
     )
 
-    # Resume from the last event seen, the way a user reconnects, skipping
-    # events already handled.
+    # Exercise the exact-cursor request. In production, replay from an earlier
+    # bound (for v2 trades, use since set to the last event's date) and skip
+    # handled cursors stored across process restarts. ULIDs within the same
+    # millisecond can sort before the last cursor even if they were unseen.
     cursor = trades[-1].cursor
     seen = {event.cursor for event in trades}
     stream = ctx.broker.get_trade_events(
         GetEventsRequest(since_ulid=cursor), include_event_id=True, api_version="v2"
     )
     resumed = [next(stream), next(stream)]
-    # Events can come again after a restart (and ULIDs from the same millisecond
-    # are not ordered), so skip by cursor instead of comparing cursors.
+    # The stub repeats the last event to verify deduplication by cursor.
     new = [event for event in resumed if event.cursor not in seen]
     assert [event.cursor for event in new] == [ULID_3]
 

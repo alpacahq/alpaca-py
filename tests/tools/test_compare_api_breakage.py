@@ -1319,6 +1319,64 @@ class TestCompareReturnAnnotations:
         assert narrowed == []
         assert len(breaking) == 1
 
+    @pytest.mark.parametrize(
+        "old_return, new_return, compatible",
+        [
+            ("Iterator", "Generator[str, None, None]", True),
+            ("Iterator[Any]", "Generator[str, None, None]", True),
+            ("Iterator[int | str]", "Generator[str, None, None]", True),
+            ("Iterator[int]", "Generator[str, None, None]", False),
+            ("Iterator[dict[str, Any] | str]", "Generator[str, None, None]", False),
+        ],
+    )
+    def test_generator_return_replacing_iterator(
+        self, cab, old_return, new_return, compatible
+    ):
+        function_id = "alpaca.broker.client.BrokerClient.get_trade_events"
+        old = {"functions": {function_id: _callable(old_return)}}
+        new = {"functions": {function_id: _callable(new_return)}}
+
+        breaking, narrowed = cab._compare_return_annotations(old, new)
+
+        assert len(breaking) == (0 if compatible else 1)
+        assert len(narrowed) == (1 if compatible else 0)
+
+    @pytest.mark.parametrize("aexpy_compatible", [False, True])
+    @pytest.mark.parametrize(
+        "raw_origin, new_return, drops_raw_data",
+        [
+            ("Iterator", "Generator[str, None, None]", True),
+            ("Iterator", "Generator[str, None, dict[str, Any]]", True),
+            (
+                "Iterator",
+                "Iterator[str] | Generator[dict[str, Any], None, None]",
+                False,
+            ),
+            ("Iterable", "Generator[str, None, None]", True),
+            ("Iterable", "Generator[str, dict[str, Any], dict[str, Any]]", True),
+            ("Iterable", "Iterator[str]", True),
+            (
+                "Iterable",
+                "Iterable[dict[str, Any]] | Generator[str, None, None]",
+                False,
+            ),
+        ],
+    )
+    def test_raw_data_across_iteration_alternatives(
+        self, cab, aexpy_compatible, raw_origin, new_return, drops_raw_data
+    ):
+        function_id = "alpaca.broker.client.BrokerClient.get_trade_events"
+        old_return = f"{raw_origin}[dict[str, Any]] | Iterator[str]"
+        old = {"functions": {function_id: _callable(old_return)}}
+        new = {"functions": {function_id: _callable(new_return)}}
+        compatible_ids = {function_id} if aexpy_compatible else set()
+
+        breaking, _ = cab._compare_return_annotations(
+            old, new, already_reported=compatible_ids, aexpy_compatible=compatible_ids
+        )
+
+        assert bool(breaking) == drops_raw_data
+
     def test_generator_send_type_is_not_covariant(self, cab):
         function_id = "alpaca.data.live.stock.StockDataStream.stream"
         old = {

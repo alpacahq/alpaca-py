@@ -1136,7 +1136,8 @@ class GetEventsRequest(NonEmptyRequest):
     exclusive ways of specifying where in the event history to start. Prefer ``since_ulid``/``until_ulid``.
 
     Attributes:
-        id (Optional[str]): Only return the event with this id.
+        id (Optional[str]): Only return the event with this id. Opt-in v2 event calls
+          reject this field because their endpoints do not support it.
         since (Optional[Union[date, str]]): Only return events at or after this date (``YYYY-MM-DD``).
         until (Optional[Union[date, str]]): Only return events at or before this date (``YYYY-MM-DD``).
         since_id (Optional[int]): Only return events at or after this id. Deprecated and available only to

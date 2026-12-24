@@ -158,6 +158,39 @@ def test_post_is_not_retried_after_504(monkeypatch):
     assert calls == ["POST"]
 
 
+def test_post_is_retried_after_429(reqmock: Mocker, monkeypatch):
+    """Rate-limit retries for POST remain unchanged."""
+    client = RESTClient("https://example.invalid", "key", "secret", retry_attempts=3)
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+    reqmock.post(
+        "https://example.invalid/v2/test",
+        [
+            {"status_code": 429, "json": {"message": "rate limit"}},
+            {"status_code": 200, "json": {"ok": True}},
+        ],
+    )
+    assert client.post("/test", {"value": 1}) == {"ok": True}
+    assert reqmock.call_count == 2
+    assert all(call.method == "POST" for call in reqmock.request_history)
+
+
+def test_patch_is_not_retried_after_504(reqmock: Mocker, monkeypatch):
+    """A timed-out PATCH may have already applied, so it must not replay."""
+    client = RESTClient("https://example.invalid", "key", "secret", retry_attempts=3)
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+    reqmock.patch(
+        "https://example.invalid/v2/test",
+        [
+            {"status_code": 504, "json": {"message": "gateway timeout"}},
+            {"status_code": 200, "json": {"ok": True}},
+        ],
+    )
+    with pytest.raises(APIError):
+        client.patch("/test", {"value": 1})
+    assert reqmock.call_count == 1
+    assert reqmock.last_request.method == "PATCH"
+
+
 def test_get_is_retried_after_504(monkeypatch):
     """Read-only methods keep the 504 retry behaviour."""
     client, calls = _client_with_504_first(monkeypatch)
@@ -212,7 +245,10 @@ def test_partial_position_liquidation_is_not_retried_after_504(monkeypatch):
 def test_custom_retry_codes_are_preserved(monkeypatch):
     """A custom retry_exception_codes list must still drive retries."""
     client = RESTClient(
-        BaseURL.TRADING_PAPER, "key", "secret", retry_attempts=3,
+        BaseURL.TRADING_PAPER,
+        "key",
+        "secret",
+        retry_attempts=3,
         retry_exception_codes=[503],
     )
     calls = []

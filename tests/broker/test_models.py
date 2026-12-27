@@ -22,6 +22,7 @@ from alpaca.broker.models import (
     AccountExtended,
     CashInterest,
     CashInterestProgram,
+    Contact,
     Disclosures,
     MinorIdentity,
     TradeDocument,
@@ -1259,3 +1260,49 @@ def test_transfer_keeps_ira_details():
 
     assert transfer.ira.fed_withholding_pct == "10.25"
     assert transfer.ira.tax_year == "2024"
+
+
+def test_contact_requires_state_for_usa():
+    base_kwargs = {
+        "email_address": "cool_alpaca@example.com",
+        "street_address": ["20 N San Mateo Dr"],
+        "city": "San Mateo",
+    }
+
+    with pytest.raises(ValueError, match="State is required for country USA."):
+        Contact(**base_kwargs, country="USA")
+
+    with pytest.raises(ValueError, match="State is required for country USA."):
+        Contact(**base_kwargs, state=None, country="USA")
+
+    usa_contact = Contact(**base_kwargs, state="CA", country="USA")
+    assert usa_contact.country == "USA"
+    assert usa_contact.state == "CA"
+
+    with pytest.raises(ValueError, match="State is required for country USA."):
+        usa_contact.state = None
+
+    non_usa_contact = Contact(**base_kwargs, country="CAN")
+    assert non_usa_contact.state is None
+
+    with pytest.raises(ValueError, match="State is required for country USA."):
+        non_usa_contact.country = "USA"
+
+    no_country_contact = Contact(**base_kwargs)
+    assert no_country_contact.country is None
+    assert no_country_contact.state is None
+
+
+def test_updatable_contact_requires_state_for_usa():
+    with pytest.raises(ValueError, match="State is required for country USA."):
+        UpdatableContact(country="USA")
+
+    with pytest.raises(ValueError, match="State is required for country USA."):
+        UpdatableContact(country="USA", state=None)
+
+    usa_update = UpdatableContact(country="USA", state="CA")
+    assert usa_update.country == "USA"
+    assert usa_update.state == "CA"
+
+    assert UpdatableContact().state is None
+    assert UpdatableContact(country="CAN").state is None

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Any, Dict, List, Optional, Union
+from typing import Annotated, Any, Dict, List, Optional, Self, Union
 from uuid import UUID
 
 from pydantic import (
@@ -8,7 +8,6 @@ from pydantic import (
     PlainSerializer,
     TypeAdapter,
     ValidationInfo,
-    field_validator,
     model_validator,
 )
 
@@ -164,24 +163,19 @@ class Contact(BaseModel):
     postal_code: Optional[str] = None
     country: Optional[str] = None
 
-    @field_validator("state")
-    def usa_state_has_value(cls, v: str, validation: ValidationInfo, **kwargs) -> str:
+    @model_validator(mode="after")
+    def usa_state_has_value(self) -> Self:
         """Validates that the state has a value if the country is USA
-
-        Args:
-            v (str): The state field's value
-            values (dict): The values of each field
 
         Raises:
             ValueError: State is required for country USA
 
         Returns:
-            str: The value of the state field
+            Contact: The validated Contact instance
         """
-        values: dict = validation.data
-        if "country" in values and values["country"] == "USA" and v is None:
+        if self.country == "USA" and self.state is None:
             raise ValueError("State is required for country USA.")
-        return v
+        return self
 
 
 class Identity(BaseModel):

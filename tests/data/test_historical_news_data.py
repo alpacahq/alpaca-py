@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import pytest
 
 from alpaca.data.historical import NewsClient
-from alpaca.data.models.news import NewsSet
+from alpaca.data.models.news import News, NewsSet
 from alpaca.data.requests import NewsRequest
 
 
@@ -162,3 +162,31 @@ def test_get_news_empty_df(reqmock, news_client: NewsClient):
     assert isinstance(newsset, NewsSet)
     assert newsset["news"] == []
     assert newsset.df.empty
+
+
+def test_news_optional_url_defaults_to_none():
+    base_article = {
+        "author": "John",
+        "content": "",
+        "created_at": "2024-08-18T20:15:44Z",
+        "headline": "headline",
+        "id": 40432158,
+        "source": "source",
+        "summary": "summary",
+        "symbols": ["AAPL"],
+        "updated_at": "2024-08-18T20:15:44Z",
+    }
+
+    news_without_url = News(raw_data=base_article)
+    assert news_without_url.url is None
+
+    news_with_none_url = News(raw_data={**base_article, "url": None})
+    assert news_with_none_url.url is None
+
+    news_with_url = News(raw_data={**base_article, "url": "https://example.com"})
+    assert news_with_url.url == "https://example.com"
+
+    news_set = NewsSet({"news": [base_article]})
+    assert news_set["news"][0].url is None
+    assert news_set.df.index.tolist() == [40432158]
+    assert "url" not in news_set.df.columns

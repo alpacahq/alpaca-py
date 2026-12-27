@@ -204,6 +204,20 @@ class TimeFrame:
     def __str__(self):
         return self.value
 
+    def __repr__(self) -> str:
+        return (
+            f"{type(self).__name__}("
+            f"amount={self.amount!r}, unit={type(self.unit).__name__}.{self.unit.name})"
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, TimeFrame):
+            return (self.amount, self.unit) == (other.amount, other.unit)
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash((self.amount, self.unit))
+
     @classproperty
     def Minute(cls) -> "TimeFrame":
         """Helper method to quickly access a 1 minute timeframe

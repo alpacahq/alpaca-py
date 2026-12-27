@@ -452,13 +452,25 @@ class Calendar(BaseModel):
         Args:
             **data: The raw calendar data from API
         """
-        if "date" in data and "open" in data:
-            start_datetime_str = data["date"] + " " + data["open"]
-            data["open"] = datetime.strptime(start_datetime_str, "%Y-%m-%d %H:%M")
+        raw_date = data.get("date")
+        date_str: Optional[str] = None
+        if isinstance(raw_date, datetime):
+            date_str = raw_date.date().isoformat()
+        elif isinstance(raw_date, date):
+            date_str = raw_date.isoformat()
+        elif isinstance(raw_date, str):
+            date_str = raw_date
 
-        if "date" in data and "close" in data:
-            start_datetime_str = data["date"] + " " + data["close"]
-            data["close"] = datetime.strptime(start_datetime_str, "%Y-%m-%d %H:%M")
+        if date_str is not None:
+            for field in ("open", "close"):
+                value = data.get(field)
+                if isinstance(value, str):
+                    try:
+                        data[field] = datetime.strptime(
+                            f"{date_str} {value}", "%Y-%m-%d %H:%M"
+                        )
+                    except ValueError:
+                        pass
 
         super().__init__(**data)
 

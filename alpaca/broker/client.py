@@ -1,4 +1,5 @@
 import base64
+import time
 from typing import Any, Callable, Dict, Iterator, List, Optional, Type, Union
 from uuid import UUID
 
@@ -802,40 +803,36 @@ class BrokerClient(RESTClient):
         base_url = self._base_url + ""
 
         target_url = f"{base_url}/{self._api_version}/accounts/{account_id}/documents/{document_id}/download"
-        num_tries = 0
+        opts: Dict[str, Any] = {
+            "headers": self._get_default_headers(),
+            "allow_redirects": True,
+            "stream": True,
+        }
+        if self._timeout is not None:
+            opts["timeout"] = self._timeout
 
-        while num_tries <= self._retry:
-            response = self._session.get(
-                url=target_url,
-                headers=self._get_default_headers(),
-                allow_redirects=True,
-                stream=True,
-            )
-            num_tries += 1
+        retry = self._retry
+
+        while retry >= 0:
+            response = self._session.get(url=target_url, **opts)
 
             try:
                 response.raise_for_status()
             except HTTPError as http_error:
-                if response.status_code in self._retry_codes:
+                if response.status_code in self._retry_codes and retry > 0:
+                    response.close()
+                    time.sleep(self._retry_wait)
+                    retry -= 1
                     continue
-                if "code" in response.text:
-                    error = response.json()
-                    if "code" in error:
-                        raise APIError(error, http_error)
-                else:
-                    raise http_error
 
-            # if we got here there were no issues', so response is now a value
+                raise APIError(response.text, http_error)
+
+            # if we got here there were no issues, so response is now a value
             break
 
         if response is None:
             # we got here either by error or someone has mis-configured us, so we didn't even try
             raise Exception("Somehow we never made a request for download!")
-
-        if not response.ok:
-            # every attempt returned a retryable error code, so surface the API error instead of
-            # writing the error payload to the document file
-            raise APIError(response.text, HTTPError(response=response))
 
         with open(file_path, "wb") as f:
             # we specify chunk_size none which is okay since we set stream to true above, so chunks will be as we

@@ -267,11 +267,13 @@ def test_download_trade_document_for_account_by_id(reqmock, client: BrokerClient
 
 
 def test_download_trade_document_for_account_by_id_raises_when_retries_exhausted(
-    reqmock, client: BrokerClient
+    reqmock, client: BrokerClient, monkeypatch
 ):
     account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
     document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
     error_body = '{"code":429100,"message":"rate limit exceeded"}'
+    sleeps = []
+    monkeypatch.setattr("alpaca.broker.client.time.sleep", sleeps.append)
 
     reqmock.get(
         BaseURL.BROKER_SANDBOX.value
@@ -289,9 +291,125 @@ def test_download_trade_document_for_account_by_id_raises_when_retries_exhausted
             )
 
         assert reqmock.call_count == client._retry + 1
+        assert sleeps == [client._retry_wait] * client._retry
         assert raised.value.status_code == 429
         assert raised.value.code == 429100
+        assert raised.value.message == "rate limit exceeded"
         assert not os.path.exists(tempname)
+
+
+def test_download_trade_document_for_account_by_id_raises_api_error_with_raw_text(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
+    error_body = '{"code":40410000,"message":"document not found"}'
+
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value
+        + f"/v1/accounts/{account_id}/documents/{document_id}/download",
+        status_code=404,
+        text=error_body,
+    )
+
+    with tempfile.TemporaryDirectory() as tempdir:
+        tempname = os.path.join(tempdir, "test.pdf")
+
+        with pytest.raises(APIError) as raised:
+            client.download_trade_document_for_account_by_id(
+                account_id=account_id, document_id=document_id, file_path=tempname
+            )
+
+        assert reqmock.call_count == 1
+        assert raised.value.status_code == 404
+        assert raised.value.code == 40410000
+        assert raised.value.message == "document not found"
+        assert str(raised.value) == error_body
+        assert not os.path.exists(tempname)
+
+
+def test_download_trade_document_for_account_by_id_handles_non_json_error_with_code(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
+    error_body = "<html><body>Error code 502 Bad Gateway</body></html>"
+
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value
+        + f"/v1/accounts/{account_id}/documents/{document_id}/download",
+        status_code=502,
+        text=error_body,
+    )
+
+    with tempfile.TemporaryDirectory() as tempdir:
+        tempname = os.path.join(tempdir, "test.pdf")
+
+        with pytest.raises(APIError) as raised:
+            client.download_trade_document_for_account_by_id(
+                account_id=account_id, document_id=document_id, file_path=tempname
+            )
+
+        assert reqmock.call_count == 1
+        assert raised.value.status_code == 502
+        assert str(raised.value) == error_body
+        assert not os.path.exists(tempname)
+
+
+def test_download_trade_document_for_account_by_id_retries_with_wait(
+    reqmock, client: BrokerClient, monkeypatch
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
+    sleeps = []
+    monkeypatch.setattr("alpaca.broker.client.time.sleep", sleeps.append)
+
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value
+        + f"/v1/accounts/{account_id}/documents/{document_id}/download",
+        [
+            {"status_code": 429, "text": '{"code":429100,"message":"rate limit"}'},
+            {"status_code": 200, "text": "pdf-bytes"},
+        ],
+    )
+
+    with tempfile.TemporaryDirectory() as tempdir:
+        tempname = os.path.join(tempdir, "test.pdf")
+
+        client.download_trade_document_for_account_by_id(
+            account_id=account_id, document_id=document_id, file_path=tempname
+        )
+
+        assert reqmock.call_count == 2
+        assert sleeps == [client._retry_wait]
+        with open(tempname, mode="r") as file:
+            assert file.read() == "pdf-bytes"
+
+
+@pytest.mark.parametrize("timeout", [2.5, (1.0, 3.0)])
+def test_download_trade_document_for_account_by_id_honors_timeout(
+    reqmock, client: BrokerClient, timeout
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
+    client._timeout = timeout
+
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value
+        + f"/v1/accounts/{account_id}/documents/{document_id}/download",
+        status_code=200,
+        text="pdf-bytes",
+    )
+
+    with tempfile.TemporaryDirectory() as tempdir:
+        tempname = os.path.join(tempdir, "test.pdf")
+
+        client.download_trade_document_for_account_by_id(
+            account_id=account_id, document_id=document_id, file_path=tempname
+        )
+
+        assert reqmock.call_count == 1
+        assert reqmock.request_history[0].timeout == timeout
 
 
 def test_download_trade_document_for_account_by_id_validates_uuids(

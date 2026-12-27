@@ -403,25 +403,27 @@ class RESTClient(ABC):
         it (keyed by symbol for most endpoints). A ``limit`` in ``params`` is
         respected across pages, the same way ``_get_marketdata`` respects it.
         """
+        request_params = params.copy()
         # Missing page_size indicates that we should not set a limit (e.g. for latest endpoints)
-        actual_limit = min(page_size, page_limit) if page_size else None
-        limit = params.get("limit")
+        max_page_size = min(page_size, page_limit) if page_size else page_limit
+        actual_limit = max_page_size if page_size else None
+        limit = request_params.get("limit")
         # Item counts per key, mirroring how _get_marketdata merges pages:
         # lists are extended across pages, other values replace earlier ones.
         counts: Dict[str, int] = {}
-        page_token = params.get("page_token")
+        page_token = request_params.get("page_token")
 
         while True:
-            # adjusts the limit parameter value if it is over the page_limit
+            # adjusts the limit parameter value if it is over the per-page limit
             if limit is not None:
                 # actual_limit is the adjusted total number of items to query per request
-                actual_limit = min(int(limit) - sum(counts.values()), page_limit)
+                actual_limit = min(int(limit) - sum(counts.values()), max_page_size)
                 if actual_limit < 1:
                     break
-            params["limit"] = actual_limit
-            params["page_token"] = page_token
+            request_params["limit"] = actual_limit
+            request_params["page_token"] = page_token
 
-            response = self.get(path=path, data=params)
+            response = self.get(path=path, data=request_params)
             entries = _get_marketdata_entries(response, no_sub_key)
 
             # if we've sent a request with a limit, keep count of the items received
@@ -430,7 +432,7 @@ class RESTClient(ABC):
                     if isinstance(v, list):
                         counts[k] = counts.get(k, 0) + len(v)
                     else:
-                        counts[k] = len(v)
+                        counts[k] = 1
 
             # read the token before yielding: callers get the (mutable) response itself
             page_token = response.get("next_page_token", None)

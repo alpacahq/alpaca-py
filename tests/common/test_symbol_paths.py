@@ -173,7 +173,7 @@ def test_other_symbol_paths_are_single_segments(
     assert url.endswith(path.format(segment))
 
 
-@pytest.mark.parametrize("symbol", ["", ".", ".."])
+@pytest.mark.parametrize("symbol", ["", ".", "..", "%2e", "%2E%2E", ".%2e", "%2e."])
 @pytest.mark.parametrize(
     ("client_class", "call", "path"),
     [(TradingClient, *case) for case in TRADING_CALLS] + OTHER_SYMBOL_CALLS,

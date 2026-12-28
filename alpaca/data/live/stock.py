@@ -161,6 +161,7 @@ class StockDataStream(DataStream):
             handler (Callable[[Union[TradeCorrection, Dict]]): The coroutine callback
                 function to handle the incoming data.
         """
+        self._ensure_coroutine(handler)
         self._handlers["corrections"] = {"*": handler}
 
     def register_trade_cancels(
@@ -173,6 +174,7 @@ class StockDataStream(DataStream):
             handler (Callable[[Union[TradeCancel, Dict]], Awaitable[None]]): The coroutine callback
                 function to handle the incoming data.
         """
+        self._ensure_coroutine(handler)
         self._handlers["cancelErrors"] = {"*": handler}
 
     def unsubscribe_trades(self, *symbols: str) -> None:

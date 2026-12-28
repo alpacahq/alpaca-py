@@ -598,3 +598,36 @@ def test_unsubscribe_ignores_missing_symbols_and_clears_subscribed(
     # Idempotent when called again on already-unsubscribed symbols.
     ws_client._unsubscribe("trades", ("AAPL", "MSFT"))
     assert ws_client._handlers["trades"] == {}
+
+
+@pytest.mark.parametrize(
+    "method_name, channel",
+    [
+        ("register_trade_corrections", "corrections"),
+        ("register_trade_cancels", "cancelErrors"),
+    ],
+)
+def test_stock_data_stream_register_trade_handlers_require_coroutine(
+    method_name: str, channel: str
+):
+    """register_trade_corrections and register_trade_cancels must reject non-coroutine handlers."""
+    stream = StockDataStream("key-id", "secret-key")
+    register = getattr(stream, method_name)
+
+    def sync_handler(data):
+        pass
+
+    with pytest.raises(ValueError, match="handler must be a coroutine function"):
+        register(sync_handler)
+    assert stream._handlers[channel] == {}
+
+    async def async_handler(data):
+        pass
+
+    register(async_handler)
+    assert stream._handlers[channel] == {"*": async_handler}
+
+    # A subsequent invalid registration must not overwrite the existing handler.
+    with pytest.raises(ValueError, match="handler must be a coroutine function"):
+        register(lambda data: None)
+    assert stream._handlers[channel] == {"*": async_handler}

@@ -4,6 +4,7 @@ from typing import Dict, Iterator, Literal, Optional, Union, overload
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData
+from alpaca.common.utils import encode_path_symbol
 from alpaca.data.historical.utils import (
     parse_obj_as_symbol_dict,
 )
@@ -272,7 +273,7 @@ class OptionHistoricalDataClient(RESTClient):
         del params["underlying_symbol"]
 
         raw_snapshots = self._get_marketdata(
-            path=f"/options/snapshots/{request_params.underlying_symbol}",
+            path=f"/options/snapshots/{encode_path_symbol(request_params.underlying_symbol)}",
             params=params,
             page_limit=1000,
             page_size=1000,

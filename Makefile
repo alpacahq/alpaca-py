@@ -128,7 +128,3 @@ consumer-surface-baseline: ## Write surface_baseline.json, the public surface of
 .PHONY: consumer-coverage
 consumer-coverage: ## Show which public client methods have no consumer scenario
 	poetry run python consumer_checks/check_coverage.py --show-uncovered
-
-.PHONY: test
-test: ## Run the unit tests
-	poetry run pytest

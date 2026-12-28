@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData, RequestTimeout
-from alpaca.common.utils import encode_path_symbol
+from alpaca.common.utils import encode_path_symbol, path_segment
 from alpaca.data import Bar, Quote, Snapshot, Trade
 from alpaca.data.enums import StockMetaConditionsTapeParameter
 from alpaca.data._generated.models import (
@@ -768,7 +768,7 @@ class StockHistoricalDataClient(RESTClient):
             RawData: Condition code map.
         """
         return self.get(
-            path=f"/stocks/meta/conditions/{ticktype}",
+            path=f"/stocks/meta/conditions/{path_segment(ticktype)}",
             data={"tape": tape},
         )
 

@@ -206,16 +206,18 @@ def encode_path_symbol(symbol: Union[UUID, str]) -> str:
         symbol: The symbol name or id to place in a URL path.
 
     Raises:
-        ValueError: If the symbol is empty, ``.`` or ``..``, also when written with
-          percent escapes such as ``%2e%2e``, which would drop the segment or make
-          URL normalization resolve a different endpoint.
+        ValueError: If the symbol, once decoded and split on ``/``, has an empty,
+          ``.`` or ``..`` part (for example ``..``, ``%2e%2e`` or ``..%2F``), which
+          would drop a segment or make URL normalization resolve a different
+          endpoint.
 
     Returns:
         The encoded symbol or id.
     """
     text = str(symbol)
-    # Escapes are kept, so check the decoded value: %2e%2e is still "..".
-    if unquote(text) in ("", ".", ".."):
+    # Escapes are kept, so check the decoded value: %2e%2e is still "..", and
+    # ..%2F is "../" to a server that decodes %2F before resolving dot segments.
+    if any(part in ("", ".", "..") for part in unquote(text).split("/")):
         raise ValueError(f"invalid path segment: {text!r}")
     return quote(text, safe="%")
 

@@ -18,6 +18,8 @@ class TimeSeriesMixin:
         Returns:
             DataFrame: data in a pandas dataframe
         """
+        from alpaca.data.models.news import NewsSet
+
         # combine all lists of data into one list
         data_list = list(itertools.chain.from_iterable(self.dict().values()))
 
@@ -25,7 +27,7 @@ class TimeSeriesMixin:
         columns = df.columns
 
         # set multi-level index
-        if "news" in self.dict() and "id" in columns:
+        if isinstance(self, NewsSet) and "id" in columns:
             # level=0 - id
             df = df.set_index(["id"])
         elif "corporate_action_type" in columns:
@@ -103,11 +105,15 @@ class BaseDataSet(BaseModel):
         """
         Gives dictionary representation of data.
 
+        Args:
+            **kwargs: Additional keyword arguments forwarded to each item's
+                ``model_dump()`` call.
+
         Returns:
             dict: The data in dictionary form.
         """
         # converts each data (Bar, Quote, etc) in the symbol specific lists to its dictionary format
         return {
-            symbol: list(map(lambda d: d.model_dump(), data_list))
+            symbol: [d.model_dump(**kwargs) for d in data_list]
             for symbol, data_list in self.data.items()
         }

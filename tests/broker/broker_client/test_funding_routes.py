@@ -462,12 +462,14 @@ def test_get_transfers_for_account_default_pagination(reqmock, client: BrokerCli
 
     transfers = client.get_transfers_for_account(account_id)
 
-    assert reqmock.call_count == 1
+    assert reqmock.call_count == 3
     assert isinstance(transfers, list)
-    assert len(transfers) == 3
+    assert len(transfers) == 6
     assert all(isinstance(transfer, Transfer) for transfer in transfers)
 
     assert reqmock.request_history[0].qs == {"offset": ["0"]}
+    assert reqmock.request_history[1].qs == {"offset": ["3"]}
+    assert reqmock.request_history[2].qs == {"offset": ["6"]}
 
 
 def test_get_transfers_for_account_raw_data(reqmock, raw_client: BrokerClient):
@@ -476,9 +478,9 @@ def test_get_transfers_for_account_raw_data(reqmock, raw_client: BrokerClient):
 
     transfers = raw_client.get_transfers_for_account(account_id)
 
-    assert reqmock.call_count == 1
+    assert reqmock.call_count == 3
     assert isinstance(transfers, list)
-    assert len(transfers) == 3
+    assert len(transfers) == 6
     assert all(isinstance(transfer, dict) for transfer in transfers)
     assert not any(isinstance(transfer, Transfer) for transfer in transfers)
     # Field values must survive untouched, not just the container type.

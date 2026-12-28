@@ -1,7 +1,8 @@
 import sys
 import warnings
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Self, Union
 
 import pandas as pd
 from pydantic import ValidationInfo, field_validator, model_validator
@@ -193,6 +194,8 @@ class OptionLegRequest(NonEmptyRequest):
 
     @model_validator(mode="before")
     def root_validator(cls, values: dict) -> dict:
+        if not isinstance(values, Mapping):
+            return values
         side = values.get("side", None)
         position_intent = values.get("position_intent", None)
 
@@ -408,22 +411,6 @@ class OrderRequest(NonEmptyRequest):
                 raise ValueError("qty is required for the mleg order class.")
             if "legs" not in values or values["legs"] is None:
                 raise ValueError("legs is required for the mleg order class.")
-            l_len = len(values["legs"])
-            if l_len > 4:
-                raise ValueError("At most 4 legs are allowed for the mleg order class.")
-            if l_len < 2:
-                raise ValueError(
-                    "At least 2 legs are required for the mleg order class."
-                )
-            # legs may still be dicts here, since this runs before field validation
-            n_unique = len(
-                set(
-                    l["symbol"] if isinstance(l, dict) else l.symbol
-                    for l in values["legs"]
-                )
-            )
-            if n_unique != l_len:
-                raise ValueError("All legs must have unique symbols.")
         else:
             if "symbol" not in values or values["symbol"] is None:
                 raise ValueError(
@@ -435,6 +422,22 @@ class OrderRequest(NonEmptyRequest):
                 )
 
         return values
+
+    @model_validator(mode="after")
+    def _validate_mleg_legs(self) -> Self:
+        if self.order_class == OrderClass.MLEG:
+            if self.legs is None:
+                raise ValueError("legs is required for the mleg order class.")
+            l_len = len(self.legs)
+            if l_len > 4:
+                raise ValueError("At most 4 legs are allowed for the mleg order class.")
+            if l_len < 2:
+                raise ValueError(
+                    "At least 2 legs are required for the mleg order class."
+                )
+            if len({leg.symbol for leg in self.legs}) != l_len:
+                raise ValueError("All legs must have unique symbols.")
+        return self
 
 
 # All order-type-specific price/trail fields across the OrderRequest subclasses.

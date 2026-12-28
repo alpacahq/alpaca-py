@@ -111,7 +111,7 @@ class Asset(ModelWithID):
     Represents a security. Some Assets are not tradable with Alpaca. These Assets are
     marked with the flag `tradable=false`.
 
-    For more info, visit https://alpaca.markets/docs/api-references/trading-api/assets/
+    For more info, visit https://docs.alpaca.markets/us/docs/working-with-assets
 
     .. deprecated:: 0.50.0
         Please use `Assets` instead. ``TradingClient.get_asset`` and ``get_all_assets``
@@ -543,7 +543,7 @@ class PortfolioHistory(BaseModel):
 class Watchlist(ModelWithID):
     """
     A watchlist is an ordered list of assets. An account can have multiple watchlists.
-    Learn more about watchlists in the documentation. https://alpaca.markets/docs/api-references/trading-api/watchlist/
+    Learn more about watchlists in the documentation. https://docs.alpaca.markets/us/reference/getwatchlists-1
 
     .. deprecated:: 0.50.0
         Will be replaced by the OpenAPI-generated ``Watchlist`` in a future release.
@@ -1098,7 +1098,7 @@ class TradeUpdate(BaseModel):
     """
     Represents a trade update.
 
-    ref. https://docs.alpaca.markets/docs/websocket-streaming#example
+    ref. https://docs.alpaca.markets/us/docs/websocket-streaming#example
     """
 
     __module__ = _public_module_path

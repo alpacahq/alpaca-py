@@ -37,7 +37,7 @@ This combination provides both the underlying stock context and detailed options
 If you want to know more about Alpaca-py, please check out the following resources:
 - [Alpaca-py GitHub Page](https://github.com/alpacahq/alpaca-py)
 - [Alpaca-py Documentation](https://alpaca.markets/sdks/python/index.html)
-- [API Reference of Alpaca APIs](https://docs.alpaca.markets/reference/authentication-2)
+- [API Reference of Alpaca APIs](https://docs.alpaca.markets/us/docs/authentication)
 
 **Note**: This backtest requires both Alpaca’s Trading API and Databento's Historical API. In this demo, we use OPRA (Options Price Reporting Authority) equity options data from Databento, which can be accessed with usage-based pricing or through a subscription plan. Please review the following Databento resources below:
 - [Quickstart (Set up Databento)](https://databento.com/docs/quickstart)

@@ -61,6 +61,7 @@ class BaseTimeseriesDataRequest(NonEmptyRequest):
             and data["start"] is not None
             and isinstance(data["start"], datetime)
             and data["start"].tzinfo is not None
+            and data["start"].utcoffset() is not None
         ):
             data["start"] = data["start"].astimezone(timezone.utc).replace(tzinfo=None)
 
@@ -69,6 +70,7 @@ class BaseTimeseriesDataRequest(NonEmptyRequest):
             and data["end"] is not None
             and isinstance(data["end"], datetime)
             and data["end"].tzinfo is not None
+            and data["end"].utcoffset() is not None
         ):
             data["end"] = data["end"].astimezone(timezone.utc).replace(tzinfo=None)
 
@@ -714,7 +716,7 @@ class NewsRequest(NonEmptyRequest):
 class CorporateActionsRequest(NonEmptyRequest):
     """
     This request class is used to submit a request for corporate actions data.
-    ref. https://docs.alpaca.markets/reference/corporateactions-1
+    ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
     Attributes:
         symbols (Optional[List[str]]): The list of ticker identifiers.

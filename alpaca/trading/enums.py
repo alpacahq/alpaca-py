@@ -89,7 +89,7 @@ class TradeActivityType(str, Enum):
     """
     Represents the type of TradeActivity.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#attributes
+    Please see https://docs.alpaca.markets/us/docs/account-activities#properties
 
     .. deprecated:: 0.50.0
         Please use `TradingActivitiesType` instead.
@@ -108,7 +108,7 @@ class NonTradeActivityStatus(str, Enum):
     """
     Represents the status of a NonTradeActivity.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#enumaccountactivity
+    Please see https://docs.alpaca.markets/us/reference/getaccountactivities
     for more info.
 
     .. deprecated:: 0.50.0
@@ -201,7 +201,7 @@ class CorporateActionType(str, Enum):
     """
     The general types of corporate action events.
 
-    Learn more here: https://alpaca.markets/docs/api-references/trading-api/corporate-actions-announcements/
+    Learn more here: https://docs.alpaca.markets/us/reference/get-v2-corporate_actions-announcements-1
 
     .. deprecated:: 0.50.0
         Please use `CorporateActionCaType` instead. Its values are capitalized
@@ -225,7 +225,7 @@ class CorporateActionSubType(str, Enum):
     """
     The specific types of corporate actions. Each subtype is related to CorporateActionType.
 
-    Learn more here: https://alpaca.markets/docs/api-references/trading-api/corporate-actions-announcements/
+    Learn more here: https://docs.alpaca.markets/us/reference/get-v2-corporate_actions-announcements-1
 
     .. deprecated:: 0.50.0
         Please use `AnnouncementCASubType` instead. It spells the unit split value
@@ -283,7 +283,7 @@ class AccountStatus(
     """
     The various statuses each brokerage account can take during its lifetime
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#account-status
+    see https://docs.alpaca.markets/us/docs/accounts-statuses
 
     AML_REVIEW, DISABLED, DISABLE_PENDING, EDITED, KYC_SUBMITTED,
     REAPPROVAL_PENDING, RESUBMITTED, and SIGNED_UP are deprecated and will be
@@ -376,8 +376,8 @@ class DTBPCheck(str, Enum):
 
     NOTE: These values are currently the same as PDTCheck however they are not guaranteed to be in sync the future
 
-    please see https://alpaca.markets/docs/api-references/broker-api/trading/trading-configurations/#attributes
-    for more info.
+    NOTE: The corresponding ``dtbp_check`` account configuration field was removed from Alpaca responses on
+    2026-07-06 (FINRA intraday-margin migration), so the account configuration reference no longer documents it.
     """
 
     BOTH = "both"
@@ -391,8 +391,8 @@ class PDTCheck(str, Enum):
 
     NOTE: These values are currently the same as DTBPCheck however they are not guaranteed to be in sync the future
 
-    please see https://alpaca.markets/docs/api-references/broker-api/trading/trading-configurations/#attributes
-    for more info.
+    NOTE: The corresponding ``pdt_check`` account configuration field was removed from Alpaca responses on
+    2026-07-06 (FINRA intraday-margin migration), so the account configuration reference no longer documents it.
     """
 
     BOTH = "both"
@@ -409,7 +409,7 @@ class TradeConfirmationEmail(str, Enum):
     """
     Used for controlling when an Account will receive a trade confirmation email.
 
-    please see https://docs.alpaca.markets/reference/getaccountconfig
+    please see https://docs.alpaca.markets/us/reference/getaccountconfig-1
     for more info.
 
     .. deprecated:: 0.50.0
@@ -528,7 +528,7 @@ class ActivityType(
     """
     Represents what kind of Activity an instance of TradeActivity or NonTradeActivity is.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#enumactivitytype
+    Please see https://docs.alpaca.markets/us/docs/account-activities#activity-types
     for descriptions of each of the types
 
     INTPNL and SWP are deprecated and will be removed in the next release. INTPNL

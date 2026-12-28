@@ -248,3 +248,42 @@ async def test_proxy_none_bypasses_env_proxy(monkeypatch):
             await stream.close()
     finally:
         check_handler()
+
+
+@pytest.mark.asyncio
+async def test_headers_are_merged_case_insensitively_on_handshake():
+    """Differently cased caller headers must not be sent twice."""
+    observed_headers = {}
+
+    async def handler(socket):
+        observed_headers["user_agent"] = socket.request.headers.get_all("User-Agent")
+        observed_headers["x_test"] = socket.request.headers.get_all("X-Test")
+        await socket.send(msgpack.packb([{"T": "success", "msg": "connected"}]))
+        await socket.recv()
+        await socket.send(msgpack.packb([{"T": "success", "msg": "authenticated"}]))
+
+    handler, check_handler = _capturing_handler(handler)
+
+    try:
+        async with serve(handler, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            stream = DataStream(
+                f"ws://127.0.0.1:{port}",
+                "key",
+                "secret",
+                websocket_params={
+                    "proxy": None,
+                    "extra_headers": {"X-Test": "legacy"},
+                    "additional_headers": {
+                        "x-test": "modern",
+                        "user-agent": "custom-agent",
+                    },
+                },
+            )
+            await asyncio.wait_for(stream._start_ws(), _HANDSHAKE_TIMEOUT)
+            await stream.close()
+    finally:
+        check_handler()
+
+    assert observed_headers["user_agent"] == [get_default_user_agent()]
+    assert observed_headers["x_test"] == ["modern"]

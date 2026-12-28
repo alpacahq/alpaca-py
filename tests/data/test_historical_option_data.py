@@ -2,6 +2,8 @@ import urllib.parse
 from datetime import datetime, timezone
 from typing import Dict
 
+import pytest
+
 from alpaca.data import OptionsSnapshot, Quote, Trade
 from alpaca.data.enums import Exchange, OptionsFeed
 from alpaca.data.historical.option import OptionHistoricalDataClient
@@ -1064,3 +1066,49 @@ def test_get_option_chain(reqmock, option_client: OptionHistoricalDataClient):
     assert snapshot.implied_volatility == 0.4584478444465036
 
     assert reqmock.called_once
+
+
+@pytest.mark.parametrize("underlying_symbol", ["", "   ", "\t\n"])
+def test_get_option_chain_empty_underlying_symbol_raises(
+    reqmock, option_client: OptionHistoricalDataClient, underlying_symbol: str
+):
+    request = OptionChainRequest(underlying_symbol=underlying_symbol)
+
+    with pytest.raises(ValueError, match="underlying_symbol"):
+        option_client.get_option_chain(request)
+
+    assert not reqmock.called
+
+
+@pytest.mark.parametrize(
+    ("underlying_symbol", "expected_segment"),
+    [
+        ("BRK/B", "BRK%2FB"),
+        ("BRK%2FB", "BRK%2FB"),
+        ("BRK.B", "BRK.B"),
+        ("AAPL?foo=1", "AAPL%3Ffoo%3D1"),
+        ("AAPL#bar", "AAPL%23bar"),
+        ("  AAPL  ", "AAPL"),
+    ],
+)
+def test_get_option_chain_encodes_underlying_symbol(
+    reqmock,
+    option_client: OptionHistoricalDataClient,
+    underlying_symbol: str,
+    expected_segment: str,
+):
+    expected_base_url = (
+        f"https://data.alpaca.markets/v1beta1/options/snapshots/{expected_segment}"
+    )
+    reqmock.get(
+        expected_base_url,
+        json={"next_page_token": None, "snapshots": {}},
+    )
+
+    request = OptionChainRequest(underlying_symbol=underlying_symbol)
+    snapshots = option_client.get_option_chain(request)
+
+    assert snapshots == {}
+    assert reqmock.called_once
+    assert reqmock.last_request.url.split("?")[0] == expected_base_url
+    assert "underlying_symbol" not in reqmock.last_request.qs

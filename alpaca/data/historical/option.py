@@ -4,6 +4,7 @@ from typing import Dict, Iterator, Literal, Optional, Union, overload
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData
+from alpaca.common.utils import encode_path_symbol
 from alpaca.data.historical.utils import (
     parse_obj_as_symbol_dict,
 )
@@ -264,15 +265,21 @@ class OptionHistoricalDataClient(RESTClient):
         Args:
             request_params (OptionChainRequest): The request object for retrieving snapshot data.
 
+        Raises:
+            ValueError: If ``request_params.underlying_symbol`` is empty or whitespace-only.
+
         Returns:
             Union[Dict[str, OptionsSnapshot], RawData]: The snapshot data either in raw or wrapped form
         """
+        underlying_symbol = request_params.underlying_symbol.strip()
+        if not underlying_symbol:
+            raise ValueError("underlying_symbol must be a non-empty string.")
 
         params = request_params.to_request_fields()
-        del params["underlying_symbol"]
+        params.pop("underlying_symbol", None)
 
         raw_snapshots = self._get_marketdata(
-            path=f"/options/snapshots/{request_params.underlying_symbol}",
+            path=f"/options/snapshots/{encode_path_symbol(underlying_symbol)}",
             params=params,
             page_limit=1000,
             page_size=1000,

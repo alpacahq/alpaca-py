@@ -19,13 +19,14 @@ class TimeSeriesMixin:
             DataFrame: data in a pandas dataframe
         """
         # combine all lists of data into one list
-        data_list = list(itertools.chain.from_iterable(self.dict().values()))
+        data = self.dict()
+        data_list = list(itertools.chain.from_iterable(data.values()))
 
         df = pd.DataFrame(data_list)
         columns = df.columns
 
         # set multi-level index
-        if "news" in self.dict() and "id" in columns:
+        if "news" in data and "id" in columns:
             # level=0 - id
             df = df.set_index(["id"])
         elif "corporate_action_type" in columns:

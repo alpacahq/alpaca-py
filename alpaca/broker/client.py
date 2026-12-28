@@ -37,12 +37,12 @@ from alpaca.broker.models import (
     RebalancingRun,
     RebalancingRunPage,
     Subscription,
-    StreamEvent,
     SubscriptionPage,
     TradeAccount,
     TradeDocument,
     Transfer,
 )
+from alpaca.broker.models.events import StreamEvent
 from alpaca.broker.requests import (
     CreateAccountRequest,
     CreateACHRelationshipRequest,

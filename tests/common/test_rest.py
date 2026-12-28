@@ -235,6 +235,26 @@ def test_post_is_not_retried_after_504(monkeypatch):
     assert calls == ["POST"]
 
 
+@pytest.mark.parametrize("header", ["Idempotency-Key", "idempotency-key"])
+def test_post_with_idempotency_key_is_retried_after_504(monkeypatch, header):
+    """The server deduplicates on the key, so replaying the POST is safe."""
+    client, calls = _client_with_504_first(monkeypatch)
+
+    client.post("/v2/tokenization/mint", {}, headers={header: "key-1"})
+
+    assert calls == ["POST", "POST"]
+
+
+def test_post_with_empty_idempotency_key_is_not_retried_after_504(monkeypatch):
+    """An empty key gives the server nothing to deduplicate on."""
+    client, calls = _client_with_504_first(monkeypatch)
+
+    with pytest.raises(APIError):
+        client.post("/v2/tokenization/mint", {}, headers={"Idempotency-Key": ""})
+
+    assert calls == ["POST"]
+
+
 def test_post_is_retried_after_429(reqmock: Mocker, monkeypatch):
     """Rate-limit retries for POST remain unchanged."""
     client = RESTClient("https://example.invalid", "key", "secret", retry_attempts=3)

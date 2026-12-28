@@ -272,10 +272,15 @@ class RESTClient(ABC):
             # replay it automatically for read-only methods. Writes are unsafe
             # even when their HTTP method looks idempotent: DELETE also submits
             # liquidation orders in the trading API, and a retried partial close
-            # can liquidate twice.
+            # can liquidate twice. A write that sends an Idempotency-Key is safe:
+            # every retry reuses the key, so the server returns the first result.
             read_only = method.upper() in ("GET", "HEAD", "OPTIONS")
+            has_idempotency_key = any(
+                name.lower() == "idempotency-key" and value
+                for name, value in opts["headers"].items()
+            )
             retryable_status = response.status_code in self._retry_codes and (
-                response.status_code != 504 or read_only
+                response.status_code != 504 or read_only or has_idempotency_key
             )
             if retryable_status and retry > 0:
                 raise RetryException()

@@ -121,7 +121,7 @@ class RESTClient(ABC):
         Returns:
             HTTPResult: The response from the API
         """
-        base_url = base_url or self._base_url
+        base_url = (base_url or self._base_url).rstrip("/")
         version = api_version if api_version else self._api_version
         url: str = base_url + "/" + version + path
 
@@ -525,6 +525,11 @@ class RESTClient(ABC):
 
 
 def _get_marketdata_entries(response: HTTPResult, no_sub_key: bool) -> RawData:
+    if not isinstance(response, dict):
+        raise ValueError(
+            f"Expected dict response from marketdata endpoint, got {type(response).__name__}."
+        )
+
     if no_sub_key:
         return response
 

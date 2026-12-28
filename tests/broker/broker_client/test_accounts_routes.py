@@ -1170,6 +1170,42 @@ def test_get_trade_account_by_id_without_deprecated_pdt_fields(
             assert getattr(account, field) is None
 
 
+def test_get_trade_account_by_id_without_optional_broker_fields(
+    reqmock, client: BrokerClient
+):
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value + f"/v1/trading/accounts/{account_id}/account",
+        text="""
+        {
+          "id": "5fc0795e-1f16-40cc-aa90-ede67c39d7a9",
+          "account_number": "684486106",
+          "status": "ACTIVE"
+        }
+        """,
+    )
+
+    account = client.get_trade_account_by_id(account_id)
+
+    assert reqmock.called_once
+    assert type(account) == TradeAccount
+    assert account.id == UUID(account_id)
+    for field in (
+        "cash_withdrawable",
+        "cash_transferable",
+        "previous_close",
+        "last_long_market_value",
+        "last_short_market_value",
+        "last_cash",
+        "last_initial_margin",
+        "last_regt_buying_power",
+        "last_buying_power",
+        "clearing_broker",
+    ):
+        assert getattr(account, field) is None
+
+
 def test_get_trade_account_by_id_validates_account_id(reqmock, client: BrokerClient):
     with pytest.raises(ValueError) as e:
         client.get_trade_account_by_id("not a uuid")

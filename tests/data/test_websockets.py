@@ -598,3 +598,33 @@ def test_unsubscribe_ignores_missing_symbols_and_clears_subscribed(
     # Idempotent when called again on already-unsubscribed symbols.
     ws_client._unsubscribe("trades", ("AAPL", "MSFT"))
     assert ws_client._handlers["trades"] == {}
+
+
+@pytest.mark.parametrize(
+    "bad_timeout",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        True,
+        False,
+        0,
+        0.0,
+        -0.0,
+        -1,
+        -0.5,
+    ],
+)
+def test_data_stream_rejects_invalid_data_timeout(bad_timeout):
+    """Non-finite, boolean, zero, and negative data_timeout values must be rejected."""
+    with pytest.raises(ValueError, match="data_timeout"):
+        DataStream("endpoint", "key-id", "secret-key", data_timeout=bad_timeout)
+    with pytest.raises(ValueError, match="data_timeout"):
+        StockDataStream("key-id", "secret-key", data_timeout=bad_timeout)
+
+
+@pytest.mark.parametrize("valid_timeout", [None, 0.5, 1, 30.0])
+def test_data_stream_accepts_valid_data_timeout(valid_timeout):
+    """None and positive finite int/float data_timeout values are accepted."""
+    stream = DataStream("endpoint", "key-id", "secret-key", data_timeout=valid_timeout)
+    assert stream._data_timeout == valid_timeout

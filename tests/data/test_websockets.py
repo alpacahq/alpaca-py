@@ -269,6 +269,87 @@ async def test_connect_preserves_content_type_when_extra_headers_overridden(
     assert headers["User-Agent"] == get_default_user_agent()
 
 
+@pytest.mark.asyncio
+async def test_websocket_params_merges_defaults_and_does_not_alias():
+    """Passing partial websocket_params should keep tuned defaults and avoid aliasing caller dict."""
+    caller_params = {"proxy": None}
+    stream = DataStream(
+        "endpoint", "key-id", "secret-key", websocket_params=caller_params
+    )
+
+    assert stream._websocket_params == {
+        "ping_interval": 10,
+        "ping_timeout": 180,
+        "max_queue": 1024,
+        "proxy": None,
+    }
+    assert stream._websocket_params is not caller_params
+
+    caller_params["ping_interval"] = 99
+    caller_params["open_timeout"] = 5
+    assert stream._websocket_params["ping_interval"] == 10
+    assert "open_timeout" not in stream._websocket_params
+
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = msgpack.packb([{"T": "success", "msg": "connected"}])
+    with patch(
+        "alpaca.data.live.websocket.websockets.connect",
+        new=AsyncMock(return_value=mock_ws),
+    ) as mock_connect:
+        await stream._connect()
+
+    _, kwargs = mock_connect.call_args
+    assert kwargs["ping_interval"] == 10
+    assert kwargs["ping_timeout"] == 180
+    assert kwargs["max_queue"] == 1024
+    assert kwargs["proxy"] is None
+
+
+@pytest.mark.asyncio
+async def test_websocket_params_allows_overriding_defaults_including_none():
+    """Callers can override individual default websocket_params, including setting them to None."""
+    stream = DataStream(
+        "endpoint",
+        "key-id",
+        "secret-key",
+        websocket_params={"ping_interval": None, "ping_timeout": 60, "max_queue": None},
+    )
+
+    assert stream._websocket_params == {
+        "ping_interval": None,
+        "ping_timeout": 60,
+        "max_queue": None,
+    }
+
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = msgpack.packb([{"T": "success", "msg": "connected"}])
+    with patch(
+        "alpaca.data.live.websocket.websockets.connect",
+        new=AsyncMock(return_value=mock_ws),
+    ) as mock_connect:
+        await stream._connect()
+
+    _, kwargs = mock_connect.call_args
+    assert kwargs["ping_interval"] is None
+    assert kwargs["ping_timeout"] == 60
+    assert kwargs["max_queue"] is None
+
+
+def test_websocket_params_empty_dict_preserves_defaults():
+    """Passing an empty dict should keep default websocket_params without aliasing."""
+    caller_params = {}
+    stream = StockDataStream("key-id", "secret-key", websocket_params=caller_params)
+
+    assert stream._websocket_params == {
+        "ping_interval": 10,
+        "ping_timeout": 180,
+        "max_queue": 1024,
+    }
+    assert stream._websocket_params is not caller_params
+    caller_params["proxy"] = None
+    assert "proxy" not in stream._websocket_params
+
+
 def test_get_websocket_headers_key_returns_valid_param():
     """Compatibility helper returns the active websockets.connect header kwarg."""
     key = get_websocket_headers_key()

@@ -2583,11 +2583,11 @@ class BrokerClient(RESTClient):
 
         params = req.to_request_fields()
         response = self.post(
-            f"/trading/accounts/{account_id}/positions/{symbol_or_contract_id}/exercise",
+            f"/trading/accounts/{account_id}/positions/{encode_path_symbol(symbol_or_contract_id)}/exercise",
             params,
         )
-        if not response:
-            return None
         if self._use_raw_data:
             return response
+        if response is None:
+            return None
         return OptionExerciseResponse(**response)

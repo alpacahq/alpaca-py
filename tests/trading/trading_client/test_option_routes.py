@@ -539,3 +539,36 @@ def test_get_option_contracts_blank_strike_prices_are_unset(
     query = reqmock.request_history[0].qs
     assert "strike_price_gte" not in query
     assert "strike_price_lte" not in query
+
+
+@pytest.mark.parametrize("invalid_value", [None, 123, ""])
+def test_get_option_contract_rejects_invalid_symbol_or_id(
+    reqmock, trading_client: TradingClient, invalid_value
+):
+    with pytest.raises(ValueError):
+        trading_client.get_option_contract(invalid_value)
+
+    assert not reqmock.called
+
+
+@pytest.mark.parametrize(
+    ("symbol", "encoded"),
+    [
+        ("BTC/USD", "BTC%2FUSD"),
+        ("BTC%2FUSD", "BTC%2FUSD"),
+    ],
+)
+def test_get_option_contract_encodes_slash_in_symbol(
+    reqmock, symbol: str, encoded: str
+):
+    client = TradingClient("key", "secret", raw_data=True)
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/options/contracts/{encoded}",
+        json={"symbol": symbol},
+    )
+
+    res = client.get_option_contract(symbol)
+
+    assert reqmock.called_once
+    assert reqmock.last_request.url.endswith(f"/v2/options/contracts/{encoded}")
+    assert res == {"symbol": symbol}

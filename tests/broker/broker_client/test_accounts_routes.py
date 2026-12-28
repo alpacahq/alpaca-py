@@ -1384,6 +1384,96 @@ def test_exercise_options_position_empty_body_returns_none(
     assert res is None
 
 
+def test_exercise_options_position_raw_data_empty_json_returns_empty_dict(
+    reqmock, raw_client: BrokerClient
+) -> None:
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+    symbol_or_contract_id = "SPY240304P00480000"
+
+    reqmock.post(
+        f"/v1/trading/accounts/{account_id}/positions/{symbol_or_contract_id}/exercise",
+        status_code=200,
+        json={},
+    )
+
+    res = raw_client.exercise_options_position_for_account_by_id(
+        symbol_or_contract_id=symbol_or_contract_id,
+        account_id=account_id,
+    )
+
+    assert res == {}
+
+
+def test_exercise_options_position_raw_data_empty_body_returns_none(
+    reqmock, raw_client: BrokerClient
+) -> None:
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+    symbol_or_contract_id = "SPY240304P00480000"
+
+    reqmock.post(
+        f"/v1/trading/accounts/{account_id}/positions/{symbol_or_contract_id}/exercise",
+        status_code=204,
+    )
+
+    res = raw_client.exercise_options_position_for_account_by_id(
+        symbol_or_contract_id=symbol_or_contract_id,
+        account_id=account_id,
+    )
+
+    assert res is None
+
+
+def test_exercise_options_position_empty_json_returns_model(
+    reqmock, client: BrokerClient
+) -> None:
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+    symbol_or_contract_id = "SPY240304P00480000"
+
+    reqmock.post(
+        f"/v1/trading/accounts/{account_id}/positions/{symbol_or_contract_id}/exercise",
+        status_code=200,
+        json={},
+    )
+
+    res = client.exercise_options_position_for_account_by_id(
+        symbol_or_contract_id=symbol_or_contract_id,
+        account_id=account_id,
+    )
+
+    assert isinstance(res, OptionExerciseResponse)
+    assert res.qty_exercised is None
+    assert res.qty_remaining is None
+
+
+@pytest.mark.parametrize(
+    ("symbol", "encoded"),
+    [
+        ("BTC/USD", "BTC%2FUSD"),
+        ("BTC%2FUSD", "BTC%2FUSD"),
+    ],
+)
+def test_exercise_options_position_encodes_slash_in_symbol(
+    reqmock, client: BrokerClient, symbol: str, encoded: str
+) -> None:
+    account_id = "5fc0795e-1f16-40cc-aa90-ede67c39d7a9"
+
+    reqmock.post(
+        f"/v1/trading/accounts/{account_id}/positions/{encoded}/exercise",
+        status_code=204,
+    )
+
+    res = client.exercise_options_position_for_account_by_id(
+        symbol_or_contract_id=symbol,
+        account_id=account_id,
+    )
+
+    assert reqmock.called_once
+    assert reqmock.last_request.url.endswith(
+        f"/v1/trading/accounts/{account_id}/positions/{encoded}/exercise"
+    )
+    assert res is None
+
+
 def test_get_account_by_id_raw_data_keeps_extended_fields(reqmock, raw_client):
     account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
     reqmock.get(

@@ -327,12 +327,15 @@ class DataStream:
         """
         if self._raw_data:
             return msg
+        msg = dict(msg)
         msg_type = msg.get("T")
-        if "t" in msg:
+        if "t" in msg and hasattr(msg["t"], "to_datetime"):
             msg["t"] = msg["t"].to_datetime()
         if msg_type == _MsgType.NEWS:
-            msg["created_at"] = msg["created_at"].to_datetime()
-            msg["updated_at"] = msg["updated_at"].to_datetime()
+            if "created_at" in msg and hasattr(msg["created_at"], "to_datetime"):
+                msg["created_at"] = msg["created_at"].to_datetime()
+            if "updated_at" in msg and hasattr(msg["updated_at"], "to_datetime"):
+                msg["updated_at"] = msg["updated_at"].to_datetime()
             # The API always sends "symbols" (possibly []), but normalize
             # defensively here rather than loosening the shared News model,
             # which is also used by the strict historical REST client.

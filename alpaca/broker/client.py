@@ -157,10 +157,13 @@ class _EventStreamWatcher:
     Passes an SSE byte stream through unchanged, raising ``EventStreamError`` on the
     comment lines that report lost events or a failing stream.
 
-    ``sseclient`` drops every comment line, so they are checked here, before the
-    chunk that holds them reaches it. No event after the report is yielded, and
-    neither are events read in the same chunk before it: a stored cursor never moves
-    past them, so resuming delivers them again.
+    ``sseclient`` ignores comments, so this watcher checks complete lines before
+    forwarding each chunk. If a line reports an error, the watcher withholds the
+    entire chunk, including any earlier events in it.
+
+    A final comment without a line break can only be checked when the stream
+    ends. By then, ``sseclient`` may have yielded complete events preceding the
+    comment. In either case, no event after the report is yielded.
     """
 
     def __init__(self, source: Any):

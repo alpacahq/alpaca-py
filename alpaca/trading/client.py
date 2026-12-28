@@ -1129,9 +1129,9 @@ class TradingClient(RESTClient):
         """Submits a tokenization mint request.
 
         Sends an ``Idempotency-Key`` header. Pass ``idempotency_key`` to choose
-        it; otherwise this call generates a UUID. ``post`` retries a 504, and
-        the same key makes that retry return the original mint instead of
-        creating another. The same key with a different body is rejected with
+        it; otherwise this call generates a UUID. Because the key is sent, a 504
+        is retried, and the same key makes that retry return the original mint
+        instead of creating another. The same key with a different body is rejected with
         422.
 
         Set ``client_request_id`` on the request to load the mint later with

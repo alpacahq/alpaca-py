@@ -203,7 +203,7 @@ class StockHistoricalDataClient(RESTClient):
         Args:
             request_params (GetStockBarsRequest): The request object for retrieving stock bar data.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
-              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns one merged BarSet.
+              ``PaginationType.FULL``, which fetches every page and returns one merged BarSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
               so large queries don't have to fit in memory. ``PaginationType.NONE`` fetches only one page;
               pass its ``next_page_token`` as the request's ``page_token`` to continue.
@@ -253,7 +253,7 @@ class StockHistoricalDataClient(RESTClient):
         Args:
             request_params (GetStockQuotesRequest): The request object for retrieving stock quote data.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
-              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns one merged QuoteSet.
+              ``PaginationType.FULL``, which fetches every page and returns one merged QuoteSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
               so large queries don't have to fit in memory. ``PaginationType.NONE`` fetches only one page;
               pass its ``next_page_token`` as the request's ``page_token`` to continue.
@@ -303,7 +303,7 @@ class StockHistoricalDataClient(RESTClient):
         Args:
             request_params (GetStockTradesRequest): The request object for retrieving stock trade data.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
-              ``PaginationType.NONE`` (one page). ``PaginationType.FULL`` fetches every page and returns one merged TradeSet.
+              ``PaginationType.FULL``, which fetches every page and returns one merged TradeSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
               so large queries don't have to fit in memory. ``PaginationType.NONE`` fetches only one page;
               pass its ``next_page_token`` as the request's ``page_token`` to continue.

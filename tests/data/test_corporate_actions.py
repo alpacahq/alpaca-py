@@ -447,7 +447,9 @@ def test_get_corporate_actions_resumes_from_page_token(
     reqmock.get("https://data.alpaca.markets/v1/corporate-actions", json=callback)
     request = CorporateActionsRequest(symbols=["AAPL"], start=date(2024, 1, 1))
 
-    first = corporate_actions_client.get_corporate_actions(request)
+    first = corporate_actions_client.get_corporate_actions(
+        request, handle_pagination=PaginationType.NONE
+    )
 
     assert reqmock.call_count == 1
     assert "page_token" not in seen[0]
@@ -455,7 +457,8 @@ def test_get_corporate_actions_resumes_from_page_token(
     assert first["cash_dividends"][0].symbol == "AAPL"
 
     second = corporate_actions_client.get_corporate_actions(
-        request.model_copy(update={"page_token": first.next_page_token})
+        request.model_copy(update={"page_token": first.next_page_token}),
+        handle_pagination=PaginationType.NONE,
     )
 
     assert reqmock.call_count == 2

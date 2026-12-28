@@ -1259,3 +1259,132 @@ def test_transfer_keeps_ira_details():
 
     assert transfer.ira.fed_withholding_pct == "10.25"
     assert transfer.ira.tax_year == "2024"
+
+
+def test_account_accepts_uuid_id_and_model_dump_roundtrip():
+    account_id = uuid4()
+    document_id = uuid4()
+
+    minimal = Account(
+        id=account_id,
+        account_number="601842165",
+        status="ACTIVE",
+        currency="USD",
+        last_equity="0",
+        created_at="2022-01-21T21:25:26.583576Z",
+    )
+    assert minimal.id == account_id
+    assert Account(**minimal.model_dump()) == minimal
+    assert Account.model_validate(minimal.model_dump()) == minimal
+
+    populated = Account(
+        id=str(account_id),
+        account_number="601842165",
+        status="ACTIVE",
+        currency="USD",
+        last_equity="40645.13",
+        created_at="2022-01-21T21:25:26.583576Z",
+        kyc_results={"summary": "pass"},
+        contact={
+            "email_address": "john.doe@example.com",
+            "phone_number": "+15556667788",
+            "street_address": ["123 Main Street"],
+            "city": "San Mateo",
+            "state": "CA",
+            "postal_code": "94401",
+            "country": "USA",
+        },
+        identity={
+            "given_name": "John",
+            "family_name": "Doe",
+            "country_of_tax_residence": "USA",
+        },
+        disclosures={
+            "is_control_person": False,
+            "is_affiliated_exchange_or_finra": False,
+            "is_politically_exposed": False,
+            "immediate_family_exposed": False,
+        },
+        agreements=[
+            {
+                "agreement": "customer_agreement",
+                "signed_at": "2020-09-11T18:13:44Z",
+                "ip_address": "185.13.21.99",
+            }
+        ],
+        documents=[
+            {
+                "id": str(document_id),
+                "document_type": "identity_verification",
+                "created_at": "2019-09-30T23:55:31.185998Z",
+            }
+        ],
+        trusted_contact={
+            "given_name": "Jane",
+            "family_name": "Doe",
+            "email_address": "jane.doe@example.com",
+            "street_address": ["20 N San Mateo Dr"],
+        },
+    )
+    assert Account(**populated.model_dump()) == populated
+
+    with pytest.raises(ValueError):
+        Account(
+            id="not-a-uuid",
+            account_number="601842165",
+            status="ACTIVE",
+            currency="USD",
+            last_equity="0",
+            created_at="2022-01-21T21:25:26.583576Z",
+        )
+
+    with pytest.raises(ValueError):
+        Account(
+            id=123,
+            account_number="601842165",
+            status="ACTIVE",
+            currency="USD",
+            last_equity="0",
+            created_at="2022-01-21T21:25:26.583576Z",
+        )
+
+
+def test_account_accepts_null_optional_nested_fields():
+    account_id = uuid4()
+    account = Account(
+        id=str(account_id),
+        account_number="601842165",
+        status="ACTIVE",
+        currency="USD",
+        last_equity="0",
+        created_at="2022-01-21T21:25:26.583576Z",
+        kyc_results=None,
+        contact=None,
+        identity=None,
+        disclosures=None,
+        agreements=None,
+        documents=None,
+        trusted_contact=None,
+    )
+
+    assert account.id == account_id
+    assert account.kyc_results is None
+    assert account.contact is None
+    assert account.identity is None
+    assert account.disclosures is None
+    assert account.agreements is None
+    assert account.documents is None
+    assert account.trusted_contact is None
+
+    empty_lists = Account(
+        id=account_id,
+        account_number="601842165",
+        status="ACTIVE",
+        currency="USD",
+        last_equity="0",
+        created_at="2022-01-21T21:25:26.583576Z",
+        agreements=[],
+        documents=[],
+    )
+    assert empty_lists.agreements == []
+    assert empty_lists.documents == []

@@ -527,7 +527,11 @@ class Account(ModelWithID):
 
     def __init__(self, **response):
         super().__init__(
-            id=(UUID(response["id"])),
+            id=(
+                UUID(response["id"])
+                if isinstance(response["id"], str)
+                else response["id"]
+            ),
             account_number=(response["account_number"]),
             account_type=response.get("account_type", None),
             account_sub_type=response.get("account_sub_type", None),
@@ -537,7 +541,7 @@ class Account(ModelWithID):
             ),
             kyc_results=(
                 TypeAdapter(KycResults).validate_python(response["kyc_results"])
-                if "kyc_results" in response and response["kyc_results"] is not None
+                if response.get("kyc_results") is not None
                 else None
             ),
             currency=(response["currency"]),
@@ -545,29 +549,29 @@ class Account(ModelWithID):
             created_at=(response["created_at"]),
             contact=(
                 TypeAdapter(Contact).validate_python(response["contact"])
-                if "contact" in response
+                if response.get("contact") is not None
                 else None
             ),
             identity=(
                 TypeAdapter(Identity).validate_python(response["identity"])
-                if "identity" in response
+                if response.get("identity") is not None
                 else None
             ),
             disclosures=(
                 TypeAdapter(Disclosures).validate_python(response["disclosures"])
-                if "disclosures" in response
+                if response.get("disclosures") is not None
                 else None
             ),
             agreements=(
                 TypeAdapter(List[Agreement]).validate_python(response["agreements"])
-                if "agreements" in response
+                if response.get("agreements") is not None
                 else None
             ),
             documents=(
                 TypeAdapter(List[AccountDocument]).validate_python(
                     response["documents"]
                 )
-                if "documents" in response
+                if response.get("documents") is not None
                 else None
             ),
             trusted_contact=(
@@ -575,7 +579,7 @@ class Account(ModelWithID):
                     response["trusted_contact"],
                     context={_TRUSTED_CONTACT_RESPONSE_KEY: True},
                 )
-                if "trusted_contact" in response
+                if response.get("trusted_contact") is not None
                 else None
             ),
         )

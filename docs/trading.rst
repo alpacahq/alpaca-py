@@ -254,8 +254,6 @@ Here is an example
 
 .. note::
 
-    ``websocket_params`` is forwarded to ``websockets.connect()`` (requires ``websockets >= 15.0``).
-    Environment proxies are honored by default (pass ``proxy=None`` to disable), and legacy
-    ``extra_headers`` is translated to ``additional_headers`` automatically. When migrating from
-    legacy ``websockets`` (< 14), remove ``read_limit``, replace ``create_protocol`` with
-    ``create_connection``, and note that ``write_limit`` now defaults to 32 KiB instead of 64 KiB.
+    ``TradingStream`` accepts a ``websocket_params`` dictionary that is forwarded to
+    ``websockets.connect()``. See :ref:`websocket-params` for details on proxies, headers and
+    migrating from legacy ``websockets``.

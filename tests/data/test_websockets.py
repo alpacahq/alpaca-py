@@ -598,3 +598,111 @@ def test_unsubscribe_ignores_missing_symbols_and_clears_subscribed(
     # Idempotent when called again on already-unsubscribed symbols.
     ws_client._unsubscribe("trades", ("AAPL", "MSFT"))
     assert ws_client._handlers["trades"] == {}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {},
+        {"T": "success", "msg": "connected"},
+        [{}],
+        [{"T": "success"}],
+        [{"msg": "connected"}],
+        None,
+        "connected",
+        ["not-a-dict"],
+        [None],
+        [{"T": "error", "msg": "connection limit exceeded"}],
+        [{"T": "success", "msg": "unexpected"}],
+    ],
+)
+async def test_connect_raises_value_error_on_malformed_or_unexpected_frames(
+    ws_client: DataStream, payload
+):
+    """Malformed or unexpected connect frames should raise ValueError."""
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = msgpack.packb(payload)
+
+    with patch(
+        "alpaca.data.live.websocket.websockets.connect",
+        new=AsyncMock(return_value=mock_ws),
+    ):
+        with pytest.raises(ValueError, match="connected message not received"):
+            await ws_client._connect()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        {},
+        {"T": "success", "msg": "authenticated"},
+        [{}],
+        [{"T": "success"}],
+        [{"msg": "authenticated"}],
+        None,
+        "authenticated",
+        ["not-a-dict"],
+        [None],
+        [{"T": "success", "msg": "unexpected"}],
+    ],
+)
+async def test_auth_raises_value_error_on_malformed_or_unexpected_frames(
+    ws_client: DataStream, payload
+):
+    """Malformed or unexpected auth frames should raise ValueError."""
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = msgpack.packb(payload)
+    ws_client._ws = mock_ws
+
+    with pytest.raises(ValueError, match="failed to authenticate"):
+        await ws_client._auth()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload, expected_msg",
+    [
+        ([{"T": "error", "msg": "invalid credentials"}], "invalid credentials"),
+        (
+            [{"T": "error", "msg": "insufficient subscription"}],
+            "insufficient subscription",
+        ),
+        ([{"T": "error"}], "auth failed"),
+        ([{"T": "error", "msg": None}], "auth failed"),
+    ],
+)
+async def test_auth_propagates_error_message(
+    ws_client: DataStream, payload, expected_msg: str
+):
+    """Error frames during auth should propagate the server error message."""
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = msgpack.packb(payload)
+    ws_client._ws = mock_ws
+
+    with pytest.raises(ValueError, match=expected_msg):
+        await ws_client._auth()
+
+
+@pytest.mark.asyncio
+async def test_auth_succeeds_on_authenticated_frame(ws_client: DataStream):
+    """Valid auth response should complete without error."""
+    mock_ws = AsyncMock()
+    mock_ws.recv.return_value = msgpack.packb(
+        [{"T": "success", "msg": "authenticated"}]
+    )
+    ws_client._ws = mock_ws
+
+    await ws_client._auth()
+    mock_ws.send.assert_awaited_once_with(
+        msgpack.packb(
+            {
+                "action": "auth",
+                "key": "key-id",
+                "secret": "secret-key",
+            }
+        )
+    )

@@ -1,4 +1,5 @@
 import base64
+from enum import Enum
 from typing import Any, Callable, Dict, Iterator, List, Optional, Type, Union
 from uuid import UUID
 
@@ -408,9 +409,17 @@ class BrokerClient(RESTClient):
 
         params = search_parameters.to_request_fields() if search_parameters else {}
 
-        # API expects comma separated for entities not multiple params
+        # API expects comma separated values for entities and status, not multiple params
         if "entities" in params and params["entities"] is not None:
             params["entities"] = ",".join(params["entities"])
+
+        if "status" in params and isinstance(params["status"], list):
+            if params["status"]:
+                params["status"] = ",".join(
+                    s.value if isinstance(s, Enum) else s for s in params["status"]
+                )
+            else:
+                del params["status"]
 
         response = self.get(
             f"/accounts",

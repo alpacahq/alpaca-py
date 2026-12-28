@@ -2,6 +2,7 @@
 Represents tests for all the Account related functions in BrokerClient
 """
 
+from urllib.parse import parse_qs, urlparse
 from uuid import UUID
 
 import pytest
@@ -29,7 +30,7 @@ from alpaca.broker.requests import (
 )
 from alpaca.common.enums import BaseURL, SupportedCurrencies
 from alpaca.common.exceptions import APIError
-from alpaca.trading.enums import DTBPCheck, PDTCheck
+from alpaca.trading.enums import AccountStatus, DTBPCheck, PDTCheck
 from alpaca.trading.models import AccountConfiguration as TradeAccountConfiguration
 from tests.broker.factories import accounts as factory
 
@@ -1032,6 +1033,70 @@ def test_list_accounts_parses_entities_if_present(reqmock, client: BrokerClient)
         assert account.kyc_results.indeterminate == {}
         assert account.kyc_results.additional_information is None
         assert account.kyc_results.summary == "pass"
+
+
+def test_list_accounts_comma_joins_status_list(reqmock, client: BrokerClient):
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value + "/v1/accounts",
+        text="[]",
+    )
+
+    params = ListAccountsRequest(
+        status=[AccountStatus.ACTIVE, AccountStatus.APPROVED],
+    )
+
+    accounts = client.list_accounts(params)
+
+    assert reqmock.called_once
+    assert accounts == []
+
+    request = reqmock.request_history[0]
+    assert request.qs == {"sort": ["desc"], "status": ["active,approved"]}
+    assert parse_qs(urlparse(request.url).query) == {
+        "sort": ["desc"],
+        "status": ["ACTIVE,APPROVED"],
+    }
+
+
+def test_list_accounts_single_status_and_entities(reqmock, client: BrokerClient):
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value + "/v1/accounts",
+        text="[]",
+    )
+
+    params = ListAccountsRequest(
+        status=[AccountStatus.ACTIVE],
+        entities=[AccountEntities.IDENTITY, AccountEntities.CONTACT],
+    )
+
+    accounts = client.list_accounts(params)
+
+    assert reqmock.called_once
+    assert accounts == []
+
+    request = reqmock.request_history[0]
+    assert parse_qs(urlparse(request.url).query) == {
+        "sort": ["desc"],
+        "status": ["ACTIVE"],
+        "entities": ["identity,contact"],
+    }
+
+
+def test_list_accounts_empty_status_list_omits_status_param(
+    reqmock, client: BrokerClient
+):
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value + "/v1/accounts",
+        text="[]",
+    )
+
+    accounts = client.list_accounts(ListAccountsRequest(status=[]))
+
+    assert reqmock.called_once
+    assert accounts == []
+
+    request = reqmock.request_history[0]
+    assert request.qs == {"sort": ["desc"]}
 
 
 def test_get_trade_account_by_id(reqmock, client: BrokerClient):

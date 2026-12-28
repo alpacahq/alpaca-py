@@ -35,20 +35,21 @@
     "requests": "2.34.2"
   },
   "result": {
-    "code_raises": "JSONDecodeError",
+    "code": null,
     "error": {
       "__type__": "APIError",
+      "code": null,
       "status_code": 502
     },
-    "message_raises": "JSONDecodeError",
+    "message": "<html><body>502 Bad Gateway</body></html>",
     "text": "<html><body>502 Bad Gateway</body></html>"
   },
   "result_from": {
-    "alpaca-py": "0.45.0",
-    "numpy": "2.5.4",
-    "pandas": "3.1.0",
+    "alpaca-py": null,
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
     "pydantic": "2.14.2",
-    "python": "3.14.7",
+    "python": "3.14.5",
     "requests": "2.34.2"
   },
   "scenario": "errors_stubbed.non_json_error_body",

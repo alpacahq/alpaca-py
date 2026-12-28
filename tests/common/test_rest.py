@@ -111,7 +111,9 @@ def test_api_error_non_json_body_does_not_raise_on_code_or_message():
     assert error.message == "<html><body>502 Bad Gateway</body></html>"
 
 
-def test_api_error_gateway_html_via_client(reqmock: Mocker, trading_client: TradingClient):
+def test_api_error_gateway_html_via_client(
+    reqmock: Mocker, trading_client: TradingClient
+):
     reqmock.get(
         f"{BaseURL.TRADING_PAPER.value}/v2/clock",
         status_code=502,

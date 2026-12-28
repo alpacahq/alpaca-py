@@ -18,7 +18,7 @@ from alpaca.data.models import Bar, News, Trade
 from alpaca.data.models.news import News
 from alpaca.data.models.orderbooks import Orderbook, OrderbookQuote
 from alpaca.data.models.quotes import Quote
-from alpaca.data.models.trades import TradeCancel, TradingStatus
+from alpaca.data.models.trades import TradeCancel, TradeCorrection, TradingStatus
 
 
 @pytest.fixture
@@ -598,3 +598,108 @@ def test_unsubscribe_ignores_missing_symbols_and_clears_subscribed(
     # Idempotent when called again on already-unsubscribed symbols.
     ws_client._unsubscribe("trades", ("AAPL", "MSFT"))
     assert ws_client._handlers["trades"] == {}
+
+
+@pytest.mark.parametrize("tape_override", [{}, {"z": None}])
+def test_trade_event_models_default_optional_tape_to_none(tape_override):
+    ts = datetime(2024, 6, 17, 14, 11, 0, tzinfo=timezone.utc)
+
+    status = TradingStatus(
+        "STRR",
+        {
+            "t": ts,
+            "sc": "T",
+            "sm": "Trading Resumption",
+            "rc": "C11",
+            "rm": "",
+            **tape_override,
+        },
+    )
+    assert status.tape is None
+    assert status.status_code == "T"
+
+    cancel = TradeCancel(
+        "DJT",
+        {
+            "t": ts,
+            "x": "D",
+            "p": 36.18,
+            "s": 31800,
+            "i": 4868,
+            "a": "C",
+            **tape_override,
+        },
+    )
+    assert cancel.tape is None
+    assert cancel.id == 4868
+
+    correction = TradeCorrection(
+        "AAPL",
+        {
+            "t": ts,
+            "x": "V",
+            "oi": 1001,
+            "op": 177.79,
+            "os": 90,
+            "oc": ["@"],
+            "ci": 1002,
+            "cp": 177.80,
+            "cs": 95,
+            "cc": ["@", "I"],
+            **tape_override,
+        },
+    )
+    assert correction.tape is None
+    assert correction.corrected_id == 1002
+
+
+def test_cast_trade_event_models_without_tape(
+    ws_client: DataStream, timestamp: Timestamp
+):
+    status = ws_client._cast(
+        {
+            "T": "s",
+            "S": "STRR",
+            "t": timestamp,
+            "sc": "T",
+            "sm": "Trading Resumption",
+            "rc": "C11",
+            "rm": "",
+        }
+    )
+    assert isinstance(status, TradingStatus)
+    assert status.tape is None
+
+    cancel = ws_client._cast(
+        {
+            "T": "x",
+            "S": "DJT",
+            "t": timestamp,
+            "i": 4868,
+            "x": "D",
+            "p": 36.18,
+            "s": 31800,
+            "a": "C",
+        }
+    )
+    assert isinstance(cancel, TradeCancel)
+    assert cancel.tape is None
+
+    correction = ws_client._cast(
+        {
+            "T": "c",
+            "S": "AAPL",
+            "t": timestamp,
+            "x": "V",
+            "oi": 1001,
+            "op": 177.79,
+            "os": 90,
+            "oc": ["@"],
+            "ci": 1002,
+            "cp": 177.80,
+            "cs": 95,
+            "cc": ["@", "I"],
+        }
+    )
+    assert isinstance(correction, TradeCorrection)
+    assert correction.tape is None

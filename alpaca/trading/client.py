@@ -1117,7 +1117,9 @@ class TradingClient(RESTClient):
             symbol_or_contract_id (Union[UUID, str]): Option contract symbol or id.
         """
         symbol_or_contract_id = validate_symbol_or_contract_id(symbol_or_contract_id)
-        self.post(f"/positions/{symbol_or_contract_id}/do-not-exercise")
+        self.post(
+            f"/positions/{encode_path_symbol(symbol_or_contract_id)}/do-not-exercise"
+        )
 
     # ############################## TOKENIZATION ################################# #
 
@@ -1436,7 +1438,7 @@ class TradingClient(RESTClient):
             Union[PublicCalendarResp, RawData]: The market calendar.
         """
         response = self.get(
-            f"/calendar/{market}",
+            f"/calendar/{path_segment(market)}",
             self._query(filters),
             api_version="v3",
         )

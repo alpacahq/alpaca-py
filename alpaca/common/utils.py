@@ -205,10 +205,17 @@ def encode_path_symbol(symbol: Union[UUID, str]) -> str:
     Args:
         symbol: The symbol name or id to place in a URL path.
 
+    Raises:
+        ValueError: If the symbol is empty, ``.`` or ``..``, which would drop the
+          segment or make URL normalization resolve a different endpoint.
+
     Returns:
         The encoded symbol or id.
     """
-    return quote(str(symbol), safe="%")
+    text = str(symbol)
+    if text in ("", ".", ".."):
+        raise ValueError(f"invalid path segment: {text!r}")
+    return quote(text, safe="%")
 
 
 def path_segment(value: Union[UUID, str, Enum], allow_slash: bool = False) -> str:

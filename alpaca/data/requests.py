@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
-from typing import Any, List, Optional, Union
+from typing import List, Optional, Union
 
-from pydantic import ConfigDict
+from pydantic import ConfigDict, field_validator
 
 from alpaca.common.enums import Sort, SupportedCurrencies
 from alpaca.common.requests import NonEmptyRequest
@@ -41,25 +41,16 @@ class BaseTimeseriesDataRequest(NonEmptyRequest):
     sort: Optional[Sort] = None  # None = asc
     page_token: Optional[str] = None
 
-    def __init__(self, **data: Any) -> None:
-        # convert timezone aware datetime to timezone naive UTC datetime
+    @field_validator("start", "end", mode="after")
+    @classmethod
+    def _normalize_to_naive_utc(cls, value: Optional[datetime]) -> Optional[datetime]:
         if (
-            "start" in data
-            and data["start"] is not None
-            and isinstance(data["start"], datetime)
-            and data["start"].tzinfo is not None
+            value is not None
+            and value.tzinfo is not None
+            and value.utcoffset() is not None
         ):
-            data["start"] = data["start"].astimezone(timezone.utc).replace(tzinfo=None)
-
-        if (
-            "end" in data
-            and data["end"] is not None
-            and isinstance(data["end"], datetime)
-            and data["end"].tzinfo is not None
-        ):
-            data["end"] = data["end"].astimezone(timezone.utc).replace(tzinfo=None)
-
-        super().__init__(**data)
+            return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value
 
 
 # ############################## Bars ################################# #

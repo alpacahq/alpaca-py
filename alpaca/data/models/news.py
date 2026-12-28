@@ -79,10 +79,14 @@ class NewsSet(BaseDataSet, TimeSeriesMixin):
         Args:
             raw_data (RawData): The collection of raw news data from API.
         """
+        if raw_data is None:
+            super().__init__(data={"news": []})
+            return
+
         parsed_news = {}
         articles = []
 
-        for article in raw_data.get("news", []):
+        for article in raw_data.get("news") or []:
             news = News(raw_data=article)
             articles.append(news)
 

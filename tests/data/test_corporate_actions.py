@@ -328,3 +328,51 @@ def test_get_corporate_actions(
     assert res.df.index[0] == "reverse_splits"
 
     assert reqmock.call_count == 2
+
+
+def test_corporate_actions_set_skips_null_action_type_entries():
+    res = CorporateActionsSet(
+        {
+            "forward_splits": None,
+            "reverse_splits": None,
+            "unit_splits": None,
+            "stock_dividends": None,
+            "cash_dividends": None,
+            "spin_offs": None,
+            "cash_mergers": None,
+            "stock_mergers": None,
+            "stock_and_cash_mergers": None,
+            "redemptions": None,
+            "name_changes": None,
+            "worthless_removals": None,
+            "rights_distributions": None,
+        }
+    )
+
+    assert res.data == {}
+    assert "cash_dividends" not in res
+    assert res.df.empty
+
+
+def test_corporate_actions_set_mixed_null_and_populated_entries():
+    res = CorporateActionsSet(
+        {
+            "cash_dividends": None,
+            "forward_splits": [],
+            "worthless_removals": [
+                {
+                    "id": "a7932b15-f816-4f83-921e-998b524487c1",
+                    "cusip": "CUSIP1",
+                    "symbol": "ATNXQ",
+                    "process_date": "2023-10-11",
+                }
+            ],
+        }
+    )
+
+    assert "cash_dividends" not in res
+    assert "forward_splits" in res
+    assert res["forward_splits"] == []
+    assert len(res["worthless_removals"]) == 1
+    assert res["worthless_removals"][0].symbol == "ATNXQ"
+    assert res.df.index[0] == "worthless_removals"

@@ -112,7 +112,9 @@ def crypto_bars(
     # feed omitted, positional or keyword
     assert_type(client.get_crypto_bars(request), Union[BarSet, RawData])
     assert_type(client.get_crypto_bars(request, feed), Union[BarSet, RawData])
+    assert_type(client.get_crypto_bars(request, "us"), Union[BarSet, RawData])
     assert_type(client.get_crypto_bars(request, feed=feed), Union[BarSet, RawData])
+    assert_type(client.get_crypto_bars(request, feed="us"), Union[BarSet, RawData])
     assert_type(
         client.get_crypto_bars(request, feed, PaginationType.FULL),
         Union[BarSet, RawData],
@@ -129,6 +131,10 @@ def crypto_bars(
     )
     assert_type(
         client.get_crypto_bars(request, feed, PaginationType.ITERATOR),
+        Iterator[Union[BarSet, RawData]],
+    )
+    assert_type(
+        client.get_crypto_bars(request, "us", PaginationType.ITERATOR),
         Iterator[Union[BarSet, RawData]],
     )
     assert_type(

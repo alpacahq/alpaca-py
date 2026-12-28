@@ -80,7 +80,7 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_bars(
         self,
         request_params: CryptoBarsRequest,
-        feed: CryptoFeed,
+        feed: Union[CryptoFeed, str],
         handle_pagination: Literal[PaginationType.ITERATOR],
     ) -> Iterator[Union[BarSet, RawData]]: ...
 
@@ -89,7 +89,7 @@ class CryptoHistoricalDataClient(RESTClient):
         self,
         request_params: CryptoBarsRequest,
         *,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Literal[PaginationType.ITERATOR],
     ) -> Iterator[Union[BarSet, RawData]]: ...
 
@@ -97,7 +97,7 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_bars(
         self,
         request_params: CryptoBarsRequest,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Optional[
             Literal[PaginationType.FULL, PaginationType.NONE]
         ] = None,
@@ -107,21 +107,21 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_bars(
         self,
         request_params: CryptoBarsRequest,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Optional[PaginationType] = None,
     ) -> Union[BarSet, RawData, Iterator[Union[BarSet, RawData]]]: ...
 
     def get_crypto_bars(
         self,
         request_params: CryptoBarsRequest,
-        feed: CryptoFeed = CryptoFeed.US,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
         handle_pagination: Optional[PaginationType] = None,
     ) -> Union[BarSet, RawData, Iterator[Union[BarSet, RawData]]]:
         """Gets bar/candle data for a cryptocurrency or list of cryptocurrencies.
 
         Args:
             request_params (CryptoBarsRequest): The parameters for the request.
-            feed (CryptoFeed): The data feed for crypto bars.
+            feed (Union[CryptoFeed, str]): The data feed for crypto bars.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
               ``PaginationType.FULL``, which fetches every page and returns one merged BarSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
@@ -132,6 +132,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[BarSet, RawData, Iterator[Union[BarSet, RawData]]]: The crypto bar data either in raw or wrapped form, or an
               iterator of pages for ``PaginationType.ITERATOR`` (raw JSON pages if raw_data is set).
         """
+        feed = CryptoFeed(feed)
 
         return self._get_paginated_marketdata(
             path=f"/crypto/{feed.value}/bars",
@@ -145,7 +146,7 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_quotes(
         self,
         request_params: CryptoQuoteRequest,
-        feed: CryptoFeed,
+        feed: Union[CryptoFeed, str],
         handle_pagination: Literal[PaginationType.ITERATOR],
     ) -> Iterator[Union[QuoteSet, RawData]]: ...
 
@@ -154,7 +155,7 @@ class CryptoHistoricalDataClient(RESTClient):
         self,
         request_params: CryptoQuoteRequest,
         *,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Literal[PaginationType.ITERATOR],
     ) -> Iterator[Union[QuoteSet, RawData]]: ...
 
@@ -162,7 +163,7 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_quotes(
         self,
         request_params: CryptoQuoteRequest,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Optional[
             Literal[PaginationType.FULL, PaginationType.NONE]
         ] = None,
@@ -172,21 +173,21 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_quotes(
         self,
         request_params: CryptoQuoteRequest,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Optional[PaginationType] = None,
     ) -> Union[QuoteSet, RawData, Iterator[Union[QuoteSet, RawData]]]: ...
 
     def get_crypto_quotes(
         self,
         request_params: CryptoQuoteRequest,
-        feed: CryptoFeed = CryptoFeed.US,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
         handle_pagination: Optional[PaginationType] = None,
     ) -> Union[QuoteSet, RawData, Iterator[Union[QuoteSet, RawData]]]:
         """Returns the quote data for a cryptocurrency or list of cryptocurrencies.
 
         Args:
             request_params (CryptoQuoteRequest): The parameters for the request.
-            feed (CryptoFeed): The data feed for crypto quotes.
+            feed (Union[CryptoFeed, str]): The data feed for crypto quotes.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
               ``PaginationType.FULL``, which fetches every page and returns one merged QuoteSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
@@ -197,6 +198,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[QuoteSet, RawData, Iterator[Union[QuoteSet, RawData]]]: The crypto quote data either in raw or wrapped form, or an
               iterator of pages for ``PaginationType.ITERATOR`` (raw JSON pages if raw_data is set).
         """
+        feed = CryptoFeed(feed)
 
         return self._get_paginated_marketdata(
             path=f"/crypto/{feed.value}/quotes",
@@ -210,7 +212,7 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_trades(
         self,
         request_params: CryptoTradesRequest,
-        feed: CryptoFeed,
+        feed: Union[CryptoFeed, str],
         handle_pagination: Literal[PaginationType.ITERATOR],
     ) -> Iterator[Union[TradeSet, RawData]]: ...
 
@@ -219,7 +221,7 @@ class CryptoHistoricalDataClient(RESTClient):
         self,
         request_params: CryptoTradesRequest,
         *,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Literal[PaginationType.ITERATOR],
     ) -> Iterator[Union[TradeSet, RawData]]: ...
 
@@ -227,7 +229,7 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_trades(
         self,
         request_params: CryptoTradesRequest,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Optional[
             Literal[PaginationType.FULL, PaginationType.NONE]
         ] = None,
@@ -237,14 +239,14 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_trades(
         self,
         request_params: CryptoTradesRequest,
-        feed: CryptoFeed = ...,
+        feed: Union[CryptoFeed, str] = ...,
         handle_pagination: Optional[PaginationType] = None,
     ) -> Union[TradeSet, RawData, Iterator[Union[TradeSet, RawData]]]: ...
 
     def get_crypto_trades(
         self,
         request_params: CryptoTradesRequest,
-        feed: CryptoFeed = CryptoFeed.US,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
         handle_pagination: Optional[PaginationType] = None,
     ) -> Union[TradeSet, RawData, Iterator[Union[TradeSet, RawData]]]:
         """Returns the price and sales history over a given time period for a cryptocurrency
@@ -252,7 +254,7 @@ class CryptoHistoricalDataClient(RESTClient):
 
         Args:
             request_params (CryptoTradesRequest): The parameters for the request.
-            feed (CryptoFeed): The data feed for crypto trades.
+            feed (Union[CryptoFeed, str]): The data feed for crypto trades.
             handle_pagination (Optional[PaginationType]): How to page through the results. Defaults to
               ``PaginationType.FULL``, which fetches every page and returns one merged TradeSet.
               ``PaginationType.ITERATOR`` returns a lazy iterator that fetches and yields one page at a time,
@@ -263,6 +265,7 @@ class CryptoHistoricalDataClient(RESTClient):
             Union[TradeSet, RawData, Iterator[Union[TradeSet, RawData]]]: The trade data either in raw or wrapped form, or an
               iterator of pages for ``PaginationType.ITERATOR`` (raw JSON pages if raw_data is set).
         """
+        feed = CryptoFeed(feed)
 
         return self._get_paginated_marketdata(
             path=f"/crypto/{feed.value}/trades",
@@ -273,17 +276,20 @@ class CryptoHistoricalDataClient(RESTClient):
         )
 
     def get_crypto_latest_trade(
-        self, request_params: CryptoLatestTradeRequest, feed: CryptoFeed = CryptoFeed.US
+        self,
+        request_params: CryptoLatestTradeRequest,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
     ) -> Union[Dict[str, Trade], RawData]:
         """Returns the latest trade for a coin.
 
         Args:
             request_params (CryptoLatestTradeRequest): The parameters for the request.
-            feed (CryptoFeed): The data feed for the latest crypto trade.
+            feed (Union[CryptoFeed, str]): The data feed for the latest crypto trade.
 
         Returns:
             Union[Dict[str, Trade], RawData]: The latest trade in raw or wrapped format
         """
+        feed = CryptoFeed(feed)
 
         raw_trades = self._get_marketdata(
             path=f"/crypto/{feed.value}/latest/trades",
@@ -296,17 +302,20 @@ class CryptoHistoricalDataClient(RESTClient):
         return parse_obj_as_symbol_dict(Trade, raw_trades)
 
     def get_crypto_latest_quote(
-        self, request_params: CryptoLatestQuoteRequest, feed: CryptoFeed = CryptoFeed.US
+        self,
+        request_params: CryptoLatestQuoteRequest,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
     ) -> Union[Dict[str, Quote], RawData]:
         """Returns the latest quote for a coin.
 
         Args:
             request_params (CryptoLatestQuoteRequest): The parameters for the request.
-            feed (CryptoFeed): The data feed for the latest crypto quote.
+            feed (Union[CryptoFeed, str]): The data feed for the latest crypto quote.
 
         Returns:
             Union[Dict[str, Quote], RawData]: The latest quote in raw or wrapped format
         """
+        feed = CryptoFeed(feed)
 
         raw_quotes = self._get_marketdata(
             path=f"/crypto/{feed.value}/latest/quotes",
@@ -319,17 +328,20 @@ class CryptoHistoricalDataClient(RESTClient):
         return parse_obj_as_symbol_dict(Quote, raw_quotes)
 
     def get_crypto_latest_bar(
-        self, request_params: CryptoLatestBarRequest, feed: CryptoFeed = CryptoFeed.US
+        self,
+        request_params: CryptoLatestBarRequest,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
     ) -> Union[Dict[str, Bar], RawData]:
         """Returns the latest minute bar for a coin.
 
         Args:
             request_params (CryptoLatestBarRequest): The parameters for the request.
-            feed (CryptoFeed): The data feed for the latest crypto bar.
+            feed (Union[CryptoFeed, str]): The data feed for the latest crypto bar.
 
         Returns:
             Union[Dict[str, Bar], RawData]: The latest bar in raw or wrapped format
         """
+        feed = CryptoFeed(feed)
 
         raw_bars = self._get_marketdata(
             path=f"/crypto/{feed.value}/latest/bars",
@@ -344,18 +356,19 @@ class CryptoHistoricalDataClient(RESTClient):
     def get_crypto_latest_orderbook(
         self,
         request_params: CryptoLatestOrderbookRequest,
-        feed: CryptoFeed = CryptoFeed.US,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
     ) -> Union[Dict[str, Orderbook], RawData]:
         """
         Returns the latest orderbook state for the queried crypto symbols.
 
         Args:
             request_params (CryptoOrderbookRequest): The parameters for the orderbook request.
-            feed (CryptoFeed): The data feed for the latest crypto orderbook.
+            feed (Union[CryptoFeed, str]): The data feed for the latest crypto orderbook.
 
         Returns:
             Union[Dict[str, Orderbook], RawData]: The orderbook data either in raw or wrapped form.
         """
+        feed = CryptoFeed(feed)
 
         raw_orderbooks = self._get_marketdata(
             path=f"/crypto/{feed.value}/latest/orderbooks",
@@ -368,18 +381,21 @@ class CryptoHistoricalDataClient(RESTClient):
         return parse_obj_as_symbol_dict(Orderbook, raw_orderbooks)
 
     def get_crypto_snapshot(
-        self, request_params: CryptoSnapshotRequest, feed: CryptoFeed = CryptoFeed.US
+        self,
+        request_params: CryptoSnapshotRequest,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
     ) -> Union[Snapshot, RawData]:
         """Returns snapshots of queried crypto symbols. Snapshots contain latest trade, latest quote, latest minute bar,
         latest daily bar and previous daily bar data for the queried symbols.
 
         Args:
             request_params (CryptoSnapshotRequest): The parameters for the snapshot request.
-            feed (CryptoFeed): The data feed for crypto snapshots.
+            feed (Union[CryptoFeed, str]): The data feed for crypto snapshots.
 
         Returns:
             Union[SnapshotSet, RawData]: The snapshot data either in raw or wrapped form
         """
+        feed = CryptoFeed(feed)
 
         raw_snapshots = self._get_marketdata(
             path=f"/crypto/{feed.value}/snapshots",

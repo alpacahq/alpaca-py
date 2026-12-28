@@ -19,7 +19,7 @@ class CryptoDataStream(DataStream):
         api_key: str,
         secret_key: str,
         raw_data: bool = False,
-        feed: CryptoFeed = CryptoFeed.US,
+        feed: Union[CryptoFeed, str] = CryptoFeed.US,
         url_override: Optional[str] = None,
         websocket_params: Optional[Dict] = None,
         data_timeout: Optional[float] = None,
@@ -31,7 +31,7 @@ class CryptoDataStream(DataStream):
             api_key (str): Alpaca API key.
             secret_key (str): Alpaca API secret key.
             raw_data (bool, optional): Whether to return wrapped data or raw API data. Defaults to False.
-            feed (CryptoFeed, optional): Which crypto feed to use. Defaults to US.
+            feed (Union[CryptoFeed, str], optional): Which crypto feed to use. Defaults to US.
             websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
                 passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
                 ``ping_timeout``, ``max_queue``, ``write_limit``, ``create_connection``, and ``proxy``).

@@ -230,7 +230,7 @@ def test_get_asset_generated_keeps_crypto_borrow_and_increment_fields_raw(
     # Shape of a recorded crypto asset: easy_to_borrow false, no borrow_status,
     # and decimal-string increments.
     reqmock.get(
-        f"{BaseURL.TRADING_PAPER.value}/v2/assets/DOT/USDC",
+        f"{BaseURL.TRADING_PAPER.value}/v2/assets/DOT%2FUSDC",
         text="""
         {
           "id": "ec294909-7421-4bcd-b991-e8de5a67ecab",

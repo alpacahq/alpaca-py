@@ -14,7 +14,7 @@ class Portfolio(BaseModel):
     """
     Portfolio response model.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-portfolios
     """
 
     id: UUID
@@ -32,7 +32,7 @@ class Subscription(BaseModel):
     """
     Subscription response model.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
     """
 
     id: UUID
@@ -50,7 +50,7 @@ class SubscriptionPage(BaseModel):
     is ``PaginationType.NONE``. The token is how a caller requests the next page.
     An empty body or ``"subscriptions": null`` is an empty page.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
     """
 
     subscriptions: List[Subscription] = Field(default_factory=list)
@@ -66,7 +66,7 @@ class SkippedOrder(BaseModel):
     """
     Skipped order response model.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-runs-run_id-1
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs-run_id-1
     """
 
     symbol: str
@@ -81,7 +81,7 @@ class RebalancingRun(BaseModel):
     """
     Rebalancing run response model.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
     """
 
     id: UUID
@@ -110,7 +110,7 @@ class RebalancingRunPage(BaseModel):
     ``PaginationType.NONE``. The token is how a caller requests the next page.
     An empty body or ``"runs": null`` is an empty page.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
     """
 
     runs: List[RebalancingRun] = Field(default_factory=list)

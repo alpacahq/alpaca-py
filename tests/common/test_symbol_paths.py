@@ -80,7 +80,7 @@ def test_option_chain_underlying_symbol_is_a_single_path_segment(symbol, segment
     assert url.endswith(f"/v1beta1/options/snapshots/{segment}")
 
 
-@pytest.mark.parametrize("symbol", ["", ".", ".."])
+@pytest.mark.parametrize("symbol", ["", ".", "..", "%2e", "%2E%2E", ".%2e", "%2e."])
 @pytest.mark.parametrize(
     ("client_class", "call", "path"),
     [(TradingClient, *case) for case in TRADING_CALLS]

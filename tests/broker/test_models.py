@@ -1,9 +1,9 @@
 import warnings
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Optional, Union, get_args, get_type_hints
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from alpaca.broker.models.accounts import _TrustedStreetAddressSchema
 from alpaca.broker.requests import (
@@ -164,17 +164,18 @@ def test_trade_document_sub_type_empty_str_to_none():
 
 
 def test_get_trade_documents_request_upcasts_dates():
-    # We have this part out here to assert a non raise as pytest will auto fail non caught exceptions
-    GetTradeDocumentsRequest(start="2022-02-02", end="2022-02-02")
+    req = GetTradeDocumentsRequest(start="2022-02-02", end="2022-02-02")
+    assert req.start == date(2022, 2, 2)
+    assert req.end == date(2022, 2, 2)
 
-    with pytest.raises(ValueError) as e:
+    with pytest.raises(ValidationError) as e:
         GetTradeDocumentsRequest(
             start="2022-02-02-2",
         )
 
     assert "Invalid isoformat" in str(e.value)
 
-    with pytest.raises(ValueError) as e:
+    with pytest.raises(ValidationError) as e:
         GetTradeDocumentsRequest(
             end="2022-02-02-2",
         )
@@ -183,9 +184,77 @@ def test_get_trade_documents_request_upcasts_dates():
 
 
 def test_get_trade_documents_request_validates_start_not_after_end():
-    with pytest.raises(ValueError) as e:
+    with pytest.raises(ValidationError) as e:
         GetTradeDocumentsRequest(start="2022-02-02", end="2022-01-02")
 
+    assert "start must not be after end" in str(e.value)
+
+    with pytest.raises(ValidationError) as e:
+        GetTradeDocumentsRequest(start=date(2022, 2, 2), end="2022-01-02")
+
+    assert "start must not be after end" in str(e.value)
+
+
+def test_get_trade_documents_request_assignment_parses_and_validates():
+    req = GetTradeDocumentsRequest(start="2024-01-01", end="2024-01-31")
+
+    req.start = "2024-01-15"
+    assert req.start == date(2024, 1, 15)
+
+    req.end = "2024-01-20"
+    assert req.end == date(2024, 1, 20)
+    assert req.to_request_fields() == {
+        "start": "2024-01-15",
+        "end": "2024-01-20",
+    }
+
+    with pytest.raises(ValidationError) as e:
+        req.start = "2024-02-01"
+    assert "start must not be after end" in str(e.value)
+
+    req2 = GetTradeDocumentsRequest(start="2024-01-15", end="2024-01-20")
+    with pytest.raises(ValidationError) as e:
+        req2.end = "2024-01-01"
+    assert "start must not be after end" in str(e.value)
+
+    req3 = GetTradeDocumentsRequest(start="2024-01-01", end="2024-01-31")
+    with pytest.raises(ValidationError) as e:
+        req3.start = "not-a-date"
+    assert "Invalid isoformat" in str(e.value)
+    assert req3.start == date(2024, 1, 1)
+
+    with pytest.raises(ValidationError) as e:
+        req3.end = "not-a-date"
+    assert "Invalid isoformat" in str(e.value)
+    assert req3.end == date(2024, 1, 31)
+
+    req3.start = None
+    req3.end = None
+    assert req3.start is None
+    assert req3.end is None
+
+
+def test_get_trade_documents_request_model_validate():
+    req = GetTradeDocumentsRequest.model_validate(
+        {"start": "2024-01-01", "end": date(2024, 1, 31)}
+    )
+    assert req.start == date(2024, 1, 1)
+    assert req.end == date(2024, 1, 31)
+
+    req_json = GetTradeDocumentsRequest.model_validate_json(
+        '{"start": "2024-01-01", "end": "2024-01-31"}'
+    )
+    assert req_json.start == date(2024, 1, 1)
+    assert req_json.end == date(2024, 1, 31)
+
+    with pytest.raises(ValidationError) as e:
+        GetTradeDocumentsRequest.model_validate({"start": "not-a-date"})
+    assert "Invalid isoformat" in str(e.value)
+
+    with pytest.raises(ValidationError) as e:
+        GetTradeDocumentsRequest.model_validate(
+            {"start": "2024-02-01", "end": "2024-01-31"}
+        )
     assert "start must not be after end" in str(e.value)
 
 

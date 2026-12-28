@@ -5,7 +5,11 @@ import pytest
 from requests_mock import Mocker
 
 from alpaca import __version__
-from alpaca.common.constants import DEFAULT_RETRY_ATTEMPTS, DEFAULT_RETRY_WAIT_SECONDS
+from alpaca.common.constants import (
+    DEFAULT_RETRY_ATTEMPTS,
+    DEFAULT_RETRY_EXCEPTION_CODES,
+    DEFAULT_RETRY_WAIT_SECONDS,
+)
 from alpaca.common.enums import BaseURL
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import RESTClient
@@ -109,6 +113,64 @@ def test_zero_retries_raise_on_first_rate_limit(reqmock: Mocker, monkeypatch):
     sleeps = []
     monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)
     client = RESTClient(BaseURL.TRADING_PAPER, "key", "secret", retry_attempts=0)
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/clock",
+        status_code=429,
+        json={"message": "rate limit exceeded"},
+    )
+    with pytest.raises(APIError):
+        client.get("/clock")
+    assert reqmock.call_count == 1
+    assert sleeps == []
+
+
+def test_empty_retry_exception_codes_disables_retries(reqmock: Mocker, monkeypatch):
+    sleeps = []
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)
+    client = RESTClient(
+        BaseURL.TRADING_PAPER, "key", "secret", retry_exception_codes=[]
+    )
+    assert client._retry_codes == []
+    reqmock.get(
+        f"{BaseURL.TRADING_PAPER.value}/v2/clock",
+        status_code=429,
+        json={"message": "rate limit exceeded"},
+    )
+    with pytest.raises(APIError):
+        client.get("/clock")
+    assert reqmock.call_count == 1
+    assert sleeps == []
+
+
+def test_default_retry_exception_codes_are_copied_per_instance():
+    original_defaults = list(DEFAULT_RETRY_EXCEPTION_CODES)
+    client_one = RESTClient(BaseURL.TRADING_PAPER, "key", "secret")
+    client_two = RESTClient(BaseURL.TRADING_PAPER, "key", "secret")
+
+    assert client_one._retry_codes == original_defaults
+    assert client_one._retry_codes is not DEFAULT_RETRY_EXCEPTION_CODES
+    assert client_one._retry_codes is not client_two._retry_codes
+
+    client_one._retry_codes.append(503)
+
+    assert DEFAULT_RETRY_EXCEPTION_CODES == original_defaults
+    assert client_two._retry_codes == original_defaults
+
+
+def test_custom_retry_exception_codes_are_copied(reqmock: Mocker, monkeypatch):
+    sleeps = []
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", sleeps.append)
+    custom_codes = [503]
+    client = RESTClient(
+        BaseURL.TRADING_PAPER, "key", "secret", retry_exception_codes=custom_codes
+    )
+
+    assert client._retry_codes == [503]
+    assert client._retry_codes is not custom_codes
+
+    custom_codes.append(429)
+
+    assert client._retry_codes == [503]
     reqmock.get(
         f"{BaseURL.TRADING_PAPER.value}/v2/clock",
         status_code=429,

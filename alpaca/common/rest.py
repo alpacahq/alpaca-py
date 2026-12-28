@@ -71,6 +71,7 @@ class RESTClient(ABC):
               Set to 0 to disable retries.
             retry_wait_seconds (Optional[int]): The number of seconds to wait between requests before retrying.
             retry_exception_codes (Optional[List[int]]): The API exception codes to retry a request on.
+              Pass an empty list to disable status-code retries.
             timeout: Connect and read timeout in seconds, or a pair of separate timeouts.
         """
 
@@ -88,7 +89,7 @@ class RESTClient(ABC):
         # setting up request retry configurations
         self._retry: int = DEFAULT_RETRY_ATTEMPTS
         self._retry_wait: int = DEFAULT_RETRY_WAIT_SECONDS
-        self._retry_codes: List[int] = DEFAULT_RETRY_EXCEPTION_CODES
+        self._retry_codes: List[int] = list(DEFAULT_RETRY_EXCEPTION_CODES)
 
         if retry_attempts is not None and retry_attempts >= 0:
             self._retry = retry_attempts
@@ -96,8 +97,8 @@ class RESTClient(ABC):
         if retry_wait_seconds and retry_wait_seconds > 0:
             self._retry_wait = retry_wait_seconds
 
-        if retry_exception_codes:
-            self._retry_codes = retry_exception_codes
+        if retry_exception_codes is not None:
+            self._retry_codes = list(retry_exception_codes)
 
     def _request(
         self,

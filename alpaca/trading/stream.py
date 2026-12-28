@@ -173,7 +173,10 @@ class TradingStream:
         """
         result = msg
         if not self._raw_data:
-            result = TradeUpdate(**msg.get("data"))
+            data = msg.get("data")
+            if not isinstance(data, dict):
+                raise ValueError("trade_updates message missing data payload")
+            result = TradeUpdate(**data)
         return result
 
     async def _subscribe_trade_updates(self) -> None:

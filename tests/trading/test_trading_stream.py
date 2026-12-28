@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from alpaca.common.utils import get_default_user_agent
+from alpaca.trading.models import TradeUpdate
 from alpaca.trading.stream import TradingStream
 
 
@@ -172,3 +173,63 @@ def test_run_forever_stops_cleanly_cross_thread_when_no_subscriptions(
         if thread.is_alive():
             thread.join(timeout=1.0)
         loop.close()
+
+
+@pytest.mark.parametrize(
+    "msg",
+    [
+        {"stream": "trade_updates"},
+        {"stream": "trade_updates", "data": None},
+        {"stream": "trade_updates", "data": "invalid"},
+        {"stream": "trade_updates", "data": []},
+        {"stream": "trade_updates", "data": 123},
+    ],
+)
+def test_cast_missing_or_non_dict_data_raises_value_error(
+    trading_stream: TradingStream, msg: dict
+):
+    with pytest.raises(ValueError, match="trade_updates message missing data payload"):
+        trading_stream._cast(msg)
+
+
+@pytest.mark.asyncio
+async def test_dispatch_malformed_trade_update_raises_value_error(
+    trading_stream: TradingStream,
+):
+    handler = AsyncMock()
+    trading_stream.subscribe_trade_updates(handler)
+
+    with pytest.raises(ValueError, match="trade_updates message missing data payload"):
+        await trading_stream._dispatch({"stream": "trade_updates", "data": None})
+
+    handler.assert_not_called()
+
+
+def test_cast_raw_data_returns_message_when_data_missing():
+    stream = TradingStream("key-id", "secret-key", paper=True, raw_data=True)
+    msg = {"stream": "trade_updates"}
+    assert stream._cast(msg) is msg
+
+
+def test_cast_valid_trade_update_returns_model(trading_stream: TradingStream):
+    msg = {
+        "stream": "trade_updates",
+        "data": {
+            "timestamp": "2025-01-01T11:11:11.123456Z",
+            "event": "accepted",
+            "order": {
+                "id": "61e69015-8549-4bfd-b9c3-01e75843f47d",
+                "client_order_id": "eb9e2aaa-f71a-4f51-b5b4-52a6c565dad4",
+                "created_at": "2025-01-01T11:11:11.123456Z",
+                "updated_at": "2025-01-01T11:11:11.123456Z",
+                "submitted_at": "2025-01-01T11:11:11.123456Z",
+                "order_class": "simple",
+                "time_in_force": "day",
+                "status": "accepted",
+                "extended_hours": False,
+            },
+        },
+    }
+    result = trading_stream._cast(msg)
+    assert isinstance(result, TradeUpdate)
+    assert result.event == "accepted"

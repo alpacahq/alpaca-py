@@ -1048,3 +1048,107 @@ def test_get_subscriptions_none_rejects_non_dict_body(
 
     with pytest.raises(ValidationError):
         client.get_subscriptions(handle_pagination=PaginationType.NONE)
+
+
+def test_get_portfolio_by_id_accepts_uuid_str(
+    reqmock: Mocker, client: BrokerClient
+) -> None:
+    """get_portfolio_by_id accepts a valid UUID string and normalizes it in the path."""
+    ptf_id = UUID("57d4ec79-9658-4916-9eb1-7c672be97e3e")
+    reqmock.get(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/rebalancing/portfolios/{ptf_id}",
+        json={
+            "id": str(ptf_id),
+            "name": "My Portfolio",
+            "description": "Some description",
+            "status": "active",
+            "cooldown_days": 2,
+            "created_at": "2022-07-28T20:33:59.665962Z",
+            "updated_at": "2022-07-28T20:33:59.786528Z",
+            "weights": [
+                {"type": "asset", "symbol": "AAPL", "percent": "100"},
+            ],
+            "rebalance_conditions": None,
+        },
+    )
+
+    response = client.get_portfolio_by_id(portfolio_id=ptf_id.hex.upper())
+
+    assert reqmock.called_once
+    assert isinstance(response, Portfolio)
+    assert response.id == ptf_id
+
+
+@pytest.mark.parametrize("invalid_id", ["not-a-uuid", "", "../subscriptions"])
+def test_get_portfolio_by_id_rejects_invalid_uuid_str(
+    reqmock: Mocker, client: BrokerClient, invalid_id: str
+) -> None:
+    """get_portfolio_by_id rejects malformed UUID strings before issuing an HTTP request."""
+    with pytest.raises(ValueError):
+        client.get_portfolio_by_id(portfolio_id=invalid_id)
+
+    assert not reqmock.called
+
+
+@pytest.mark.parametrize(
+    ("method_name", "extra_kwargs", "expected_param"),
+    [
+        ("get_portfolio_by_id", {}, "portfolio_id"),
+        (
+            "update_portfolio_by_id",
+            {"update_request": UpdatePortfolioRequest(name="Updated")},
+            "portfolio_id",
+        ),
+        ("inactivate_portfolio_by_id", {}, "portfolio_id"),
+        ("get_subscription_by_id", {}, "subscription_id"),
+        ("unsubscribe_account", {}, "subscription_id"),
+        ("get_run_by_id", {}, "run_id"),
+        ("cancel_run_by_id", {}, "run_id"),
+    ],
+)
+@pytest.mark.parametrize("invalid_value", [None, 123])
+def test_rebalancing_id_methods_reject_non_uuid_with_param_name(
+    reqmock: Mocker,
+    client: BrokerClient,
+    method_name: str,
+    extra_kwargs: dict,
+    expected_param: str,
+    invalid_value: object,
+) -> None:
+    """Rebalancing ID methods validate UUID types and report their own parameter name."""
+    method = getattr(client, method_name)
+    with pytest.raises(
+        ValueError, match=f"^{expected_param} must be a UUID or a UUID str$"
+    ):
+        method(invalid_value, **extra_kwargs)
+
+    assert not reqmock.called
+
+
+@pytest.mark.parametrize(
+    ("method_name", "extra_kwargs"),
+    [
+        ("get_portfolio_by_id", {}),
+        (
+            "update_portfolio_by_id",
+            {"update_request": UpdatePortfolioRequest(name="Updated")},
+        ),
+        ("inactivate_portfolio_by_id", {}),
+        ("get_subscription_by_id", {}),
+        ("unsubscribe_account", {}),
+        ("get_run_by_id", {}),
+        ("cancel_run_by_id", {}),
+    ],
+)
+def test_rebalancing_id_methods_reject_invalid_uuid_str(
+    reqmock: Mocker,
+    client: BrokerClient,
+    method_name: str,
+    extra_kwargs: dict,
+) -> None:
+    """All rebalancing ID methods reject invalid UUID strings before making HTTP calls."""
+    method = getattr(client, method_name)
+    with pytest.raises(ValueError):
+        method("not-a-uuid", **extra_kwargs)
+
+    assert not reqmock.called

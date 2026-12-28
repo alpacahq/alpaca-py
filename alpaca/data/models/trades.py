@@ -44,11 +44,14 @@ class Trade(BaseModel):
             raw_data (RawData): The trade data as received by API.
         """
 
-        mapped_trade = {
-            TRADE_MAPPING.get(key): val
-            for key, val in raw_data.items()
-            if key in TRADE_MAPPING
-        }
+        mapped_trade = {}
+
+        if raw_data is not None:
+            mapped_trade = {
+                TRADE_MAPPING[key]: val
+                for key, val in raw_data.items()
+                if key in TRADE_MAPPING
+            }
 
         super().__init__(symbol=symbol, **mapped_trade)
 
@@ -108,11 +111,14 @@ class TradingStatus(BaseModel):
             raw_data (RawData): The raw data as received by API.
         """
 
-        mapped = {
-            TRADING_STATUS_MAPPING.get(key): val
-            for key, val in raw_data.items()
-            if key in TRADING_STATUS_MAPPING
-        }
+        mapped = {}
+
+        if raw_data is not None:
+            mapped = {
+                TRADING_STATUS_MAPPING[key]: val
+                for key, val in raw_data.items()
+                if key in TRADING_STATUS_MAPPING
+            }
 
         super().__init__(symbol=symbol, **mapped)
 
@@ -148,11 +154,14 @@ class TradeCancel(BaseModel):
             raw_data (RawData): The raw data as received by API.
         """
 
-        mapped = {
-            TRADE_CANCEL_MAPPING.get(key): val
-            for key, val in raw_data.items()
-            if key in TRADE_CANCEL_MAPPING
-        }
+        mapped = {}
+
+        if raw_data is not None:
+            mapped = {
+                TRADE_CANCEL_MAPPING[key]: val
+                for key, val in raw_data.items()
+                if key in TRADE_CANCEL_MAPPING
+            }
 
         super().__init__(symbol=symbol, **mapped)
 
@@ -195,10 +204,13 @@ class TradeCorrection(BaseModel):
             symbol (str): The security identifier
             raw_data (RawData): The raw data as received by API.
         """
-        mapped = {
-            TRADE_CORRECTION_MAPPING.get(key): val
-            for key, val in raw_data.items()
-            if key in TRADE_CORRECTION_MAPPING
-        }
+        mapped = {}
+
+        if raw_data is not None:
+            mapped = {
+                TRADE_CORRECTION_MAPPING[key]: val
+                for key, val in raw_data.items()
+                if key in TRADE_CORRECTION_MAPPING
+            }
 
         super().__init__(symbol=symbol, **mapped)

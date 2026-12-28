@@ -33,11 +33,14 @@ class Snapshot(BaseModel):
             symbol (str): The identifier for the snapshot security.
             raw_data (Dict[str, RawData]): The raw API snapshot data keyed by symbol
         """
-        mapped_snapshot = {
-            SNAPSHOT_MAPPING.get(key): val
-            for key, val in raw_data.items()
-            if key in SNAPSHOT_MAPPING
-        }
+        mapped_snapshot = {}
+
+        if raw_data is not None:
+            mapped_snapshot = {
+                SNAPSHOT_MAPPING[key]: val
+                for key, val in raw_data.items()
+                if key in SNAPSHOT_MAPPING
+            }
 
         # Parse each data type
         if mapped_snapshot.get("latest_trade", None) is not None:
@@ -111,11 +114,14 @@ class OptionsSnapshot(BaseModel):
             symbol (str): The identifier for the snapshot security.
             raw_data (Dict[str, RawData]): The raw API snapshot data keyed by symbol
         """
-        mapped_snapshot = {
-            SNAPSHOT_MAPPING.get(key): val
-            for key, val in raw_data.items()
-            if key in SNAPSHOT_MAPPING
-        }
+        mapped_snapshot = {}
+
+        if raw_data is not None:
+            mapped_snapshot = {
+                SNAPSHOT_MAPPING[key]: val
+                for key, val in raw_data.items()
+                if key in SNAPSHOT_MAPPING
+            }
 
         # Parse each data type
         if mapped_snapshot.get("latest_trade", None) is not None:

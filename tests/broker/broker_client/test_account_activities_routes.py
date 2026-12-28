@@ -368,3 +368,29 @@ def test_get_account_activities_validates_max_items(reqmock, client: BrokerClien
     assert "max_items_limit can only be specified for PaginationType.FULL" in str(
         e.value
     )
+
+
+def test_get_account_activities_negative_max_items_limit_raises(
+    reqmock, client: BrokerClient
+):
+    with pytest.raises(ValueError, match="max_items_limit"):
+        client.get_account_activities(
+            GetAccountActivitiesRequest(),
+            max_items_limit=-1,
+            handle_pagination=PaginationType.FULL,
+        )
+
+    assert not reqmock.called
+
+
+def test_get_account_activities_zero_max_items_limit_makes_no_request(
+    reqmock, client: BrokerClient
+):
+    result = client.get_account_activities(
+        GetAccountActivitiesRequest(),
+        max_items_limit=0,
+        handle_pagination=PaginationType.FULL,
+    )
+
+    assert result == []
+    assert not reqmock.called

@@ -6,7 +6,7 @@ from requests_mock import Mocker
 
 from alpaca import __version__
 from alpaca.common.constants import DEFAULT_RETRY_ATTEMPTS, DEFAULT_RETRY_WAIT_SECONDS
-from alpaca.common.enums import BaseURL
+from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import RESTClient
 from alpaca.common.utils import get_default_user_agent
@@ -118,3 +118,17 @@ def test_zero_retries_raise_on_first_rate_limit(reqmock: Mocker, monkeypatch):
         client.get("/clock")
     assert reqmock.call_count == 1
     assert sleeps == []
+
+
+@pytest.mark.parametrize("max_items_limit", [-1, -100])
+@pytest.mark.parametrize("handle_pagination", [None, PaginationType.FULL])
+def test_validate_pagination_rejects_negative_max_items_limit(
+    max_items_limit: int, handle_pagination
+):
+    with pytest.raises(ValueError, match="max_items_limit"):
+        RESTClient._validate_pagination(max_items_limit, handle_pagination)
+
+
+@pytest.mark.parametrize("handle_pagination", [None, PaginationType.FULL])
+def test_validate_pagination_allows_zero_max_items_limit(handle_pagination):
+    assert RESTClient._validate_pagination(0, handle_pagination) == PaginationType.FULL

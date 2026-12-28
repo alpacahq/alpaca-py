@@ -11,7 +11,7 @@ import time
 import sseclient
 from typing import Dict, Iterator, List, Optional, Union
 from urllib.parse import urljoin, urlparse
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from pydantic import TypeAdapter
 from requests import HTTPError
@@ -1024,12 +1024,33 @@ class BrokerOperations:
         return self._parse(TokenizationRequest, response)
 
     def create_tokenization_mint(
-        self, account_id: Union[UUID, str], request: TokenizationMintRequest
+        self,
+        account_id: Union[UUID, str],
+        request: TokenizationMintRequest,
+        idempotency_key: Optional[str] = None,
     ) -> Union[TokenizationMintResponse, RawData]:
-        """Mint a Tokenized Asset."""
+        """Mint a Tokenized Asset.
+
+        Sends an ``Idempotency-Key`` header. Pass ``idempotency_key`` to choose
+        it; otherwise this call generates a UUID. Because the key is sent, a 504
+        is retried, and the same key makes that retry return the original mint
+        instead of creating another. The same key with a different body is
+        rejected with 422.
+
+        Args:
+            account_id (Union[UUID, str]): The Authorized Participant's account id.
+            request (TokenizationMintRequest): Issuer, network, quantity, symbol,
+                wallet, and an optional ``client_request_id``.
+            idempotency_key (Optional[str]): Caller-supplied ``Idempotency-Key``
+                header. Generated for this call when omitted.
+
+        Returns:
+            Union[TokenizationMintResponse, RawData]: The mint response.
+        """
         response = self.post(
             f"/accounts/{path_segment(account_id)}/tokenization/mint",
             self._payload(request),
+            headers={"Idempotency-Key": idempotency_key or str(uuid4())},
         )
         return self._parse(TokenizationMintResponse, response)
 

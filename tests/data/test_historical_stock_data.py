@@ -1087,3 +1087,77 @@ def test_timeseries_request_normalizes_aware_datetimes_with_stdlib_timezone():
     assert request.start.tzinfo is None
     assert request.end == datetime(2024, 1, 2, 16, 0)
     assert request.end.tzinfo is None
+
+
+def test_timeseries_request_normalizes_iso_string_offsets():
+    request = StockBarsRequest(
+        symbol_or_symbols="AAPL",
+        timeframe=TimeFrame.Day,
+        start="2024-01-02T10:00:00-05:00",
+        end="2024-01-02T12:00:00+02:00",
+    )
+
+    assert request.start == datetime(2024, 1, 2, 15, 0)
+    assert request.start.tzinfo is None
+    assert request.end == datetime(2024, 1, 2, 10, 0)
+    assert request.end.tzinfo is None
+
+    fields = request.to_request_fields()
+    assert fields["start"] == "2024-01-02T15:00:00+00:00"
+    assert fields["end"] == "2024-01-02T10:00:00+00:00"
+
+
+def test_timeseries_request_normalizes_via_model_validate_and_json():
+    from zoneinfo import ZoneInfo
+
+    bars_request = StockBarsRequest.model_validate(
+        {
+            "symbol_or_symbols": "AAPL",
+            "timeframe": TimeFrame.Day,
+            "start": datetime(2024, 1, 2, 9, 30, tzinfo=ZoneInfo("America/New_York")),
+            "end": "2024-01-02T16:00:00Z",
+        }
+    )
+
+    assert bars_request.start == datetime(2024, 1, 2, 14, 30)
+    assert bars_request.start.tzinfo is None
+    assert bars_request.end == datetime(2024, 1, 2, 16, 0)
+    assert bars_request.end.tzinfo is None
+
+    quotes_request = StockQuotesRequest.model_validate_json(
+        '{"symbol_or_symbols": "AAPL", "start": "2024-01-02T10:00:00-05:00", "end": "2024-01-02T12:00:00+02:00"}'
+    )
+
+    assert quotes_request.start == datetime(2024, 1, 2, 15, 0)
+    assert quotes_request.start.tzinfo is None
+    assert quotes_request.end == datetime(2024, 1, 2, 10, 0)
+    assert quotes_request.end.tzinfo is None
+
+
+def test_timeseries_request_normalizes_on_assignment():
+    request = StockBarsRequest(symbol_or_symbols="AAPL", timeframe=TimeFrame.Day)
+
+    request.start = datetime(2024, 1, 2, 10, 0, tzinfo=timezone.utc)
+    request.end = "2024-01-02T12:00:00-05:00"
+
+    assert request.start == datetime(2024, 1, 2, 10, 0)
+    assert request.start.tzinfo is None
+    assert request.end == datetime(2024, 1, 2, 17, 0)
+    assert request.end.tzinfo is None
+
+    request.start = None
+    assert request.start is None
+
+
+def test_timeseries_request_preserves_naive_datetimes():
+    request = StockBarsRequest(
+        symbol_or_symbols="AAPL",
+        timeframe=TimeFrame.Day,
+        start=datetime(2024, 1, 2, 10, 0),
+        end="2024-01-02T12:00:00",
+    )
+
+    assert request.start == datetime(2024, 1, 2, 10, 0)
+    assert request.start.tzinfo is None
+    assert request.end == datetime(2024, 1, 2, 12, 0)
+    assert request.end.tzinfo is None

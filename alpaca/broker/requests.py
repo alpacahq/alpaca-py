@@ -1,3 +1,4 @@
+import math
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Union
 from uuid import UUID
@@ -721,7 +722,10 @@ class _CreateTransferRequest(NonEmptyRequest):
 
     @field_validator("amount")
     def amount_must_be_positive(cls, value: str) -> str:
-        if float(value) <= 0:
+        amount = float(value)
+        if not math.isfinite(amount):
+            raise ValueError("You must provide a finite amount > 0.")
+        if amount <= 0:
             raise ValueError("You must provide an amount > 0.")
         return value
 

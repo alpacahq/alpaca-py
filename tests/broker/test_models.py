@@ -1,9 +1,10 @@
 import warnings
 from datetime import datetime
+from decimal import Decimal
 from typing import List, Optional, Union, get_args, get_type_hints
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from alpaca.broker.models.accounts import _TrustedStreetAddressSchema
 from alpaca.broker.requests import (
@@ -514,6 +515,138 @@ def test_journal_with_amount_and_qty():
         )
 
     assert "Cash journals must contain an amount to transfer." in str(e.value)
+
+
+@pytest.mark.parametrize(
+    "extra_kwargs",
+    [
+        {"qty": 0},
+        {"qty": 0.0},
+        {"qty": "0"},
+        {"symbol": ""},
+    ],
+)
+def test_cash_journal_rejects_falsy_security_fields(extra_kwargs):
+    with pytest.raises(
+        ValidationError, match="Symbol and qty are reserved for security journals."
+    ):
+        CreateJournalRequest(
+            from_account=uuid4(),
+            to_account=uuid4(),
+            entry_type=JournalEntryType.CASH,
+            amount=10,
+            **extra_kwargs,
+        )
+
+
+@pytest.mark.parametrize("amount", [0, 0.0, "0"])
+def test_security_journal_rejects_falsy_amount(amount):
+    with pytest.raises(ValidationError, match="Amount is reserved for cash journals."):
+        CreateJournalRequest(
+            from_account=uuid4(),
+            to_account=uuid4(),
+            entry_type=JournalEntryType.SECURITY,
+            symbol="AAPL",
+            qty=5,
+            amount=amount,
+        )
+
+
+@pytest.mark.parametrize(
+    "amount",
+    [
+        0,
+        0.0,
+        "0",
+        -50,
+        "-50",
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        True,
+        False,
+    ],
+)
+def test_cash_journal_rejects_non_positive_or_non_finite_amount(amount):
+    with pytest.raises(
+        ValidationError, match="amount must be a positive finite number."
+    ):
+        CreateJournalRequest(
+            from_account=uuid4(),
+            to_account=uuid4(),
+            entry_type=JournalEntryType.CASH,
+            amount=amount,
+        )
+
+
+@pytest.mark.parametrize(
+    "qty",
+    [
+        0,
+        0.0,
+        "0",
+        -5,
+        "-5",
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        True,
+        False,
+    ],
+)
+def test_security_journal_rejects_non_positive_or_non_finite_qty(qty):
+    with pytest.raises(ValidationError, match="qty must be a positive finite number."):
+        CreateJournalRequest(
+            from_account=uuid4(),
+            to_account=uuid4(),
+            entry_type=JournalEntryType.SECURITY,
+            symbol="AAPL",
+            qty=qty,
+        )
+
+
+@pytest.mark.parametrize("symbol", ["", "   "])
+def test_security_journal_rejects_empty_or_blank_symbol(symbol):
+    with pytest.raises(
+        ValidationError,
+        match="Security journals must contain a symbol and corresponding qty to transfer.",
+    ):
+        CreateJournalRequest(
+            from_account=uuid4(),
+            to_account=uuid4(),
+            entry_type=JournalEntryType.SECURITY,
+            symbol=symbol,
+            qty=5,
+        )
+
+
+@pytest.mark.parametrize("amount", [10, 115.5, "25.5", Decimal("10.25")])
+def test_cash_journal_accepts_positive_finite_amount(amount):
+    request = CreateJournalRequest(
+        from_account=uuid4(),
+        to_account=uuid4(),
+        entry_type=JournalEntryType.CASH,
+        amount=amount,
+    )
+    assert request.amount == float(amount)
+
+
+@pytest.mark.parametrize("qty", [5, 0.5, "2.5", Decimal("1.5")])
+def test_security_journal_accepts_positive_finite_qty(qty):
+    request = CreateJournalRequest(
+        from_account=uuid4(),
+        to_account=uuid4(),
+        entry_type=JournalEntryType.SECURITY,
+        symbol="AAPL",
+        qty=qty,
+    )
+    assert request.symbol == "AAPL"
+    assert request.qty == float(qty)
+
+
+def test_journal_request_rejects_non_dict_input():
+    with pytest.raises(ValidationError):
+        CreateJournalRequest.model_validate(None)
 
 
 def test_trusted_contact_string_street_address_warns_and_serializes_as_list():

@@ -235,24 +235,80 @@ def test_post_is_not_retried_after_504(monkeypatch):
     assert calls == ["POST"]
 
 
-@pytest.mark.parametrize("header", ["Idempotency-Key", "idempotency-key"])
-def test_post_with_idempotency_key_is_retried_after_504(monkeypatch, header):
+def _mock_504_then_200(reqmock: Mocker, monkeypatch) -> RESTClient:
+    """A client using real Requests header handling, with one 504 before a 200."""
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+    reqmock.post(
+        "https://example.invalid/v2/test",
+        [
+            {"status_code": 504, "json": {"message": "gateway timeout"}},
+            {"status_code": 200, "json": {"ok": True}},
+        ],
+    )
+    return RESTClient("https://example.invalid", "key", "secret", retry_attempts=3)
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Idempotency-Key": "key-1"},
+        {"idempotency-key": "key-1"},
+        {"Idempotency-Key": None, "idempotency-key": "key-1"},
+    ],
+)
+def test_supported_write_with_idempotency_key_is_retried_after_504(
+    reqmock: Mocker, monkeypatch, headers
+):
     """The server deduplicates on the key, so replaying the POST is safe."""
-    client, calls = _client_with_504_first(monkeypatch)
+    client = _mock_504_then_200(reqmock, monkeypatch)
 
-    client.post("/v2/tokenization/mint", {}, headers={header: "key-1"})
+    result = client._request(
+        "POST", "/test", {}, headers=headers, supports_idempotency_key=True
+    )
 
-    assert calls == ["POST", "POST"]
+    assert result == {"ok": True}
+    assert [sent.headers["Idempotency-Key"] for sent in reqmock.request_history] == [
+        "key-1",
+        "key-1",
+    ]
 
 
-def test_post_with_empty_idempotency_key_is_not_retried_after_504(monkeypatch):
-    """An empty key gives the server nothing to deduplicate on."""
-    client, calls = _client_with_504_first(monkeypatch)
+@pytest.mark.parametrize(
+    "headers",
+    [
+        None,
+        {"Idempotency-Key": ""},
+        {"Idempotency-Key": None},
+        # Requests treats both spellings as one header; the later None removes it.
+        {"Idempotency-Key": "key-1", "idempotency-key": None},
+    ],
+)
+def test_supported_write_without_a_sent_key_is_not_retried_after_504(
+    reqmock: Mocker, monkeypatch, headers
+):
+    """Without a key on the wire, the server has nothing to deduplicate on."""
+    client = _mock_504_then_200(reqmock, monkeypatch)
 
     with pytest.raises(APIError):
-        client.post("/v2/tokenization/mint", {}, headers={"Idempotency-Key": ""})
+        client._request(
+            "POST", "/test", {}, headers=headers, supports_idempotency_key=True
+        )
 
-    assert calls == ["POST"]
+    assert reqmock.call_count == 1
+    assert not reqmock.last_request.headers.get("Idempotency-Key")
+
+
+def test_post_with_idempotency_key_is_not_retried_after_504_without_opt_in(
+    reqmock: Mocker, monkeypatch
+):
+    """The header alone does not prove that the endpoint deduplicates on it."""
+    client = _mock_504_then_200(reqmock, monkeypatch)
+
+    with pytest.raises(APIError):
+        client.post("/test", {}, headers={"Idempotency-Key": "key-1"})
+
+    assert reqmock.call_count == 1
+    assert reqmock.last_request.headers["Idempotency-Key"] == "key-1"
 
 
 def test_post_is_retried_after_429(reqmock: Mocker, monkeypatch):

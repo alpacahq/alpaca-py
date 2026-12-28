@@ -498,6 +498,70 @@ def test_get_transfers_for_account_full_pagination_and_max_items(
     assert isinstance(transfers, list)
     assert len(transfers) == max_items
     assert isinstance(transfers[0], Transfer)
+    assert reqmock.request_history[0].qs == {"offset": ["0"], "limit": ["2"]}
+
+
+def test_get_transfers_for_account_caps_limit_across_pages(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    setup_reqmock_for_paginated_transfers_response(account_id, reqmock)
+
+    transfers = client.get_transfers_for_account(
+        account_id,
+        GetTransfersRequest(limit=3),
+        max_items_limit=5,
+        handle_pagination=PaginationType.FULL,
+    )
+
+    assert reqmock.call_count == 2
+    assert len(transfers) == 5
+    assert reqmock.request_history[0].qs == {"limit": ["3"], "offset": ["0"]}
+    assert reqmock.request_history[1].qs == {"limit": ["2"], "offset": ["3"]}
+
+
+def test_get_transfers_for_account_caps_explicit_limit_below_page_size(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    setup_reqmock_for_paginated_transfers_response(account_id, reqmock)
+
+    transfers = client.get_transfers_for_account(
+        account_id,
+        GetTransfersRequest(limit=10),
+        max_items_limit=2,
+        handle_pagination=PaginationType.FULL,
+    )
+
+    assert reqmock.call_count == 1
+    assert len(transfers) == 2
+    assert reqmock.request_history[0].qs == {"limit": ["2"], "offset": ["0"]}
+
+
+def test_get_transfers_for_account_negative_max_items_limit_raises(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+
+    with pytest.raises(ValueError, match="max_items_limit"):
+        client.get_transfers_for_account(
+            account_id, max_items_limit=-1, handle_pagination=PaginationType.FULL
+        )
+
+    assert not reqmock.called
+
+
+def test_get_transfers_for_account_zero_max_items_limit_makes_no_request(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+
+    transfers = client.get_transfers_for_account(
+        account_id, max_items_limit=0, handle_pagination=PaginationType.FULL
+    )
+
+    assert transfers == []
+    assert not reqmock.called
 
 
 def test_get_transfers_for_account_none_pagination(reqmock, client: BrokerClient):

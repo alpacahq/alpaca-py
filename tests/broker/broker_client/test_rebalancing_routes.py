@@ -1048,3 +1048,23 @@ def test_get_subscriptions_none_rejects_non_dict_body(
 
     with pytest.raises(ValidationError):
         client.get_subscriptions(handle_pagination=PaginationType.NONE)
+
+
+def test_get_runs_and_subscriptions_negative_max_items_limit_raises(
+    reqmock: Mocker, client: BrokerClient
+):
+    with pytest.raises(ValueError, match="max_items_limit"):
+        client.get_runs(max_items_limit=-1)
+
+    with pytest.raises(ValueError, match="max_items_limit"):
+        client.get_subscriptions(max_items_limit=-1)
+
+    assert not reqmock.called
+
+
+def test_get_runs_and_subscriptions_zero_max_items_limit_makes_no_request(
+    reqmock: Mocker, client: BrokerClient
+):
+    assert client.get_runs(max_items_limit=0) == []
+    assert client.get_subscriptions(max_items_limit=0) == []
+    assert not reqmock.called

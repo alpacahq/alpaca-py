@@ -204,6 +204,8 @@ class BrokerClient(RESTClient):
         """
         Internal method to iterate over the result pages.
         """
+        if max_items_limit is not None and max_items_limit <= 0:
+            return
 
         # we need to track total items retrieved
         total_items = 0
@@ -622,6 +624,8 @@ class BrokerClient(RESTClient):
         """
         Private method for handling the iterator parts of get_account_activities
         """
+        if max_items_limit is not None and max_items_limit <= 0:
+            return
 
         # we need to track total items retrieved
         total_items = 0
@@ -1084,14 +1088,24 @@ class BrokerClient(RESTClient):
         """
         Private method for handling the iterator parts of get_transfers_for_account.
         """
+        if max_items_limit is not None and max_items_limit <= 0:
+            return
+
         # We need to track total items retrieved.
         total_items = 0
         request_fields = transfers_filter.to_request_fields()
         # Start from the caller's offset, if one was given.
         start_offset = request_fields.get("offset") or 0
+        page_size = (
+            transfers_filter.limit if transfers_filter.limit is not None else 100
+        )
 
         while True:
             request_fields["offset"] = start_offset + total_items
+            if max_items_limit is not None:
+                request_fields["limit"] = min(
+                    int(max_items_limit) - total_items, page_size
+                )
             result = self.get(f"/accounts/{account_id}/transfers", request_fields)
 
             # The api returns [] when it's done.

@@ -336,6 +336,8 @@ class RESTClient(ABC):
             raise ValueError(
                 "max_items_limit can only be specified for PaginationType.FULL"
             )
+        if max_items_limit is not None and max_items_limit < 0:
+            raise ValueError("max_items_limit must be greater than or equal to 0")
         return handle_pagination
 
     @staticmethod

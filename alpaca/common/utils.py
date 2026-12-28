@@ -143,9 +143,9 @@ def validate_uuid_id_param(
         var_name = "account_id"
 
     # should raise ValueError
-    if type(id) == str:
+    if isinstance(id, str):
         id = UUID(id)
-    elif type(id) != UUID:
+    elif not isinstance(id, UUID):
         raise ValueError(f"{var_name} must be a UUID or a UUID str")
 
     return id

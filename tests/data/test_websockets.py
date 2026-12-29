@@ -184,6 +184,121 @@ def test_cast(ws_client: DataStream, raw_ws_client: DataStream, timestamp: Times
     assert raw_bar["h"] == 178.005
 
 
+def test_cast_does_not_mutate_input_and_is_idempotent(
+    ws_client: DataStream, timestamp: Timestamp
+):
+    trade_msg = {
+        "T": "t",
+        "S": "AAPL",
+        "i": 6142,
+        "x": "V",
+        "p": 177.79,
+        "s": 90,
+        "c": ["@", "I"],
+        "z": "C",
+        "t": timestamp,
+    }
+    first_trade = ws_client._cast(trade_msg)
+    assert isinstance(trade_msg["t"], Timestamp)
+    assert trade_msg["t"] == timestamp
+    second_trade = ws_client._cast(trade_msg)
+    assert isinstance(first_trade, Trade)
+    assert first_trade == second_trade
+    assert isinstance(trade_msg["t"], Timestamp)
+
+    created_at = datetime(2024, 6, 17, 14, 11, 0, tzinfo=timezone.utc)
+    created_ts = Timestamp.from_datetime(created_at)
+    updated_ts = Timestamp.from_datetime(created_at)
+    news_msg = {
+        "T": "n",
+        "id": 39358670,
+        "headline": "Headline",
+        "summary": "",
+        "author": "Benzinga Newsdesk",
+        "created_at": created_ts,
+        "updated_at": updated_ts,
+        "url": "https://example.com/news",
+        "content": "",
+        "source": "benzinga",
+    }
+    first_news = ws_client._cast(news_msg)
+    assert isinstance(news_msg["created_at"], Timestamp)
+    assert isinstance(news_msg["updated_at"], Timestamp)
+    assert "symbols" not in news_msg
+    second_news = ws_client._cast(news_msg)
+    assert isinstance(first_news, News)
+    assert first_news == second_news
+    assert first_news.symbols == []
+    assert "symbols" not in news_msg
+
+    luld_msg = {
+        "T": "l",
+        "S": "AAPL",
+        "u": 200.0,
+        "d": 150.0,
+        "i": "B",
+        "t": timestamp,
+        "z": "C",
+    }
+    first_luld = ws_client._cast(luld_msg)
+    assert isinstance(luld_msg["t"], Timestamp)
+    assert isinstance(first_luld, dict)
+    assert isinstance(first_luld["t"], datetime)
+    second_luld = ws_client._cast(luld_msg)
+    assert first_luld == second_luld
+
+
+def test_cast_accepts_datetime_timestamps(ws_client: DataStream):
+    dt = datetime(2024, 6, 17, 14, 11, 0, tzinfo=timezone.utc)
+    trade_msg = {
+        "T": "t",
+        "S": "AAPL",
+        "i": 6142,
+        "x": "V",
+        "p": 177.79,
+        "s": 90,
+        "c": ["@", "I"],
+        "z": "C",
+        "t": dt,
+    }
+    trade = ws_client._cast(trade_msg)
+    assert isinstance(trade, Trade)
+    assert trade.timestamp == dt
+    assert trade_msg["t"] is dt
+
+    news_msg = {
+        "T": "n",
+        "id": 39358670,
+        "headline": "Headline",
+        "summary": "",
+        "author": "Benzinga Newsdesk",
+        "created_at": dt,
+        "updated_at": dt,
+        "url": "https://example.com/news",
+        "content": "",
+        "symbols": ["AVGO"],
+        "source": "benzinga",
+    }
+    news = ws_client._cast(news_msg)
+    assert isinstance(news, News)
+    assert news.created_at == dt
+    assert news.updated_at == dt
+    assert news_msg["created_at"] is dt
+    assert news_msg["updated_at"] is dt
+
+    mixed_news_msg = {
+        **news_msg,
+        "created_at": Timestamp.from_datetime(dt),
+        "updated_at": dt,
+    }
+    mixed_news = ws_client._cast(mixed_news_msg)
+    assert isinstance(mixed_news, News)
+    assert mixed_news.created_at == dt
+    assert mixed_news.updated_at == dt
+    assert isinstance(mixed_news_msg["created_at"], Timestamp)
+    assert mixed_news_msg["updated_at"] is dt
+
+
 @pytest.mark.asyncio
 async def test_connect_uses_additional_headers(ws_client: DataStream):
     """Verify that websockets.connect is always called with additional_headers."""

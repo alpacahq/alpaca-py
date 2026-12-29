@@ -26,11 +26,18 @@ class NonEmptyRequest(BaseModel):
             dict: a dict containing any set fields
         """
 
+        def is_empty(val: Any) -> bool:
+            if val is None:
+                return True
+            if isinstance(val, (dict, list, str)):
+                return len(val) == 0
+            return False
+
         def map_values(val: Any) -> Any:
             """
             Some types have issues being json encoded, we convert them here to be encodable
 
-            also handles nested models and lists
+            also handles nested models and lists while recursively stripping empty values
             """
 
             if isinstance(val, UUID):
@@ -40,10 +47,14 @@ class NonEmptyRequest(BaseModel):
                 return val.to_request_fields()
 
             if isinstance(val, dict):
-                return {k: map_values(v) for k, v in val.items()}
+                return {
+                    k: mapped
+                    for k, v in val.items()
+                    if not is_empty(mapped := map_values(v))
+                }
 
             if isinstance(val, list):
-                return [map_values(v) for v in val]
+                return [mapped for v in val if not is_empty(mapped := map_values(v))]
 
             # RFC 3339
             if isinstance(val, datetime):
@@ -68,15 +79,11 @@ class NonEmptyRequest(BaseModel):
         if "symbol_or_symbols" in d:
             s = d["symbol_or_symbols"]
             if isinstance(s, list):
-                s = ",".join(s)
+                s = ",".join(sym for sym in s if not is_empty(sym))
             d["symbols"] = s
             del d["symbol_or_symbols"]
 
-        # pydantic almost has what we need by passing exclude_none to dict() but it returns:
-        #  {trusted_contact: {}, contact: {}, identity: None, etc}
-        # so we do a simple list comprehension to filter out None and {}
-        return {
-            key: map_values(val)
-            for key, val in d.items()
-            if val is not None and val != {} and len(str(val)) > 0
-        }
+        # pydantic almost has what we need by passing exclude_none to model_dump(),
+        # but nested models or collections can still contain empty dicts, lists,
+        # strings, or None values, so map_values recursively prunes them.
+        return map_values(d)

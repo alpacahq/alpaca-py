@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import List
 
-from pydantic import Field, TypeAdapter
+from pydantic import ConfigDict, Field, TypeAdapter
 
 from alpaca.common.models import ValidateBaseModel as BaseModel
 from alpaca.common.types import RawData
@@ -10,6 +10,8 @@ from alpaca.data.mappings import ORDERBOOK_MAPPING
 
 class OrderbookQuote(BaseModel):
     """A single bid or ask quote in the orderbook"""
+
+    model_config = ConfigDict(populate_by_name=True)
 
     # using field aliases for easy parsing
     price: float = Field(alias="p")
@@ -50,10 +52,10 @@ class Orderbook(BaseModel):
         }
 
         mapped_book["bids"] = TypeAdapter(List[OrderbookQuote]).validate_python(
-            mapped_book["bids"]
+            mapped_book.get("bids") or []
         )
         mapped_book["asks"] = TypeAdapter(List[OrderbookQuote]).validate_python(
-            mapped_book["asks"]
+            mapped_book.get("asks") or []
         )
 
         super().__init__(symbol=symbol, **mapped_book)

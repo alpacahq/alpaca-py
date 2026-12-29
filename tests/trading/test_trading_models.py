@@ -1,7 +1,9 @@
+from datetime import date, datetime, timezone
 import uuid
 import warnings
 
 import pytest
+from pydantic import ValidationError
 
 from alpaca.trading.enums import (
     OrderClass,
@@ -11,7 +13,7 @@ from alpaca.trading.enums import (
     TimeInForce,
     TradeEvent,
 )
-from alpaca.trading.models import Order, TradeUpdate
+from alpaca.trading.models import Calendar, Order, TradeUpdate
 from alpaca.trading.requests import (
     GetOrderByIdRequest,
     GetOrdersRequest,
@@ -487,9 +489,73 @@ def test_get_orders_request_forwards_nested_flag():
 
 
 def test_get_order_by_id_request_requires_nested_flag():
-    from pydantic import ValidationError
-
     assert GetOrderByIdRequest(nested=False).to_request_fields() == {"nested": False}
     assert GetOrderByIdRequest(nested=True).to_request_fields() == {"nested": True}
     with pytest.raises(ValidationError):
         GetOrderByIdRequest()
+
+
+def test_calendar_accepts_date_and_datetime_inputs():
+    cal = Calendar(
+        date=date(2024, 3, 1),
+        open=datetime(2024, 3, 1, 9, 30),
+        close=datetime(2024, 3, 1, 16, 0),
+        session_open="0400",
+        session_close="2000",
+        settlement_date=date(2024, 3, 5),
+    )
+
+    assert cal.date == date(2024, 3, 1)
+    assert cal.open == datetime(2024, 3, 1, 9, 30)
+    assert cal.close == datetime(2024, 3, 1, 16, 0)
+    assert cal.session_open == "0400"
+    assert cal.session_close == "2000"
+    assert cal.settlement_date == date(2024, 3, 5)
+
+
+def test_calendar_accepts_date_object_with_hhmm_strings():
+    cal = Calendar(
+        date=date(2024, 3, 1),
+        open="09:30",
+        close="16:00",
+    )
+
+    assert cal.date == date(2024, 3, 1)
+    assert cal.open == datetime(2024, 3, 1, 9, 30)
+    assert cal.close == datetime(2024, 3, 1, 16, 0)
+
+
+def test_calendar_accepts_iso_datetime_strings_and_round_trips():
+    cal = Calendar(
+        date="2024-03-01",
+        open="09:30",
+        close="16:00",
+        session_open="0400",
+        session_close="2000",
+        settlement_date="2024-03-05",
+    )
+
+    assert Calendar(**cal.model_dump()) == cal
+    assert Calendar.model_validate(cal.model_dump()) == cal
+    assert Calendar(**cal.model_dump(mode="json")) == cal
+    assert Calendar.model_validate(cal.model_dump(mode="json")) == cal
+    assert Calendar.model_validate_json(cal.model_dump_json()) == cal
+
+    iso_cal = Calendar(
+        date="2024-03-01",
+        open="2024-03-01T09:30:00Z",
+        close="2024-03-01T16:00:00Z",
+    )
+    assert iso_cal.open == datetime(2024, 3, 1, 9, 30, tzinfo=timezone.utc)
+    assert iso_cal.close == datetime(2024, 3, 1, 16, 0, tzinfo=timezone.utc)
+
+
+def test_calendar_invalid_inputs_raise_validation_error():
+    with pytest.raises(ValidationError):
+        Calendar(date="not-a-date", open="09:30", close="16:00")
+
+    with pytest.raises(ValidationError):
+        Calendar(date="2024-03-01", open="not-a-time", close="16:00")
+
+    with pytest.raises(ValidationError):
+        Calendar(date=12345, open="09:30", close="16:00")

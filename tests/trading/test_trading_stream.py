@@ -58,6 +58,87 @@ async def test_connect_preserves_user_agent_when_extra_headers_overridden():
 
 
 @pytest.mark.asyncio
+async def test_websocket_params_merges_defaults_and_does_not_alias():
+    """Passing partial websocket_params should keep tuned defaults and avoid aliasing caller dict."""
+    caller_params = {"proxy": None}
+    stream = TradingStream(
+        "key-id", "secret-key", paper=True, websocket_params=caller_params
+    )
+
+    assert stream._websocket_params == {
+        "ping_interval": 10,
+        "ping_timeout": 180,
+        "max_queue": 1024,
+        "proxy": None,
+    }
+    assert stream._websocket_params is not caller_params
+
+    caller_params["ping_interval"] = 99
+    caller_params["open_timeout"] = 5
+    assert stream._websocket_params["ping_interval"] == 10
+    assert "open_timeout" not in stream._websocket_params
+
+    mock_ws = AsyncMock()
+    with patch(
+        "alpaca.trading.stream.websockets.connect",
+        new=AsyncMock(return_value=mock_ws),
+    ) as mock_connect:
+        await stream._connect()
+
+    _, kwargs = mock_connect.call_args
+    assert kwargs["ping_interval"] == 10
+    assert kwargs["ping_timeout"] == 180
+    assert kwargs["max_queue"] == 1024
+    assert kwargs["proxy"] is None
+
+
+@pytest.mark.asyncio
+async def test_websocket_params_allows_overriding_defaults_including_none():
+    """Callers can override individual default websocket_params, including setting them to None."""
+    stream = TradingStream(
+        "key-id",
+        "secret-key",
+        paper=True,
+        websocket_params={"ping_interval": None, "ping_timeout": 60, "max_queue": None},
+    )
+
+    assert stream._websocket_params == {
+        "ping_interval": None,
+        "ping_timeout": 60,
+        "max_queue": None,
+    }
+
+    mock_ws = AsyncMock()
+    with patch(
+        "alpaca.trading.stream.websockets.connect",
+        new=AsyncMock(return_value=mock_ws),
+    ) as mock_connect:
+        await stream._connect()
+
+    _, kwargs = mock_connect.call_args
+    assert kwargs["ping_interval"] is None
+    assert kwargs["ping_timeout"] == 60
+    assert kwargs["max_queue"] is None
+
+
+def test_websocket_params_empty_dict_preserves_defaults():
+    """Passing an empty dict should keep default websocket_params without aliasing."""
+    caller_params = {}
+    stream = TradingStream(
+        "key-id", "secret-key", paper=True, websocket_params=caller_params
+    )
+
+    assert stream._websocket_params == {
+        "ping_interval": 10,
+        "ping_timeout": 180,
+        "max_queue": 1024,
+    }
+    assert stream._websocket_params is not caller_params
+    caller_params["proxy"] = None
+    assert "proxy" not in stream._websocket_params
+
+
+@pytest.mark.asyncio
 async def test_run_forever_unblocks_on_subscribe(trading_stream: TradingStream):
     async def mock_handler(data):
         pass

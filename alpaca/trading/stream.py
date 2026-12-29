@@ -89,14 +89,14 @@ class TradingStream:
         self._reconnect_min_backoff = 1.0
         self._reconnect_max_backoff = 30.0
         self._subscription_tasks: set[asyncio.Task] = set()
-        self._websocket_params = {
+        self._websocket_params: Dict[str, Any] = {
             "ping_interval": 10,
             "ping_timeout": 180,
             "max_queue": 1024,
         }
 
         if websocket_params:
-            self._websocket_params = websocket_params
+            self._websocket_params.update(websocket_params)
 
     def _reconnect_delay(self, retries: int) -> float:
         """Computes the delay before the next reconnection attempt.

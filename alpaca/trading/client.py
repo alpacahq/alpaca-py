@@ -343,7 +343,7 @@ class TradingClient(RESTClient):
         """
         symbol_or_contract_id = validate_symbol_or_contract_id(symbol_or_contract_id)
         self.post(
-            f"/positions/{symbol_or_contract_id}/exercise",
+            f"/positions/{encode_path_symbol(symbol_or_contract_id)}/exercise",
         )
 
     # ############################## Portfolio ################################# #
@@ -782,10 +782,11 @@ class TradingClient(RESTClient):
         Returns:
             OptionContracts (Union[OptionContracts, RawData]): The list of option contracts.
         """
+        symbol_or_id = validate_symbol_or_contract_id(symbol_or_id)
         if symbol_or_id == "":
             raise ValueError("symbol_or_id is required")
 
-        response = self.get(f"/options/contracts/{symbol_or_id}")
+        response = self.get(f"/options/contracts/{encode_path_symbol(symbol_or_id)}")
 
         if self._use_raw_data:
             return response

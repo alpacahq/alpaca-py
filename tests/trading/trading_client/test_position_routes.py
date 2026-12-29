@@ -1,6 +1,7 @@
 from typing import Iterator
 from uuid import UUID
 
+import pytest
 from requests_mock import Mocker
 
 from alpaca.common.enums import BaseURL
@@ -468,4 +469,26 @@ def test_exercise_options_position_with_id(
 
     assert reqmock.called_once
     assert reqmock.request_history[0].qs == {}
+    assert res is None
+
+
+@pytest.mark.parametrize(
+    ("symbol", "encoded"),
+    [
+        ("BTC/USD", "BTC%2FUSD"),
+        ("BTC%2FUSD", "BTC%2FUSD"),
+    ],
+)
+def test_exercise_options_position_encodes_slash_in_symbol(
+    reqmock: Mocker, trading_client: TradingClient, symbol: str, encoded: str
+) -> None:
+    reqmock.post(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions/{encoded}/exercise",
+        text="",
+    )
+
+    res = trading_client.exercise_options_position(symbol_or_contract_id=symbol)
+
+    assert reqmock.called_once
+    assert reqmock.last_request.url.endswith(f"/v2/positions/{encoded}/exercise")
     assert res is None

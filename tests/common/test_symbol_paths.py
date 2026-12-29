@@ -11,7 +11,9 @@ ID = "904837e3-3b76-47ec-b432-046db621571b"
 TRADING_CALLS = [
     (lambda c, s: c.get_open_position(s), "/v2/positions/{}"),
     (lambda c, s: c.close_position(s), "/v2/positions/{}"),
+    (lambda c, s: c.exercise_options_position(s), "/v2/positions/{}/exercise"),
     (lambda c, s: c.get_asset(s), "/v2/assets/{}"),
+    (lambda c, s: c.get_option_contract(s), "/v2/options/contracts/{}"),
     (
         lambda c, s: c.remove_asset_from_watchlist_by_id(ID, s),
         f"/v2/watchlists/{ID}/{{}}",
@@ -26,6 +28,10 @@ BROKER_CALLS = [
     (
         lambda c, s: c.close_position_for_account(ID, s),
         f"/v1/trading/accounts/{ID}/positions/{{}}",
+    ),
+    (
+        lambda c, s: c.exercise_options_position_for_account_by_id(s, ID),
+        f"/v1/trading/accounts/{ID}/positions/{{}}/exercise",
     ),
     (
         lambda c, s: c.remove_asset_from_watchlist_for_account_by_id(ID, ID, s),

@@ -24,6 +24,7 @@ from alpaca.broker.models import (
     CashInterestProgram,
     Disclosures,
     MinorIdentity,
+    TradeAccount,
     TradeDocument,
     Transfer,
     TrustedContact,
@@ -50,6 +51,7 @@ from alpaca.broker.requests import (
 from alpaca.broker.enums import (
     AgreementType,
     BankAccountType,
+    ClearingBroker,
     IdentifierType,
     TaxIdType,
     TransferType,
@@ -59,12 +61,14 @@ from alpaca.broker.enums import (
 )
 from alpaca.broker.models.funding import BankAdditionalFields
 from alpaca.trading.enums import (
+    AccountStatus,
     ActivityCategory,
     ActivityType,
     AssetClass,
     AssetStatus,
     CalendarDateType,
 )
+from alpaca.trading.models import TradeAccount as BaseTradeAccount
 from alpaca.trading.requests import GetCalendarRequest
 from tests.broker.factories import (
     create_dummy_agreements,
@@ -1259,3 +1263,71 @@ def test_transfer_keeps_ira_details():
 
     assert transfer.ira.fed_withholding_pct == "10.25"
     assert transfer.ira.tax_year == "2024"
+
+
+def test_trade_account_optional_fields_default_to_none():
+    account_id = uuid4()
+    account = TradeAccount(
+        id=account_id,
+        account_number="684486106",
+        status=AccountStatus.ACTIVE,
+    )
+
+    assert account.id == account_id
+    assert account.account_number == "684486106"
+    assert account.status == AccountStatus.ACTIVE
+
+    optional_fields = (
+        "cash_withdrawable",
+        "cash_transferable",
+        "previous_close",
+        "last_long_market_value",
+        "last_short_market_value",
+        "last_cash",
+        "last_initial_margin",
+        "last_regt_buying_power",
+        "last_buying_power",
+        "clearing_broker",
+    )
+    for field_name in optional_fields:
+        assert getattr(account, field_name) is None
+        assert not TradeAccount.model_fields[field_name].is_required()
+
+    broker_required = {
+        name for name, field in TradeAccount.model_fields.items() if field.is_required()
+    }
+    base_required = {
+        name
+        for name, field in BaseTradeAccount.model_fields.items()
+        if field.is_required()
+    }
+    assert broker_required == base_required == {"id", "account_number", "status"}
+
+
+def test_trade_account_accepts_explicit_optional_field_values():
+    account = TradeAccount(
+        id="5fc0795e-1f16-40cc-aa90-ede67c39d7a9",
+        account_number="684486106",
+        status="ACTIVE",
+        cash_withdrawable="100.50",
+        cash_transferable="75.25",
+        previous_close="2022-04-13T20:00:00-04:00",
+        last_long_market_value="200.00",
+        last_short_market_value="0",
+        last_cash="150.00",
+        last_initial_margin="50.00",
+        last_regt_buying_power="300.00",
+        last_buying_power="400.00",
+        clearing_broker="VELOX",
+    )
+
+    assert account.cash_withdrawable == "100.50"
+    assert account.cash_transferable == "75.25"
+    assert isinstance(account.previous_close, datetime)
+    assert account.last_long_market_value == "200.00"
+    assert account.last_short_market_value == "0"
+    assert account.last_cash == "150.00"
+    assert account.last_initial_margin == "50.00"
+    assert account.last_regt_buying_power == "300.00"
+    assert account.last_buying_power == "400.00"
+    assert account.clearing_broker == ClearingBroker.Velox

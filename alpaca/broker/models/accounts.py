@@ -660,14 +660,14 @@ class TradeAccount(BaseTradeAccount):
         clearing_broker (Optional[ClearingBroker]): The Clearing broker for this account
     """
 
-    cash_withdrawable: Optional[str]
-    cash_transferable: Optional[str]
-    previous_close: Optional[datetime]
-    last_long_market_value: Optional[str]
-    last_short_market_value: Optional[str]
-    last_cash: Optional[str]
-    last_initial_margin: Optional[str]
-    last_regt_buying_power: Optional[str]
+    cash_withdrawable: Optional[str] = None
+    cash_transferable: Optional[str] = None
+    previous_close: Optional[datetime] = None
+    last_long_market_value: Optional[str] = None
+    last_short_market_value: Optional[str] = None
+    last_cash: Optional[str] = None
+    last_initial_margin: Optional[str] = None
+    last_regt_buying_power: Optional[str] = None
     last_daytrading_buying_power: Optional[str] = Field(
         default=None,
         deprecated=(
@@ -682,5 +682,5 @@ class TradeAccount(BaseTradeAccount):
             "Removed from Alpaca responses on 2026-07-06 following the FINRA intraday-margin migration."
         ),
     )
-    last_buying_power: Optional[str]
-    clearing_broker: Optional[ClearingBroker]
+    last_buying_power: Optional[str] = None
+    clearing_broker: Optional[ClearingBroker] = None

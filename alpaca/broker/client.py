@@ -907,6 +907,13 @@ class BrokerClient(RESTClient):
             # we got here either by error or someone has mis-configured us, so we didn't even try
             raise Exception("Somehow we never made a request for download!")
 
+        if 300 <= response.status_code < 400:
+            response.close()
+            raise APIError(
+                f"Unexpected HTTP {response.status_code} while downloading trade document",
+                HTTPError(response=response),
+            )
+
         if not response.ok:
             # every attempt returned a retryable error code, so surface the API error instead of
             # writing the error payload to the document file

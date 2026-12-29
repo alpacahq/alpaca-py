@@ -43,7 +43,7 @@ class News(BaseModel):
     id: int
     headline: str
     source: str
-    url: Optional[str]
+    url: Optional[str] = None
     summary: str
     created_at: datetime
     updated_at: datetime

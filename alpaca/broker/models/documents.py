@@ -23,8 +23,8 @@ class AccountDocument(BaseModel):
     see https://docs.alpaca.markets/us/reference/getaccount
 
     Attributes:
-        id (UUID): ID of the Document
-        document_type (DocumentType): The type of document uploaded
+        id (Optional[UUID]): ID of the Document
+        document_type (Optional[DocumentType]): The type of document uploaded
         document_sub_type (Optional[str]): The specific type of document, e.g. passport
         name (Optional(str)): Name of the document if present
         content (str): Base64 string representing the document
@@ -32,20 +32,12 @@ class AccountDocument(BaseModel):
         created_at (Optional[datetime]): When the document was stored. Returned on account documents.
     """
 
-    id: Optional[UUID]
-    document_type: Optional[DocumentType]
+    id: Optional[UUID] = None
+    document_type: Optional[DocumentType] = None
     document_sub_type: Optional[str] = None
     content: Optional[str] = None
     mime_type: Optional[str] = None
     created_at: Optional[datetime] = None
-
-    def __init__(self, **data: Any) -> None:
-        # validate the incoming id field for uuid
-        _id = data.get("id", None)
-        if isinstance(_id, str):
-            data["id"] = UUID(_id)
-
-        super().__init__(**data)
 
 
 class TradeDocument(ModelWithID):

@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import List, Optional, Union, get_args, get_type_hints
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from alpaca.broker.models.accounts import _TrustedStreetAddressSchema
 from alpaca.broker.requests import (
@@ -99,6 +99,36 @@ def test_document_validates_id():
             document_sub_type="passport",
             document_type="identity_verification",
         )
+
+
+def test_account_document_optional_fields_default_to_none():
+    empty_doc = AccountDocument()
+    assert empty_doc.id is None
+    assert empty_doc.document_type is None
+    assert empty_doc.document_sub_type is None
+    assert empty_doc.content is None
+    assert empty_doc.mime_type is None
+    assert empty_doc.created_at is None
+
+    without_id = AccountDocument(
+        document_type=DocumentType.IDENTITY_VERIFICATION,
+        content="fake-base64",
+        mime_type="application/pdf",
+    )
+    assert without_id.id is None
+    assert without_id.document_type == DocumentType.IDENTITY_VERIFICATION
+
+    without_type = AccountDocument(id="bb6de14c-9393-4b6c-8e93-c6724ac7b703")
+    assert without_type.id == UUID("bb6de14c-9393-4b6c-8e93-c6724ac7b703")
+    assert without_type.document_type is None
+
+
+def test_account_document_invalid_id_raises_validation_error():
+    with pytest.raises(ValidationError):
+        AccountDocument(id="not a uuid str")
+
+    with pytest.raises(ValidationError):
+        AccountDocument(id=12)
 
 
 def test_account_update_request_to_request_fields():

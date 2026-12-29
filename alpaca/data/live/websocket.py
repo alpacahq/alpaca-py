@@ -76,6 +76,14 @@ def _is_market_data(msg: Dict) -> bool:
     return msg_type in _CHANNEL_TYPES and "S" in msg
 
 
+def _extract_control_frame(msg: Any) -> Tuple[Any, Any]:
+    """Return ``(T, msg)`` from the first dict frame of an unpacked control response."""
+    if not isinstance(msg, list) or len(msg) == 0 or not isinstance(msg[0], dict):
+        return None, None
+    frame = msg[0]
+    return frame.get("T"), frame.get("msg")
+
+
 class DataStream:
     """
     A base class for extracting out common functionality for data websockets
@@ -199,7 +207,8 @@ class DataStream:
         )
         r = await self._ws.recv()
         msg = msgpack.unpackb(r)
-        if msg[0]["T"] != "success" or msg[0]["msg"] != "connected":
+        msg_type, msg_text = _extract_control_frame(msg)
+        if msg_type != "success" or msg_text != "connected":
             raise ValueError("connected message not received")
 
     async def _auth(self) -> None:
@@ -219,9 +228,10 @@ class DataStream:
         )
         r = await self._ws.recv()
         msg = msgpack.unpackb(r)
-        if msg[0]["T"] == "error":
-            raise ValueError(msg[0].get("msg", "auth failed"))
-        if msg[0]["T"] != "success" or msg[0]["msg"] != "authenticated":
+        msg_type, msg_text = _extract_control_frame(msg)
+        if msg_type == "error":
+            raise ValueError(msg_text if msg_text is not None else "auth failed")
+        if msg_type != "success" or msg_text != "authenticated":
             raise ValueError("failed to authenticate")
 
     async def _start_ws(self) -> None:

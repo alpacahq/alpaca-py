@@ -187,6 +187,13 @@ def test_other_symbol_paths_are_single_segments(
         "%2e%2e%2f",
         "BTC%2F..",
         "/BTC",
+        "%252e%252e",
+        "..%252F",
+        "..%5C",
+        "..\\x",
+        "%2e%2e%00",
+        "BTC\x00",
+        "%25252525252e",
     ],
 )
 @pytest.mark.parametrize(

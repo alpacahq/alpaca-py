@@ -196,6 +196,42 @@ def validate_symbol_or_contract_id(
     )
 
 
+_MAX_DECODE_ROUNDS = 4
+
+
+def _check_path_value(text: str, allow_empty_parts: bool) -> None:
+    """Reject a path value that a decoding server could resolve to another route.
+
+    The value is checked as given and after each round of percent-decoding, so
+    double-encoded dots and separators (``%252e``) are caught too. ``\\`` counts
+    as a separator because some servers treat it as one.
+
+    Args:
+        text: The value to check.
+        allow_empty_parts: Accept an empty part between separators, as long as the
+          whole value is not empty.
+
+    Raises:
+        ValueError: If the value is empty, has a ``.`` or ``..`` part (or an empty
+          one, unless allowed), contains a control character, or is still changing
+          after ``_MAX_DECODE_ROUNDS`` rounds of decoding.
+    """
+    if not text:
+        raise ValueError(f"invalid path segment: {text!r}")
+    bad_parts = (".", "..") if allow_empty_parts else ("", ".", "..")
+    decoded = text
+    for _ in range(_MAX_DECODE_ROUNDS):
+        if any(ord(char) < 0x20 or char == "\x7f" for char in decoded) or any(
+            part in bad_parts for part in decoded.replace("\\", "/").split("/")
+        ):
+            raise ValueError(f"invalid path segment: {text!r}")
+        next_decoded = unquote(decoded)
+        if next_decoded == decoded:
+            return
+        decoded = next_decoded
+    raise ValueError(f"invalid path segment: {text!r}")
+
+
 def encode_path_symbol(symbol: Union[UUID, str]) -> str:
     """
     Encodes a symbol or id so it stays a single segment of a URL path. Crypto symbols
@@ -206,19 +242,18 @@ def encode_path_symbol(symbol: Union[UUID, str]) -> str:
         symbol: The symbol name or id to place in a URL path.
 
     Raises:
-        ValueError: If the symbol, once decoded and split on ``/``, has an empty,
-          ``.`` or ``..`` part (for example ``..``, ``%2e%2e`` or ``..%2F``), which
-          would drop a segment or make URL normalization resolve a different
-          endpoint.
+        ValueError: If the symbol, at any level of percent-decoding and split on
+          ``/`` or ``\\``, has an empty, ``.`` or ``..`` part (for example ``..``,
+          ``%2e%2e``, ``..%2F``, ``%252e%252e`` or ``..%5C``), or contains a
+          control character such as ``%00``. Escapes are sent as they are, so a
+          server or gateway that decodes them, possibly more than once, could
+          otherwise drop a segment or resolve a different endpoint.
 
     Returns:
         The encoded symbol or id.
     """
     text = str(symbol)
-    # Escapes are kept, so check the decoded value: %2e%2e is still "..", and
-    # ..%2F is "../" to a server that decodes %2F before resolving dot segments.
-    if any(part in ("", ".", "..") for part in unquote(text).split("/")):
-        raise ValueError(f"invalid path segment: {text!r}")
+    _check_path_value(text, allow_empty_parts=False)
     return quote(text, safe="%")
 
 
@@ -234,8 +269,10 @@ def path_segment(value: Union[UUID, str, Enum], allow_slash: bool = False) -> st
         allow_slash: Leave ``/`` unencoded.
 
     Raises:
-        ValueError: If the value is empty or contains a ``.`` or ``..`` segment,
-          which URL normalization would resolve to a different endpoint. With
+        ValueError: If the value is empty, or, at any level of percent-decoding and
+          split on ``/`` or ``\\``, has a ``.`` or ``..`` part (for example
+          ``../x`` or ``%2e%2e``) or contains a control character, which a
+          decoding server could resolve to a different endpoint. With
           ``allow_slash``, also if a leading, trailing, or doubled ``/`` leaves
           an empty segment.
 
@@ -245,9 +282,9 @@ def path_segment(value: Union[UUID, str, Enum], allow_slash: bool = False) -> st
     if isinstance(value, Enum):
         value = value.value
     text = str(value)
-    parts = text.split("/") if allow_slash else [text]
-    if any(part in ("", ".", "..") for part in parts):
-        raise ValueError(f"invalid path segment: {text!r}")
+    # Even with every slash encoded, a server that decodes %2F before resolving
+    # dot segments would read ../x as "../x", so dot parts are rejected here too.
+    _check_path_value(text, allow_empty_parts=not allow_slash)
     return quote(text, safe="/" if allow_slash else "")
 
 

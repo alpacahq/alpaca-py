@@ -292,17 +292,11 @@ def test_account_activities_by_type_accepts_the_enum(reqmock, trading_client):
     assert urlparse(reqmock.last_request.url).path == "/v2/account/activities/FILL"
 
 
-def test_path_ids_cannot_reach_another_endpoint(reqmock, trading_client):
-    reqmock.get(
-        f"{_PAPER}/v2/wallets/transfers/..%2F..%2Forders",
-        json={},
-    )
-
-    trading_client.get_crypto_funding_transfer("../../orders")
-
-    assert (
-        urlparse(reqmock.last_request.url).path
-        == "/v2/wallets/transfers/..%2F..%2Forders"
-    )
+@pytest.mark.parametrize("transfer_id", ["../../orders", "..", "%2e%2e"])
+def test_path_ids_cannot_reach_another_endpoint(reqmock, trading_client, transfer_id):
+    # A server that decodes %2F before resolving dot segments would read
+    # ..%2F..%2Forders as ../../orders, so the id is refused before any request.
     with pytest.raises(ValueError, match="invalid path segment"):
-        trading_client.get_crypto_funding_transfer("..")
+        trading_client.get_crypto_funding_transfer(transfer_id)
+
+    assert reqmock.call_count == 0

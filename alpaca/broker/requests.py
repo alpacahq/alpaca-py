@@ -1,3 +1,4 @@
+import math
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Union
 from uuid import UUID
@@ -950,6 +951,25 @@ class TrailingStopOrderRequest(BaseTrailingStopOrderRequest):
 # ############################## Journals ################################# #
 
 
+def _validate_positive_finite(value: Any, field_name: str) -> None:
+    """Reject values that coerce to non-positive or non-finite floats.
+
+    Runs in a pre-coercion model validator, so numeric strings and Decimal
+    values are parsed as floats while unparseable values are left for Pydantic
+    to reject.
+    """
+    if isinstance(value, bool):
+        raise ValueError(f"{field_name} must be a positive finite number.")
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"{field_name} must be a positive finite number.") from exc
+    except (TypeError, ValueError):
+        return
+    if not math.isfinite(number) or number <= 0:
+        raise ValueError(f"{field_name} must be a positive finite number.")
+
+
 class CreateJournalRequest(NonEmptyRequest):
     """
     Data for request to initiate a single journal.
@@ -985,6 +1005,9 @@ class CreateJournalRequest(NonEmptyRequest):
 
     @model_validator(mode="before")
     def root_validator(cls, values: dict) -> dict:
+        if not isinstance(values, dict):
+            return values
+
         entry_type = values.get("entry_type")
         symbol = values.get("symbol")
         qty = values.get("qty")
@@ -993,20 +1016,28 @@ class CreateJournalRequest(NonEmptyRequest):
         # amount is for cash journals, symbol and qty are for security journals
         # they are mutually exclusive
         if entry_type is not None and entry_type == JournalEntryType.CASH:
-            if symbol or qty:
+            if symbol is not None or qty is not None:
                 raise ValueError("Symbol and qty are reserved for security journals.")
 
-            if not amount:
+            if amount is None:
                 raise ValueError("Cash journals must contain an amount to transfer.")
 
+            _validate_positive_finite(amount, "amount")
+
         if entry_type is not None and entry_type == JournalEntryType.SECURITY:
-            if amount:
+            if amount is not None:
                 raise ValueError("Amount is reserved for cash journals.")
 
-            if not symbol or not qty:
+            if (
+                symbol is None
+                or (isinstance(symbol, str) and not symbol.strip())
+                or qty is None
+            ):
                 raise ValueError(
                     "Security journals must contain a symbol and corresponding qty to transfer."
                 )
+
+            _validate_positive_finite(qty, "qty")
 
         return values
 

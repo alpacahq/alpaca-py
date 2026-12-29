@@ -3,7 +3,7 @@ import random
 import threading
 from dataclasses import dataclass, field
 from typing import Union, Optional
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from uuid import UUID
 from datetime import datetime
 import platform
@@ -204,10 +204,19 @@ def encode_path_symbol(symbol: Union[UUID, str]) -> str:
     Args:
         symbol: The symbol name or id to place in a URL path.
 
+    Raises:
+        ValueError: If the symbol is empty, ``.`` or ``..``, also when written with
+          percent escapes such as ``%2e%2e``, which would drop the segment or make
+          URL normalization resolve a different endpoint.
+
     Returns:
         The encoded symbol or id.
     """
-    return quote(str(symbol), safe="%")
+    text = str(symbol)
+    # Escapes are kept, so check the decoded value: %2e%2e is still "..".
+    if unquote(text) in ("", ".", ".."):
+        raise ValueError(f"invalid path segment: {text!r}")
+    return quote(text, safe="%")
 
 
 def tz_aware(dt: datetime) -> bool:

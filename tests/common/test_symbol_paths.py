@@ -4,6 +4,8 @@ import pytest
 import requests_mock
 
 from alpaca.broker.client import BrokerClient
+from alpaca.data.historical.option import OptionHistoricalDataClient
+from alpaca.data.requests import OptionChainRequest
 from alpaca.trading.client import TradingClient
 
 ID = "904837e3-3b76-47ec-b432-046db621571b"
@@ -59,3 +61,39 @@ def test_symbol_is_a_single_path_segment(client_class, call, path, symbol, segme
 
     url = mocker.last_request.url.split("?")[0]
     assert url.endswith(path.format(segment))
+
+
+@pytest.mark.parametrize(
+    ("symbol", "segment"),
+    [("BTC/USD", "BTC%2FUSD"), ("BTC%2FUSD", "BTC%2FUSD"), ("SPY?x#y", "SPY%3Fx%23y")],
+)
+def test_option_chain_underlying_symbol_is_a_single_path_segment(symbol, segment):
+    client = OptionHistoricalDataClient("key", "secret", raw_data=True)
+
+    with requests_mock.Mocker() as mocker:
+        mocker.register_uri(
+            requests_mock.ANY, requests_mock.ANY, json={"snapshots": {}}
+        )
+        client.get_option_chain(OptionChainRequest(underlying_symbol=symbol))
+
+    url = mocker.last_request.url.split("?")[0]
+    assert url.endswith(f"/v1beta1/options/snapshots/{segment}")
+
+
+@pytest.mark.parametrize("symbol", ["", ".", "..", "%2e", "%2E%2E", ".%2e", "%2e."])
+@pytest.mark.parametrize(
+    ("client_class", "call", "path"),
+    [(TradingClient, *case) for case in TRADING_CALLS]
+    + [(BrokerClient, *case) for case in BROKER_CALLS],
+)
+def test_symbol_that_would_change_the_route_is_rejected(
+    client_class, call, path, symbol
+):
+    client = client_class("key", "secret", raw_data=True)
+
+    with requests_mock.Mocker() as mocker:
+        mocker.register_uri(requests_mock.ANY, requests_mock.ANY, json={})
+        with pytest.raises(ValueError, match="invalid path segment"):
+            call(client, symbol)
+
+    assert mocker.call_count == 0

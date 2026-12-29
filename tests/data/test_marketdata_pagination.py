@@ -16,6 +16,7 @@ from alpaca.data.requests import (
     OptionTradesRequest,
     StockBarsRequest,
     StockQuotesRequest,
+    StockSnapshotRequest,
     StockTradesRequest,
 )
 from alpaca.data.timeframe import TimeFrame
@@ -561,3 +562,50 @@ def test_dataset_models_skip_null_symbol_entries(set_type, template):
 
     assert "AAPL" not in dataset
     assert len(dataset["MSFT"]) == 1
+
+
+def test_raw_snapshot_preserves_null_symbol_entries(reqmock, raw_stock_client):
+    reqmock.get(
+        "https://data.alpaca.markets/v2/stocks/snapshots",
+        json={"AAPL": {"latestTrade": {}}, "BADSYM": None},
+    )
+
+    result = raw_stock_client.get_stock_snapshot(
+        StockSnapshotRequest(symbol_or_symbols=["AAPL", "BADSYM"])
+    )
+
+    assert result == {"AAPL": {"latestTrade": {}}, "BADSYM": None}
+
+
+def test_raw_pagination_modes_preserve_null_symbol_entries(reqmock, raw_stock_client):
+    _serve_pages(
+        reqmock,
+        "https://data.alpaca.markets/v2/stocks/bars",
+        "bars",
+        [
+            {"AAPL": _items(BAR, 1, 2), "BADSYM": None},
+            {"AAPL": _items(BAR, 1, 3), "BADSYM": None},
+        ],
+    )
+    request = StockBarsRequest(
+        symbol_or_symbols=["AAPL", "BADSYM"], timeframe=TimeFrame.Day
+    )
+
+    full = raw_stock_client.get_stock_bars(request)
+    assert [bar["t"] for bar in full["AAPL"]] == [
+        "2024-01-02T14:00:00Z",
+        "2024-01-03T14:00:00Z",
+    ]
+    assert full["BADSYM"] is None
+
+    pages = list(
+        raw_stock_client.get_stock_bars(
+            request, handle_pagination=PaginationType.ITERATOR
+        )
+    )
+    assert [page["bars"].get("BADSYM") for page in pages] == [None, None]
+
+    first_page = raw_stock_client.get_stock_bars(
+        request, handle_pagination=PaginationType.NONE
+    )
+    assert first_page["bars"]["BADSYM"] is None

@@ -461,9 +461,14 @@ class RESTClient(ABC):
         ):
             for k, v in entries.items():
                 if v is None:
+                    if k not in d:
+                        d[k] = None
                     continue
                 if isinstance(v, list):
-                    d[k].extend(v)
+                    if d.get(k) is None:
+                        d[k] = list(v)
+                    else:
+                        d[k].extend(v)
                 else:
                     d[k] = v
 

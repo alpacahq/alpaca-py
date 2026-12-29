@@ -214,6 +214,8 @@ class CorporateActionsSet(BaseDataSet, TimeSeriesMixin):
             return super().__init__()
 
         for corporate_action_type, corporate_actions in raw_data.items():
+            if corporate_actions is None:
+                continue
             if corporate_action_type == "forward_splits":
                 parsed_corporate_actions[corporate_action_type] = [
                     ForwardSplit(

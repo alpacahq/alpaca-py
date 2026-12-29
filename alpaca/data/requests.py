@@ -510,7 +510,7 @@ class MostActivesRequest(ScreenerRequest):
         top (int): Number of top most active stocks to fetch per day.
     """
 
-    by: MostActivesBy = MostActivesBy.VOLUME.value
+    by: MostActivesBy = MostActivesBy.VOLUME
 
 
 class MarketMoversRequest(ScreenerRequest):

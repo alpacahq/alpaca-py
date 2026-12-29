@@ -1129,10 +1129,10 @@ class TradingClient(RESTClient):
         """Submits a tokenization mint request.
 
         Sends an ``Idempotency-Key`` header. Pass ``idempotency_key`` to choose
-        it; otherwise this call generates a UUID. ``post`` retries a 504, and
-        the same key makes that retry return the original mint instead of
-        creating another. The same key with a different body is rejected with
-        422.
+        it; otherwise this call generates a UUID. This endpoint deduplicates on
+        the key, so a 504 is retried with the same key and returns the original
+        mint instead of creating another. The same key with a different body is
+        rejected with 422.
 
         Set ``client_request_id`` on the request to load the mint later with
         :meth:`get_tokenization_request_by_client_request_id`. If several requests
@@ -1148,8 +1148,12 @@ class TradingClient(RESTClient):
             Union[TokenizationMintResponse, RawData]: The mint response.
         """
         headers = {"Idempotency-Key": idempotency_key or str(uuid4())}
-        response = self.post(
-            "/tokenization/mint", request.to_request_fields(), headers=headers
+        response = self._request(
+            "POST",
+            "/tokenization/mint",
+            request.to_request_fields(),
+            headers=headers,
+            supports_idempotency_key=True,
         )
         return self._parse(TokenizationMintResponse, response)
 

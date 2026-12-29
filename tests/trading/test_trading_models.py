@@ -2,6 +2,7 @@ import uuid
 import warnings
 
 import pytest
+from pydantic import ValidationError
 
 from alpaca.trading.enums import (
     OrderClass,
@@ -259,6 +260,53 @@ def test_mleg_legs_as_dicts():
         )
 
 
+@pytest.mark.parametrize(
+    "malformed_legs",
+    [
+        123,
+        "ab",
+        {"a": 1, "b": 2},
+        [
+            {"ratio_qty": 1, "side": OrderSide.BUY},
+            {"symbol": "AAPL250117P00250000", "ratio_qty": 1, "side": OrderSide.SELL},
+        ],
+        [123, 456],
+        [None, None],
+        ["AAPL250117P00200000", "AAPL250117P00250000"],
+        [
+            {"symbol": ["AAPL250117P00200000"], "ratio_qty": 1, "side": OrderSide.BUY},
+            {"symbol": "AAPL250117P00250000", "ratio_qty": 1, "side": OrderSide.SELL},
+        ],
+        [
+            {"symbol": None, "ratio_qty": 1, "side": OrderSide.BUY},
+            {"symbol": "AAPL250117P00250000", "ratio_qty": 1, "side": OrderSide.SELL},
+        ],
+    ],
+)
+def test_mleg_malformed_legs_raise_validation_error(malformed_legs):
+    with pytest.raises(ValidationError):
+        MarketOrderRequest(
+            qty=1,
+            time_in_force=TimeInForce.DAY,
+            order_class=OrderClass.MLEG,
+            legs=malformed_legs,
+        )
+
+    with pytest.raises(ValidationError):
+        LimitOrderRequest(
+            qty=1,
+            limit_price=1.0,
+            time_in_force=TimeInForce.DAY,
+            order_class=OrderClass.MLEG,
+            legs=malformed_legs,
+        )
+
+
+def test_option_leg_request_non_mapping_raises_validation_error():
+    with pytest.raises(ValidationError):
+        OptionLegRequest.model_validate(123)
+
+
 def test_mleg_options() -> None:
     symbols = [
         "AAPL250117P00200000",
@@ -487,8 +535,6 @@ def test_get_orders_request_forwards_nested_flag():
 
 
 def test_get_order_by_id_request_requires_nested_flag():
-    from pydantic import ValidationError
-
     assert GetOrderByIdRequest(nested=False).to_request_fields() == {"nested": False}
     assert GetOrderByIdRequest(nested=True).to_request_fields() == {"nested": True}
     with pytest.raises(ValidationError):

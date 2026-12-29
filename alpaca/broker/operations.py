@@ -1032,9 +1032,9 @@ class BrokerOperations:
         """Mint a Tokenized Asset.
 
         Sends an ``Idempotency-Key`` header. Pass ``idempotency_key`` to choose
-        it; otherwise this call generates a UUID. Because the key is sent, a 504
-        is retried, and the same key makes that retry return the original mint
-        instead of creating another. The same key with a different body is
+        it; otherwise this call generates a UUID. This endpoint deduplicates on
+        the key, so a 504 is retried with the same key and returns the original
+        mint instead of creating another. The same key with a different body is
         rejected with 422.
 
         Args:
@@ -1047,10 +1047,12 @@ class BrokerOperations:
         Returns:
             Union[TokenizationMintResponse, RawData]: The mint response.
         """
-        response = self.post(
+        response = self._request(
+            "POST",
             f"/accounts/{path_segment(account_id)}/tokenization/mint",
             self._payload(request),
             headers={"Idempotency-Key": idempotency_key or str(uuid4())},
+            supports_idempotency_key=True,
         )
         return self._parse(TokenizationMintResponse, response)
 

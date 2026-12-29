@@ -30,8 +30,8 @@ class Bar(BaseModel):
     low: float
     close: float
     volume: float
-    trade_count: Optional[float]
-    vwap: Optional[float]
+    trade_count: Optional[float] = None
+    vwap: Optional[float] = None
 
     def __init__(self, symbol: str, raw_data: RawData) -> None:
         """Instantiates a bar

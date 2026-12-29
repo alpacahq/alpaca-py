@@ -1110,3 +1110,57 @@ def test_timeseries_request_normalizes_aware_datetimes_with_stdlib_timezone():
     assert request.start.tzinfo is None
     assert request.end == datetime(2024, 1, 2, 16, 0)
     assert request.end.tzinfo is None
+
+
+@pytest.mark.parametrize(
+    "extra_fields, expected_trade_count, expected_vwap",
+    [
+        ({}, None, None),
+        ({"n": 42}, 42.0, None),
+        ({"vw": 173.7}, None, 173.7),
+        ({"n": None, "vw": None}, None, None),
+    ],
+)
+def test_bar_optional_fields_default_to_none(
+    extra_fields, expected_trade_count, expected_vwap
+):
+    raw_bar = {
+        "t": "2022-02-01T05:00:00Z",
+        "o": 174.0,
+        "h": 174.84,
+        "l": 172.31,
+        "c": 174.61,
+        "v": 85998033,
+        **extra_fields,
+    }
+
+    bar = Bar("AAPL", raw_bar)
+
+    assert bar.symbol == "AAPL"
+    assert bar.open == 174.0
+    assert bar.close == 174.61
+    assert bar.volume == 85998033.0
+    assert bar.trade_count == expected_trade_count
+    assert bar.vwap == expected_vwap
+
+
+def test_barset_with_missing_optional_bar_fields():
+    barset = BarSet(
+        {
+            "AAPL": [
+                {
+                    "t": "2022-02-01T05:00:00Z",
+                    "o": 174.0,
+                    "h": 174.84,
+                    "l": 172.31,
+                    "c": 174.61,
+                    "v": 85998033,
+                }
+            ]
+        }
+    )
+
+    bar = barset["AAPL"][0]
+    assert bar.trade_count is None
+    assert bar.vwap is None
+    assert list(barset.df.columns) == ["open", "high", "low", "close", "volume"]

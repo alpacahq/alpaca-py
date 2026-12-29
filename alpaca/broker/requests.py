@@ -802,26 +802,6 @@ class OrderRequest(BaseOrderRequest):
     """
 
     commission: Optional[float] = None
-    currency: Optional[SupportedCurrencies] = None  # None = USD
-
-    @model_validator(mode="before")
-    def order_type_must_be_market_for_lct(
-        cls, values: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        """
-        Order type must always be market if currency is not USD.
-        See https://docs.alpaca.markets/us/docs/local-currency-trading-lct#submit-order
-        """
-        if (
-            values.get("type") != OrderType.MARKET
-            and "currency" in values
-            and values.get("currency", SupportedCurrencies.USD)
-            != SupportedCurrencies.USD
-        ):
-            raise ValueError(
-                "Order type must be OrderType.MARKET if the order is in a local currency."
-            )
-        return values
 
 
 class MarketOrderRequest(BaseMarketOrderRequest):

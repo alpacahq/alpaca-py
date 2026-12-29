@@ -2634,6 +2634,7 @@ class BrokerClient(RESTClient):
         Returns:
             Portfolio: The portfolio queried.
         """
+        portfolio_id = validate_uuid_id_param(portfolio_id, "portfolio_id")
 
         response = self.get(f"/rebalancing/portfolios/{portfolio_id}")
 
@@ -2661,7 +2662,7 @@ class BrokerClient(RESTClient):
         Returns:
             Portfolio: Updated portfolio.
         """
-        portfolio_id = validate_uuid_id_param(portfolio_id)
+        portfolio_id = validate_uuid_id_param(portfolio_id, "portfolio_id")
 
         response = self.patch(
             f"/rebalancing/portfolios/{portfolio_id}",
@@ -2684,7 +2685,7 @@ class BrokerClient(RESTClient):
         Args:
             portfolio_id (Union[UUID, str]): The ID of the portfolio to be inactivated.
         """
-        portfolio_id = validate_uuid_id_param(portfolio_id)
+        portfolio_id = validate_uuid_id_param(portfolio_id, "portfolio_id")
 
         self.delete(
             f"/rebalancing/portfolios/{portfolio_id}",
@@ -2817,7 +2818,7 @@ class BrokerClient(RESTClient):
         Returns:
             Subscription: The subscription queried.
         """
-        subscription_id = validate_uuid_id_param(subscription_id)
+        subscription_id = validate_uuid_id_param(subscription_id, "subscription_id")
 
         response = self.get(f"/rebalancing/subscriptions/{subscription_id}")
 
@@ -2833,7 +2834,7 @@ class BrokerClient(RESTClient):
         Args:
             subscription_id (Union[UUID, str]): The ID of the subscription to be removed.
         """
-        subscription_id = validate_uuid_id_param(subscription_id)
+        subscription_id = validate_uuid_id_param(subscription_id, "subscription_id")
 
         self.delete(
             f"/rebalancing/subscriptions/{subscription_id}",
@@ -2960,7 +2961,7 @@ class BrokerClient(RESTClient):
         Returns:
             RebalancingRun: The rebalancing run queried.
         """
-        run_id = validate_uuid_id_param(run_id)
+        run_id = validate_uuid_id_param(run_id, "run_id")
 
         response = self.get(f"/rebalancing/runs/{run_id}")
 
@@ -2979,7 +2980,7 @@ class BrokerClient(RESTClient):
         Args:
             run_id (Union[UUID, str]): The ID of the desired rebalancing run.
         """
-        run_id = validate_uuid_id_param(run_id)
+        run_id = validate_uuid_id_param(run_id, "run_id")
 
         self.delete(f"/rebalancing/runs/{run_id}")
 

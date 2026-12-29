@@ -89,7 +89,7 @@ class TradingStatus(BaseModel):
         status_message (str): The status message.
         reason_code (str): The tape-dependent code of the halt reason.
         reason_message (str): The reason message.
-        tape (Optional[str]): The tape (A, B or C).
+        tape (Optional[str]): The tape (A, B or C). Defaults to None.
     """
 
     symbol: str
@@ -98,7 +98,7 @@ class TradingStatus(BaseModel):
     status_message: str
     reason_code: str
     reason_message: str
-    tape: str
+    tape: Optional[str] = None
 
     def __init__(self, symbol: str, raw_data: RawData) -> None:
         """Instantiates a Trading status object
@@ -128,7 +128,7 @@ class TradeCancel(BaseModel):
         size (float): The size of the canceled trade.
         id (Optional[int]): The original ID of the canceled trade.
         action (Optional[str]): The cancel action ("C" for cancel, "E" for error)
-        tape (str): The trade tape. Defaults to None.
+        tape (Optional[str]): The trade tape. Defaults to None.
     """
 
     symbol: str
@@ -138,7 +138,7 @@ class TradeCancel(BaseModel):
     size: float
     id: Optional[int] = None
     action: Optional[str] = None
-    tape: str
+    tape: Optional[str] = None
 
     def __init__(self, symbol: str, raw_data: RawData) -> None:
         """Instantiates a trade cancel object
@@ -172,7 +172,7 @@ class TradeCorrection(BaseModel):
         corrected_price (float): The corrected price of the corrected trade.
         corrected_size (float): The corrected size of the corrected trade.
         corrected_conditions (List[str]): The corrected conditions of the corrected trade.
-        tape (str): The trade tape. Defaults to None.
+        tape (Optional[str]): The trade tape. Defaults to None.
     """
 
     symbol: str
@@ -186,7 +186,7 @@ class TradeCorrection(BaseModel):
     corrected_price: float
     corrected_size: float
     corrected_conditions: List[str]
-    tape: str
+    tape: Optional[str] = None
 
     def __init__(self, symbol: str, raw_data: RawData) -> None:
         """Instantiates a trade correction object

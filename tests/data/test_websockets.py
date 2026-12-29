@@ -11,7 +11,9 @@ import websockets
 from msgpack.ext import Timestamp
 
 from alpaca.common.utils import get_default_user_agent, get_websocket_headers_key
-from alpaca.data.enums import DataFeed, Exchange
+from alpaca.data.enums import CryptoFeed, DataFeed, Exchange, OptionsFeed
+from alpaca.data.live.crypto import CryptoDataStream
+from alpaca.data.live.option import OptionDataStream
 from alpaca.data.live.stock import StockDataStream
 from alpaca.data.live.websocket import DataStream
 from alpaca.data.models import Bar, News, Trade
@@ -419,15 +421,51 @@ async def test_dispatch_daily_and_updated_bars(timestamp: Timestamp):
         (DataFeed.DELAYED_SIP, "wss://stream.data.alpaca.markets/v2/delayed_sip"),
         (DataFeed.BOATS, "wss://stream.data.alpaca.markets/v1beta1/boats"),
         (DataFeed.OVERNIGHT, "wss://stream.data.alpaca.markets/v1beta1/overnight"),
+        ("iex", "wss://stream.data.alpaca.markets/v2/iex"),
+        ("sip", "wss://stream.data.alpaca.markets/v2/sip"),
+        ("delayed_sip", "wss://stream.data.alpaca.markets/v2/delayed_sip"),
+        ("boats", "wss://stream.data.alpaca.markets/v1beta1/boats"),
+        ("overnight", "wss://stream.data.alpaca.markets/v1beta1/overnight"),
     ],
 )
-def test_stock_data_stream_feed_endpoint(feed: DataFeed, endpoint: str):
+def test_stock_data_stream_feed_endpoint(feed, endpoint: str):
     assert StockDataStream("key-id", "secret-key", feed=feed)._endpoint == endpoint
 
 
-def test_stock_data_stream_rejects_unsupported_feed():
+@pytest.mark.parametrize("feed", [DataFeed.OTC, "otc", "invalid", 123])
+def test_stock_data_stream_rejects_unsupported_feed(feed):
     with pytest.raises(ValueError):
-        StockDataStream("key-id", "secret-key", feed=DataFeed.OTC)
+        StockDataStream("key-id", "secret-key", feed=feed)
+
+
+@pytest.mark.parametrize(
+    "feed, endpoint",
+    [
+        (OptionsFeed.INDICATIVE, "wss://stream.data.alpaca.markets/v1beta1/indicative"),
+        (OptionsFeed.OPRA, "wss://stream.data.alpaca.markets/v1beta1/opra"),
+        ("indicative", "wss://stream.data.alpaca.markets/v1beta1/indicative"),
+        ("opra", "wss://stream.data.alpaca.markets/v1beta1/opra"),
+    ],
+)
+def test_option_data_stream_feed_endpoint(feed, endpoint: str):
+    assert OptionDataStream("key-id", "secret-key", feed=feed)._endpoint == endpoint
+
+
+@pytest.mark.parametrize("feed", ["invalid", 123])
+def test_option_data_stream_rejects_unsupported_feed(feed):
+    with pytest.raises(ValueError):
+        OptionDataStream("key-id", "secret-key", feed=feed)
+
+
+@pytest.mark.parametrize(
+    "feed, endpoint",
+    [
+        (CryptoFeed.US, "wss://stream.data.alpaca.markets/v1beta3/crypto/us"),
+        ("us", "wss://stream.data.alpaca.markets/v1beta3/crypto/us"),
+    ],
+)
+def test_crypto_data_stream_feed_endpoint(feed, endpoint: str):
+    assert CryptoDataStream("key-id", "secret-key", feed=feed)._endpoint == endpoint
 
 
 @pytest.mark.asyncio

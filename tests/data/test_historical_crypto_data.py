@@ -10,6 +10,7 @@ from alpaca.data.models import BarSet, QuoteSet, Snapshot, TradeSet
 from alpaca.data.requests import (
     CryptoBarsRequest,
     CryptoLatestBarRequest,
+    CryptoLatestOrderbookRequest,
     CryptoLatestQuoteRequest,
     CryptoLatestTradeRequest,
     CryptoQuoteRequest,
@@ -489,3 +490,140 @@ def test_crypto_latest_bar(reqmock, crypto_client: CryptoHistoricalDataClient):
     assert bar.open == 28999
 
     assert reqmock.called_once
+
+
+@pytest.mark.parametrize(
+    "method_name, request_obj, url_path, response_json",
+    [
+        (
+            "get_crypto_bars",
+            CryptoBarsRequest(
+                symbol_or_symbols="BTC/USD",
+                timeframe=TimeFrame.Day,
+                start=datetime(2022, 3, 9),
+            ),
+            "/v1beta3/crypto/us/bars",
+            '{"bars": {}, "next_page_token": null}',
+        ),
+        (
+            "get_crypto_quotes",
+            CryptoQuoteRequest(
+                symbol_or_symbols="BTC/USD",
+                start=datetime(2022, 3, 9),
+            ),
+            "/v1beta3/crypto/us/quotes",
+            '{"quotes": {}, "next_page_token": null}',
+        ),
+        (
+            "get_crypto_trades",
+            CryptoTradesRequest(
+                symbol_or_symbols="BTC/USD",
+                start=datetime(2022, 3, 9),
+            ),
+            "/v1beta3/crypto/us/trades",
+            '{"trades": {}, "next_page_token": null}',
+        ),
+        (
+            "get_crypto_latest_trade",
+            CryptoLatestTradeRequest(symbol_or_symbols="BTC/USD"),
+            "/v1beta3/crypto/us/latest/trades",
+            '{"trades": {}}',
+        ),
+        (
+            "get_crypto_latest_quote",
+            CryptoLatestQuoteRequest(symbol_or_symbols="BTC/USD"),
+            "/v1beta3/crypto/us/latest/quotes",
+            '{"quotes": {}}',
+        ),
+        (
+            "get_crypto_latest_bar",
+            CryptoLatestBarRequest(symbol_or_symbols="BTC/USD"),
+            "/v1beta3/crypto/us/latest/bars",
+            '{"bars": {}}',
+        ),
+        (
+            "get_crypto_latest_orderbook",
+            CryptoLatestOrderbookRequest(symbol_or_symbols="BTC/USD"),
+            "/v1beta3/crypto/us/latest/orderbooks",
+            '{"orderbooks": {}}',
+        ),
+        (
+            "get_crypto_snapshot",
+            CryptoSnapshotRequest(symbol_or_symbols="BTC/USD"),
+            "/v1beta3/crypto/us/snapshots",
+            '{"snapshots": {}}',
+        ),
+    ],
+)
+def test_crypto_historical_accepts_string_feed(
+    reqmock,
+    crypto_client: CryptoHistoricalDataClient,
+    method_name: str,
+    request_obj,
+    url_path: str,
+    response_json: str,
+):
+    reqmock.get(f"https://data.alpaca.markets{url_path}", text=response_json)
+
+    method = getattr(crypto_client, method_name)
+    method(request_obj, feed="us")
+
+    assert reqmock.called_once
+    assert reqmock.last_request.path == url_path
+
+
+@pytest.mark.parametrize(
+    "method_name, request_obj",
+    [
+        (
+            "get_crypto_bars",
+            CryptoBarsRequest(
+                symbol_or_symbols="BTC/USD",
+                timeframe=TimeFrame.Day,
+                start=datetime(2022, 3, 9),
+            ),
+        ),
+        (
+            "get_crypto_quotes",
+            CryptoQuoteRequest(
+                symbol_or_symbols="BTC/USD",
+                start=datetime(2022, 3, 9),
+            ),
+        ),
+        (
+            "get_crypto_trades",
+            CryptoTradesRequest(
+                symbol_or_symbols="BTC/USD",
+                start=datetime(2022, 3, 9),
+            ),
+        ),
+        (
+            "get_crypto_latest_trade",
+            CryptoLatestTradeRequest(symbol_or_symbols="BTC/USD"),
+        ),
+        (
+            "get_crypto_latest_quote",
+            CryptoLatestQuoteRequest(symbol_or_symbols="BTC/USD"),
+        ),
+        (
+            "get_crypto_latest_bar",
+            CryptoLatestBarRequest(symbol_or_symbols="BTC/USD"),
+        ),
+        (
+            "get_crypto_latest_orderbook",
+            CryptoLatestOrderbookRequest(symbol_or_symbols="BTC/USD"),
+        ),
+        (
+            "get_crypto_snapshot",
+            CryptoSnapshotRequest(symbol_or_symbols="BTC/USD"),
+        ),
+    ],
+)
+def test_crypto_historical_rejects_invalid_feed(
+    crypto_client: CryptoHistoricalDataClient,
+    method_name: str,
+    request_obj,
+):
+    method = getattr(crypto_client, method_name)
+    with pytest.raises(ValueError):
+        method(request_obj, feed="invalid")

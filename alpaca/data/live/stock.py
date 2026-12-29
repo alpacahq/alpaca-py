@@ -29,7 +29,7 @@ class StockDataStream(DataStream):
         api_key: str,
         secret_key: str,
         raw_data: bool = False,
-        feed: DataFeed = DataFeed.IEX,
+        feed: Union[DataFeed, str] = DataFeed.IEX,
         websocket_params: Optional[Dict] = None,
         url_override: Optional[str] = None,
         data_timeout: Optional[float] = None,
@@ -41,7 +41,7 @@ class StockDataStream(DataStream):
             api_key (str): Alpaca API key.
             secret_key (str): Alpaca API secret key.
             raw_data (bool, optional): Whether to return wrapped data or raw API data. Defaults to False.
-            feed (DataFeed, optional): Which market data feed to use; IEX, SIP, DELAYED_SIP,
+            feed (Union[DataFeed, str], optional): Which market data feed to use; IEX, SIP, DELAYED_SIP,
                 BOATS or OVERNIGHT. Defaults to IEX. Access to each feed depends on your
                 subscription and is enforced by the server at authentication.
             websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
@@ -63,9 +63,11 @@ class StockDataStream(DataStream):
         Raises:
             ValueError: Only IEX, SIP, DELAYED_SIP, BOATS or OVERNIGHT market data feeds are supported
         """
-        if feed not in _FEED_VERSIONS:
+        if not isinstance(feed, str) or feed not in _FEED_VERSIONS:
             supported = ", ".join(f.name for f in _FEED_VERSIONS)
             raise ValueError(f"only {supported} feeds are supported")
+
+        feed = DataFeed(feed)
 
         super().__init__(
             endpoint=(

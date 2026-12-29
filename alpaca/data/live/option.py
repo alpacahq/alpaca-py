@@ -17,7 +17,7 @@ class OptionDataStream(DataStream):
         api_key: str,
         secret_key: str,
         raw_data: bool = False,
-        feed: OptionsFeed = OptionsFeed.INDICATIVE,
+        feed: Union[OptionsFeed, str] = OptionsFeed.INDICATIVE,
         websocket_params: Optional[Dict] = None,
         url_override: Optional[str] = None,
         data_timeout: Optional[float] = None,
@@ -29,7 +29,7 @@ class OptionDataStream(DataStream):
             api_key (str): Alpaca API key.
             secret_key (str): Alpaca API secret key.
             raw_data (bool): Whether to return wrapped data or raw API data. Defaults to False.
-            feed (OptionsFeed): The source feed of the data. `opra` or `indicative`.
+            feed (Union[OptionsFeed, str]): The source feed of the data. `opra` or `indicative`.
                 Defaults to `indicative`. `opra` requires a subscription.
             websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
                 passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
@@ -47,6 +47,7 @@ class OptionDataStream(DataStream):
                 reconnect. Detects "connected-but-mute" sockets. Defaults to ``None`` (disabled).
                 Pass a positive number of seconds to opt in for frequently-updated subscriptions.
         """
+        feed = OptionsFeed(feed)
         super().__init__(
             endpoint=(
                 url_override

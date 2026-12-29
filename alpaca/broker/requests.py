@@ -430,7 +430,7 @@ class GetAccountActivitiesRequest(NonEmptyRequest):
     the default behavior is to return all results, and there is no maximum page size; page size is still supported in
     this state though.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/accounts/account-activities/#retrieving-account-activities
+    Please see https://docs.alpaca.markets/us/reference/getaccountactivities
     for more information
 
     Attributes:
@@ -810,7 +810,7 @@ class OrderRequest(BaseOrderRequest):
     ) -> Dict[str, Any]:
         """
         Order type must always be market if currency is not USD.
-        See https://alpaca.markets/docs/broker/integration/lct/#submit-stock-trade
+        See https://docs.alpaca.markets/us/docs/local-currency-trading-lct#submit-order
         """
         if (
             values.get("type") != OrderType.MARKET
@@ -1136,7 +1136,8 @@ class GetEventsRequest(NonEmptyRequest):
     exclusive ways of specifying where in the event history to start. Prefer ``since_ulid``/``until_ulid``.
 
     Attributes:
-        id (Optional[str]): Only return the event with this id.
+        id (Optional[str]): Only return the event with this id. Opt-in v2 event calls
+          reject this field because their endpoints do not support it.
         since (Optional[Union[date, str]]): Only return events at or after this date (``YYYY-MM-DD``).
         until (Optional[Union[date, str]]): Only return events at or before this date (``YYYY-MM-DD``).
         since_id (Optional[int]): Only return events at or after this id. Deprecated and available only to
@@ -1147,11 +1148,10 @@ class GetEventsRequest(NonEmptyRequest):
           Use until_ulid instead.
         since_ulid (Optional[str]): Only return events at or after this ULID. v2 events
           endpoints take ULIDs as ``since_id`` instead. ``BrokerClient`` renames it for v2
-          when the call sets ``include_event_id=True``, when ``get_journal_events`` is
-          given an explicit ``api_version``, and for ``get_trade_events`` on a client on
-          the default ``v1`` API version. Other calls send it as ``since_ulid``, which v2
-          endpoints do not recognize, so on a client built with ``api_version="v2"`` pass
-          ``include_event_id=True``.
+          when the call sets ``include_event_id=True`` or passes an explicit
+          ``api_version`` to ``get_trade_events`` or ``get_journal_events``. Other calls
+          send it as ``since_ulid``, which v2 endpoints do not recognize, so on a client
+          built with ``api_version="v2"`` pass ``include_event_id=True``.
         until_ulid (Optional[str]): Only return events at or before this ULID. Renamed to
           ``until_id`` for v2 in the same cases as ``since_ulid``.
     """
@@ -1186,7 +1186,7 @@ class Weight(BaseModel):
     """
     Weight model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     type: WeightType
@@ -1215,7 +1215,7 @@ class RebalancingConditions(BaseModel):
     """
     Rebalancing conditions model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     type: RebalancingConditionsType
@@ -1228,7 +1228,7 @@ class CreatePortfolioRequest(NonEmptyRequest):
     """
     Portfolio request model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     name: str
@@ -1242,7 +1242,7 @@ class UpdatePortfolioRequest(NonEmptyRequest):
     """
     Portfolio request update model.
 
-    https://docs.alpaca.markets/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
+    https://docs.alpaca.markets/us/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
     """
 
     name: Optional[str] = None
@@ -1256,7 +1256,7 @@ class GetPortfoliosRequest(NonEmptyRequest):
     """
     Get portfolios request query parameters.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-portfolios
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-portfolios
     """
 
     name: Optional[str] = None
@@ -1270,7 +1270,7 @@ class CreateSubscriptionRequest(NonEmptyRequest):
     """
     Subscription request model.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-subscriptions-1
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-subscriptions-1
     """
 
     account_id: UUID
@@ -1281,7 +1281,7 @@ class GetSubscriptionsRequest(NonEmptyRequest):
     """
     Get subscriptions request query parameters.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
     """
 
     account_id: Optional[UUID] = None
@@ -1294,7 +1294,7 @@ class CreateRunRequest(NonEmptyRequest):
     """
     Manually creates a rebalancing run.
 
-    https://docs.alpaca.markets/reference/post-v1-rebalancing-runs
+    https://docs.alpaca.markets/us/reference/post-v1-rebalancing-runs
     """
 
     account_id: UUID
@@ -1306,7 +1306,7 @@ class GetRunsRequest(NonEmptyRequest):
     """
     Get runs request query parameters.
 
-    https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+    https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
     """
 
     account_id: Optional[UUID] = None

@@ -3,6 +3,7 @@ import random
 import threading
 from dataclasses import dataclass, field
 from typing import Union, Optional
+from urllib.parse import quote
 from uuid import UUID
 from datetime import datetime
 import platform
@@ -192,6 +193,21 @@ def validate_symbol_or_contract_id(
     raise ValueError(
         "symbol_or_contract_id must be a UUID of a contract id or a string of a symbol."
     )
+
+
+def encode_path_symbol(symbol: Union[UUID, str]) -> str:
+    """
+    Encodes a symbol or id so it stays a single segment of a URL path. Crypto symbols
+    contain a slash, so BTC/USD becomes BTC%2FUSD. Symbols that are already encoded
+    are left as they are.
+
+    Args:
+        symbol: The symbol name or id to place in a URL path.
+
+    Returns:
+        The encoded symbol or id.
+    """
+    return quote(str(symbol), safe="%")
 
 
 def tz_aware(dt: datetime) -> bool:

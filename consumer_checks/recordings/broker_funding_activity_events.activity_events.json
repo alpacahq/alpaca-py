@@ -118,16 +118,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FEE\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FEE\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FILL\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"activity_type\": \"FILL\", \"executed_at\": \"2025-01-21T21:04:25.000000Z\", \"status\": \"executed\", \"settle_date\": \"2025-01-22\", \"currency\": \"USD\", \"ref_id\": \"4f3c1d2e-0000-4000-8000-000000000001\", \"details\": {\"net_amount\": \"-1.00\"}}"
         }
       }
     ],

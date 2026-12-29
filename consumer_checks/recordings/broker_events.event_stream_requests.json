@@ -56,6 +56,40 @@
             "2024-03-08"
           ]
         ],
+        "url": "https://broker-api.sandbox.alpaca.markets/v1/events/trades"
+      },
+      "response": {
+        "body": {
+          "text": "id: evt-1\ndata: {\"status\": \"ACTIVE\"}\n\n"
+        },
+        "headers": {
+          "Content-Type": "text/html"
+        },
+        "reason": "",
+        "status": 200
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "text/event-stream",
+          "authorization": "Basic <redacted>",
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "since",
+            "2024-03-01"
+          ],
+          [
+            "until",
+            "2024-03-08"
+          ]
+        ],
         "url": "https://broker-api.sandbox.alpaca.markets/v1/events/journals/status"
       },
       "response": {
@@ -142,13 +176,14 @@
   "recorded_with": {
     "alpaca-py": "0.45.0",
     "numpy": "2.5.4",
-    "pandas": "3.1.2",
-    "pydantic": "2.14.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.3",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "result": {
     "events": [
+      "{\"status\": \"ACTIVE\"}",
       "{\"status\": \"ACTIVE\"}",
       "{\"status\": \"ACTIVE\"}",
       "{\"status\": \"ACTIVE\"}",
@@ -158,12 +193,12 @@
   "result_from": {
     "alpaca-py": "0.45.0",
     "numpy": "2.5.4",
-    "pandas": "3.1.2",
-    "pydantic": "2.14.4",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.3",
     "python": "3.14.7",
     "requests": "2.34.2"
   },
   "scenario": "broker_events.event_stream_requests",
-  "scenario_sha256": "77797ddcdf2f77f842b652d877ef09d364eefb164f0f50deeb7c5a415832f6ee",
+  "scenario_sha256": "401851418c386e06747c520853a15b680a6873b803e4f5f95691734d1adf2689",
   "vars": {}
 }

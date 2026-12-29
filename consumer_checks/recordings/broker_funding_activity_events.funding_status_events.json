@@ -122,16 +122,14 @@
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6B",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"QUEUED\", \"status_to\": \"SUBMITTED\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6B\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"QUEUED\", \"status_to\": \"SUBMITTED\"}"
         }
       },
       {
         "__type__": "StreamEvent",
         "fields": {
           "cursor": "01K66Z3M4X8Q2R7T9V1W3Y5A6C",
-          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"SUBMITTED\", \"status_to\": \"COMPLETE\"}",
-          "event": "message"
+          "data": "{\"event_id\": \"01K66Z3M4X8Q2R7T9V1W3Y5A6C\", \"at\": \"2025-01-21T21:04:25.000000Z\", \"account_id\": \"8f8c8cee-2591-4f83-be12-82c659b5e748\", \"correspondent\": \"LPCA\", \"entity_id\": \"1b44a2a6-1b0c-4c29-8a8a-6a0f7b2a3c4d\", \"entity_type\": \"transfer\", \"status_from\": \"SUBMITTED\", \"status_to\": \"COMPLETE\"}"
         }
       }
     ],

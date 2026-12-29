@@ -1,9 +1,12 @@
 import base64
 import json
+import re
+import warnings
 from typing import (
     Any,
     Callable,
     Dict,
+    Generator,
     Iterator,
     List,
     Literal,
@@ -34,12 +37,12 @@ from alpaca.broker.models import (
     RebalancingRun,
     RebalancingRunPage,
     Subscription,
-    StreamEvent,
     SubscriptionPage,
     TradeAccount,
     TradeDocument,
     Transfer,
 )
+from alpaca.broker.models.events import StreamEvent
 from alpaca.broker.requests import (
     CreateAccountRequest,
     CreateACHRelationshipRequest,
@@ -74,9 +77,10 @@ from alpaca.common.constants import (
     BROKER_DOCUMENT_UPLOAD_LIMIT,
 )
 from alpaca.common.enums import BaseURL, PaginationType
-from alpaca.common.exceptions import APIError
+from alpaca.common.exceptions import APIError, EventStreamError
 from alpaca.common.rest import HTTPResult, RESTClient
 from alpaca.common.utils import (
+    encode_path_symbol,
     validate_symbol_or_asset_id,
     validate_symbol_or_contract_id,
     validate_uuid_id_param,
@@ -136,10 +140,64 @@ from .requests import (
     UploadW8BenDocumentRequest,
 )
 
-# API versions whose events endpoints take ULIDs as ``since_id``/``until_id``.
-# ``v2beta1`` is the original name of the v2 journal events endpoint.
-_V2_EVENT_VERSIONS = ("v2", "v2beta1")
-_JOURNAL_EVENT_VERSIONS = ("v1", *_V2_EVENT_VERSIONS)
+# The values ``get_trade_events`` and ``get_journal_events`` accept as ``api_version``.
+_EVENT_API_VERSIONS = ("v1", "v2")
+
+# SSE comments Alpaca's events service uses to report lost events or a failing
+# stream (the same ones alpaca-trade-api-js treats as errors). Other comments,
+# such as ``:heartbeat``, are ignored.
+_DROPPED_EVENTS_COMMENT = re.compile(
+    r"^you are reading too slowly,\s*dropped (\d+) messages$", re.IGNORECASE
+)
+_SERVER_ERROR_COMMENT = re.compile(r"^internal server error$", re.IGNORECASE)
+_SSE_LINE_BREAK = re.compile(rb"\r\n|\r|\n")
+
+
+class _EventStreamWatcher:
+    """
+    Passes an SSE byte stream through unchanged, raising ``EventStreamError`` on the
+    comment lines that report lost events or a failing stream.
+
+    ``sseclient`` ignores comments, so this watcher checks complete lines before
+    forwarding each chunk. If a line reports an error, the watcher withholds the
+    entire chunk, including any earlier events in it.
+
+    A final comment without a line break can only be checked when the stream
+    ends. By then, ``sseclient`` may have yielded complete events preceding the
+    comment. In either case, no event after the report is yielded.
+    """
+
+    def __init__(self, source: Any):
+        self._source = source
+
+    def __iter__(self) -> Iterator[bytes]:
+        partial_line = b""
+        for chunk in self._source:
+            lines = _SSE_LINE_BREAK.split(partial_line + chunk)
+            partial_line = lines.pop()
+            for line in lines:
+                self._check(line)
+            yield chunk
+
+        self._check(partial_line)
+
+    def close(self) -> None:
+        self._source.close()
+
+    @staticmethod
+    def _check(line: bytes) -> None:
+        if not line.startswith(b":"):
+            return
+
+        comment = line[1:].decode("utf-8", errors="replace").strip()
+        dropped = _DROPPED_EVENTS_COMMENT.match(comment)
+        if dropped:
+            raise EventStreamError(
+                f"The events stream dropped events: {comment}",
+                dropped=int(dropped.group(1)),
+            )
+        if _SERVER_ERROR_COMMENT.match(comment):
+            raise EventStreamError(f"The events stream failed: {comment}")
 
 
 class BrokerClient(RESTClient):
@@ -343,7 +401,7 @@ class BrokerClient(RESTClient):
         after creation so there is a special data type of AccountUpdateRequest representing the data that is
         allowed to be modified.
 
-        see: https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#updating-an-account for more info
+        see: https://docs.alpaca.markets/us/reference/patchaccount for more info
 
         Args:
             account_id (Union[UUID, str]): The id for the account you with to update. str uuid values will be upcast
@@ -396,7 +454,7 @@ class BrokerClient(RESTClient):
 
         Before closing an account, you are responsible for closing all the positions and withdrawing all the money associated with that account.
 
-        ref. https://docs.alpaca.markets/reference/post-v1-accounts-account_id-actions-close-1
+        ref. https://docs.alpaca.markets/us/reference/post-v1-accounts-account_id-actions-close-1
 
         Args:
             account_id (Union[UUID, str]): The id of the account to be closed
@@ -1188,7 +1246,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             The Broker API endpoint this method calls (GET /v1/accounts/positions) is deprecated.
             Please use GET /v1/reporting/eod/positions instead.
-            ref. https://docs.alpaca.markets/reference/get-v1-reporting-eod-positions
+            ref. https://docs.alpaca.markets/us/reference/get-v1-reporting-eod-positions
 
         Gets all the current positions for every account in bulk.
 
@@ -1222,7 +1280,7 @@ class BrokerClient(RESTClient):
         account_id = validate_uuid_id_param(account_id)
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
         response = self.get(
-            f"/trading/accounts/{account_id}/positions/{symbol_or_asset_id}"
+            f"/trading/accounts/{account_id}/positions/{encode_path_symbol(symbol_or_asset_id)}"
         )
 
         if self._use_raw_data:
@@ -1280,7 +1338,7 @@ class BrokerClient(RESTClient):
         account_id = validate_uuid_id_param(account_id)
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
         response = self.delete(
-            f"/trading/accounts/{account_id}/positions/{symbol_or_asset_id}",
+            f"/trading/accounts/{account_id}/positions/{encode_path_symbol(symbol_or_asset_id)}",
             close_options.to_request_fields() if close_options else {},
         )
 
@@ -1540,7 +1598,7 @@ class BrokerClient(RESTClient):
         watchlist_id = validate_uuid_id_param(watchlist_id, "watchlist_id")
 
         result = self.delete(
-            f"/trading/accounts/{account_id}/watchlists/{watchlist_id}/{symbol}"
+            f"/trading/accounts/{account_id}/watchlists/{watchlist_id}/{encode_path_symbol(symbol)}"
         )
 
         if self._use_raw_data:
@@ -1722,7 +1780,7 @@ class BrokerClient(RESTClient):
 
         symbol_or_asset_id = validate_symbol_or_asset_id(symbol_or_asset_id)
 
-        response = self.get(f"/assets/{symbol_or_asset_id}")
+        response = self.get(f"/assets/{encode_path_symbol(symbol_or_asset_id)}")
 
         if self._use_raw_data:
             return response
@@ -1927,7 +1985,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns corporate action announcements data given specified search criteria.
         Args:
@@ -1960,7 +2018,7 @@ class BrokerClient(RESTClient):
         .. deprecated:: 0.45.0
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns a specific corporate action announcement.
         Args:
@@ -1989,7 +2047,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_account_status_events(
@@ -1997,7 +2055,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_account_status_events(
@@ -2005,26 +2063,29 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_account_status_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for account status events.
 
+        Use ``contextlib.closing`` around the iterator if you may stop early.
+
         Args:
             filter: The arguments for filtering the events stream.
-            include_event_id: If True, yield ``StreamEvent`` objects that carry the SSE
-              event cursor to resume from instead of the bare event data strings, and
-              raise ``APIError`` on error responses. Defaults to False, which keeps the
-              original behaviour.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         yield from self._stream_events(
             f"/{self._api_version}/events/accounts/status",
@@ -2039,7 +2100,8 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator: ...
+        api_version: Optional[str] = None,
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_trade_events(
@@ -2047,7 +2109,8 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+        api_version: Optional[str] = None,
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_trade_events(
@@ -2055,59 +2118,83 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+        api_version: Optional[str] = None,
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_trade_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+        api_version: Optional[str] = None,
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for trade events.
 
-        The legacy v1 trade events endpoint has been removed and returns 404, so a
-        client on the default ``v1`` API version uses GET /v2/events/trades. A client
-        built with another ``api_version`` (e.g. ``"v2"``) calls
-        ``/{api_version}/events/trades``.
+        By default, this uses the client's API version (``v1`` unless configured
+        otherwise). Alpaca has removed GET /v1/events/trades, which returns 404, so a
+        call on ``v1`` emits a ``FutureWarning``. Pass
+        ``api_version="v2"`` to use GET /v2/events/trades. Its events use a different
+        schema: ``event_id`` is a ULID string.
+
+        Without ``since`` or ``since_ulid`` the stream sends no history, only new
+        events, and it does not end unless ``until`` or ``until_ulid`` is set.
 
         Use ``since``/``until`` (dates) or ``since_ulid``/``until_ulid`` (event ULIDs)
         on the filter to choose where in the event history to start. v2 takes ULIDs
-        as ``since_id``/``until_id``, so the ULIDs are sent under those names when the
-        client is on ``v1`` (the default) or ``include_event_id`` is set. A client
-        built with ``api_version="v2"`` that does not set ``include_event_id`` sends
-        them as ``since_ulid``/``until_ulid``, which v2 does not recognize.
+        as ``since_id``/``until_id``, so they are sent under those names when
+        ``api_version`` or ``include_event_id`` is set. A client built with
+        ``api_version="v2"`` that sets neither sends them as
+        ``since_ulid``/``until_ulid``, which v2 does not recognize.
 
-        Raises:
-            ValueError: On the v2 endpoint, when the client is on ``v1`` or
-              ``include_event_id`` is set: if the filter sets integer
-              ``since_id``/``until_id`` (v2 only accepts ULIDs), or a date and a ULID
-              for the same bound.
-            APIError: When the client is on ``v1`` or ``include_event_id`` is set, if
-              the API returns an error status.
+        Use ``contextlib.closing`` to release the response when stopping early::
+
+            from contextlib import closing
+
+            with closing(client.get_trade_events(api_version="v2")) as events:
+                for event in events:
+                    handle(event)
+                    break
 
         Args:
             filter: The arguments for filtering the events stream.
-            include_event_id: If True, yield ``StreamEvent`` objects that carry the SSE
-              event cursor to resume from instead of the bare event data strings, and
-              raise ``APIError`` on error responses. Defaults to False, which keeps the
-              original behaviour.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
+            api_version: ``"v1"`` or ``"v2"``. Defaults to the client's API version.
+
+        Raises:
+            ValueError: If ``api_version`` is not one of the values above, or (when
+              ``api_version`` or ``include_event_id`` is set) if the filter is not valid
+              for a v2 endpoint. With ``include_event_id``, also on an event without a
+              ULID.
+            APIError: When ``api_version`` or ``include_event_id`` is set and the API
+              returns an error status.
+            EventStreamError: When ``api_version`` or ``include_event_id`` is set and
+              the server reports that it dropped events or is closing the stream on
+              an error.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        # The v1 trades endpoint no longer exists, so v1 clients move to v2. Their
-        # calls always failed before, so they get the strict handling. Clients on
-        # any other version reached a working endpoint before, so they keep its
-        # URL and the original handling unless they opt in with include_event_id.
-        legacy_v1 = self._api_version == "v1"
-        version = "v2" if legacy_v1 else self._api_version
+        version = self._event_api_version(api_version)
+        if version == "v1":
+            warnings.warn(
+                "GET /v1/events/trades has been removed and returns 404. Use "
+                "get_trade_events(api_version='v2') instead. The v2 stream sends "
+                "no history without since or since_ulid and stays open without "
+                "until or until_ulid.",
+                FutureWarning,
+                stacklevel=2,
+            )
 
         yield from self._stream_events(
             f"/{version}/events/trades",
             filter,
             include_event_id,
-            strict=legacy_v1 or include_event_id,
+            strict=include_event_id or api_version is not None,
         )
 
     @overload
@@ -2117,7 +2204,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: Literal[False] = False,
         api_version: Optional[str] = None,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_journal_events(
@@ -2126,7 +2213,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: Literal[True],
         api_version: Optional[str] = None,
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_journal_events(
@@ -2135,7 +2222,7 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: bool,
         api_version: Optional[str] = None,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_journal_events(
         self,
@@ -2143,9 +2230,11 @@ class BrokerClient(RESTClient):
         *,
         include_event_id: bool = False,
         api_version: Optional[str] = None,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for journal status events.
+
+        Use ``contextlib.closing`` around the iterator if you may stop early.
 
         By default this uses the client's API version (``v1`` unless configured
         otherwise). Pass ``api_version="v2"`` to use GET /v2/events/journals/status.
@@ -2155,30 +2244,28 @@ class BrokerClient(RESTClient):
 
         Args:
             filter: The arguments for filtering the events stream.
-            include_event_id: If True, yield ``StreamEvent`` objects that carry the SSE
-              event cursor to resume from instead of the bare event data strings, and
-              raise ``APIError`` on error responses. Defaults to False, which keeps the
-              original behaviour.
-            api_version: ``"v1"``, ``"v2"`` or ``"v2beta1"`` (the original name of
-              the v2 endpoint). Defaults to the client's API version.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
+            api_version: ``"v1"`` or ``"v2"``. Defaults to the client's API version.
 
         Raises:
             ValueError: If ``api_version`` is not one of the values above, or (when
               ``api_version`` or ``include_event_id`` is set) if the filter is not valid
-              for a v2 endpoint.
+              for a v2 endpoint. With ``include_event_id``, also on an event without a
+              ULID.
             APIError: When ``api_version`` or ``include_event_id`` is set and the API
               returns an error status.
+            EventStreamError: When ``api_version`` or ``include_event_id`` is set and
+              the server reports that it dropped events or is closing the stream on
+              an error.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        if api_version is not None and api_version not in _JOURNAL_EVENT_VERSIONS:
-            raise ValueError(
-                f"api_version must be one of {', '.join(_JOURNAL_EVENT_VERSIONS)} "
-                f"for journal events, got {api_version!r}"
-            )
-
-        version = api_version or self._api_version
+        version = self._event_api_version(api_version)
 
         yield from self._stream_events(
             f"/{version}/events/journals/status",
@@ -2193,7 +2280,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_transfer_events(
@@ -2201,7 +2288,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_transfer_events(
@@ -2209,7 +2296,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     @_deprecated(
         "get_transfer_events is deprecated and will be removed in a future version. "
@@ -2221,7 +2308,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         .. deprecated:: 0.45.0
             The legacy transfer events endpoint this method calls (GET /v1/events/transfers/status)
@@ -2231,15 +2318,18 @@ class BrokerClient(RESTClient):
 
         Subscribes to SSE stream for transfer status events.
 
+        Use ``contextlib.closing`` around the iterator if you may stop early.
+
         Args:
             filter: The arguments for filtering the events stream.
-            include_event_id: If True, yield ``StreamEvent`` objects that carry the SSE
-              event cursor to resume from instead of the bare event data strings, and
-              raise ``APIError`` on error responses. Defaults to False, which keeps the
-              original behaviour.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         yield from self._stream_events(
             f"/{self._api_version}/events/transfers/status",
@@ -2254,7 +2344,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_non_trading_activity_events(
@@ -2262,7 +2352,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_non_trading_activity_events(
@@ -2270,14 +2360,14 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_non_trading_activity_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for non trading activity events.
 
@@ -2285,15 +2375,18 @@ class BrokerClient(RESTClient):
         /v2beta1/events/activities) as the successor of this stream, with a richer
         schema that also covers trade activities.
 
+        Use ``contextlib.closing`` around the iterator if you may stop early.
+
         Args:
             filter: The arguments for filtering the events stream.
-            include_event_id: If True, yield ``StreamEvent`` objects that carry the SSE
-              event cursor to resume from instead of the bare event data strings, and
-              raise ``APIError`` on error responses. Defaults to False, which keeps the
-              original behaviour.
+            include_event_id: If True, yield ``StreamEvent`` objects that carry the
+              event ULID to resume from instead of the bare event data strings. It also
+              raises ``APIError`` on error responses, ``EventStreamError`` when the
+              server reports dropped events or a failure, and ``ValueError`` on an
+              event without a ULID. Defaults to False.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
         yield from self._stream_events(
             f"/{self._api_version}/events/nta",
@@ -2308,7 +2401,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator[str]: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_funding_status_events(
@@ -2316,7 +2409,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_funding_status_events(
@@ -2324,14 +2417,14 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_funding_status_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for funding status events.
 
@@ -2369,7 +2462,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[False] = False,
-    ) -> Iterator[str]: ...
+    ) -> Generator[str, None, None]: ...
 
     @overload
     def get_activity_events(
@@ -2377,7 +2470,7 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: Literal[True],
-    ) -> Iterator[StreamEvent]: ...
+    ) -> Generator[StreamEvent, None, None]: ...
 
     @overload
     def get_activity_events(
@@ -2385,14 +2478,14 @@ class BrokerClient(RESTClient):
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool,
-    ) -> Iterator[Union[str, StreamEvent]]: ...
+    ) -> Generator[Union[str, StreamEvent], None, None]: ...
 
     def get_activity_events(
         self,
         filter: Optional[GetEventsRequest] = None,
         *,
         include_event_id: bool = False,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Subscribes to SSE stream for account activity events.
 
@@ -2424,44 +2517,62 @@ class BrokerClient(RESTClient):
             "/v2beta1/events/activities", filter, include_event_id, strict=True
         )
 
+    def _event_api_version(self, api_version: Optional[str]) -> str:
+        """
+        Returns the API version an events call uses: ``api_version`` if given,
+        otherwise the client's.
+
+        Raises:
+            ValueError: If ``api_version`` is given and is not ``"v1"`` or ``"v2"``.
+        """
+        if api_version is None:
+            return self._api_version
+        if api_version not in _EVENT_API_VERSIONS:
+            raise ValueError(
+                f"api_version must be one of {', '.join(_EVENT_API_VERSIONS)}, "
+                f"got {api_version!r}"
+            )
+        return api_version
+
     def _stream_events(
         self,
         path: str,
         filter: Optional[GetEventsRequest],
         include_event_id: bool,
         strict: bool,
-    ) -> Iterator[Union[str, StreamEvent]]:
+    ) -> Generator[Union[str, StreamEvent], None, None]:
         """
         Opens an events SSE stream and yields its events.
 
         ``strict`` turns on handling that would change what existing calls send or
-        return, so it is only set where no caller can depend on the old behaviour:
-        calls that always failed before (trades from a ``v1`` client, whose endpoint
-        returns 404) and calls that opt in to something new (``include_event_id``,
-        an explicit ``api_version``). Under ``strict``:
+        return, so it is only set on calls that opt in to something new
+        (``include_event_id``, an explicit ``api_version``). Under ``strict``:
 
-        * on v2 endpoints, ULID cursors are renamed to the v2 param names, and a
+        * on endpoints other than v1, ULID cursors are renamed to the v2 param names, and a
           filter v2 cannot accept raises ``ValueError`` before anything is sent
           (see ``_to_v2_event_cursor_params``);
-        * an error status raises ``APIError`` instead of ending the stream silently.
+        * an error status raises ``APIError`` instead of ending the stream silently;
+        * a comment reporting dropped events or a server error raises
+          ``EventStreamError`` instead of being skipped.
 
-        Without ``strict`` the request and the results are exactly what they were
-        before these options existed.
+        Without ``strict`` the filter is sent as given and an error status ends the
+        stream without raising.
 
         Args:
             path: The endpoint path, including the API version (e.g. ``/v2/events/trades``).
             filter: The arguments for filtering the events stream.
-            include_event_id: If True, yield ``StreamEvent`` objects instead of the bare data.
+            include_event_id: If True, yield ``StreamEvent`` objects instead of the bare
+              data, and raise ``ValueError`` on an event that carries no ULID.
             strict: Apply the validation and error handling described above.
 
         Returns:
-            Iterator: Yields events as they arrive
+            Generator: Yields events as they arrive
         """
-        params = filter.to_request_fields() if filter else {}
-
-        version = path.split("/", 2)[1]
-        if strict and version in _V2_EVENT_VERSIONS:
-            params = self._to_v2_event_cursor_params(params)
+        # Only the v1 endpoints take ULIDs as ``since_ulid``/``until_ulid``.
+        if filter is not None and strict and not path.startswith("/v1/"):
+            params = self._to_v2_event_cursor_params(filter)
+        else:
+            params = filter.to_request_fields() if filter else {}
 
         response = self._session.get(
             url=self._base_url + path,
@@ -2470,34 +2581,42 @@ class BrokerClient(RESTClient):
             headers=self._get_sse_headers(),
         )
 
-        if strict:
-            try:
-                response.raise_for_status()
-            except HTTPError as http_error:
-                error = response.text
-                response.close()
-                raise APIError(error, http_error)
+        try:
+            if strict:
+                try:
+                    response.raise_for_status()
+                except HTTPError as http_error:
+                    raise APIError(response.text, http_error) from http_error
 
-        client = sseclient.SSEClient(response)
+            client = sseclient.SSEClient(
+                _EventStreamWatcher(response) if strict else response
+            )
 
-        for event in client.events():
-            if include_event_id:
-                yield StreamEvent(
-                    cursor=self._event_cursor(event.data, event.id),
-                    event=event.event,
-                    data=event.data,
-                )
-            else:
-                yield event.data
+            for event in client.events():
+                if not include_event_id:
+                    yield event.data
+                    continue
+
+                cursor = self._event_cursor(event.data)
+                if cursor is None:
+                    raise ValueError(
+                        f"{path} sent an event without a ULID (event_ulid, or a "
+                        f"string event_id on v2), so it has no cursor to resume "
+                        f"from: {event.data[:200]!r}"
+                    )
+                yield StreamEvent(cursor=cursor, data=event.data)
+        finally:
+            response.close()
 
     @staticmethod
-    def _event_cursor(data: str, sse_id: Optional[str]) -> Optional[str]:
+    def _event_cursor(data: str) -> Optional[str]:
         """
-        Returns the ULID to resume a stream from, for one event.
+        Returns the ULID to resume a stream from, for one event, or None if it has none.
 
-        Alpaca's documented frames carry the ULID in the JSON payload, not in the SSE
-        ``id`` field: ``event_ulid`` on v1 streams, and ``event_id`` (a ULID string) on
-        v2 streams. Integer ``event_id`` values are legacy ids, not cursors.
+        Alpaca's event payloads always carry their ULID (the events service does not
+        send an event without one): ``event_ulid`` on v1 streams, and ``event_id`` (a
+        ULID string) on v2 streams. Integer ``event_id`` values are legacy ids, not
+        cursors. The SSE ``id`` field is not used: the service never sends it.
         """
         try:
             payload = json.loads(data)
@@ -2510,25 +2629,35 @@ class BrokerClient(RESTClient):
                 if isinstance(value, str) and value:
                     return value
 
-        return sse_id or None
+        return None
 
     @staticmethod
-    def _to_v2_event_cursor_params(params: dict) -> dict:
+    def _to_v2_event_cursor_params(request: GetEventsRequest) -> dict:
         """
         Renames ULID cursor params to the names the v2 events endpoints expect.
 
         The v1 endpoints take event ULIDs as ``since_ulid``/``until_ulid`` (and
-        deprecated integer ids as ``since_id``/``until_id``). The v2 endpoints, and
-        their original ``v2beta1`` name, take ULIDs as ``since_id``/``until_id`` and
-        have no ``*_ulid`` params, so callers keep using ``since_ulid``/``until_ulid``
+        deprecated integer ids as ``since_id``/``until_id``). Later versions (``v2``,
+        ``v2beta1``) take ULIDs as ``since_id``/``until_id`` and have no ``*_ulid``
+        params, so callers keep using ``since_ulid``/``until_ulid``
         and this maps them. Only used on strict paths (see ``_stream_events``).
 
         Raises:
-            ValueError: If integer ``since_id``/``until_id`` are set (v2 only accepts
-              ULIDs), or a date and a ULID are set for the same bound (v2 does not
-              accept both).
+            ValueError: If ``id`` or an integer ``since_id``/``until_id`` is set, a
+              bound is blank, a date and a ULID are set for the same bound, or an
+              end bound is set without its corresponding start bound.
         """
-        params = dict(params)
+        if request.id is not None:
+            raise ValueError("id is not supported by v2 events endpoints.")
+
+        # Serialization omits empty strings, which would silently remove a bound.
+        for field in ("since", "until", "since_ulid", "until_ulid"):
+            value = getattr(request, field)
+            if isinstance(value, str) and not value.strip():
+                raise ValueError(f"{field} cannot be blank on v2 events endpoints.")
+
+        requested = request.to_request_fields()
+        params = requested.copy()
 
         for bound in ("since", "until"):
             id_key = f"{bound}_id"
@@ -2548,6 +2677,12 @@ class BrokerClient(RESTClient):
 
             if ulid_key in params:
                 params[id_key] = params.pop(ulid_key)
+
+        for start, end in (("since", "until"), ("since_ulid", "until_ulid")):
+            if end in requested and start not in requested:
+                raise ValueError(
+                    f"{end} requires {start} on v2 events endpoints. Set {start} too."
+                )
 
         return params
 
@@ -2569,7 +2704,7 @@ class BrokerClient(RESTClient):
         """
         Create a new portfolio.
 
-        ref. https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+        ref. https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
 
         Args:
             portfolio_request (CreatePortfolioRequest): The details required to create a new portfolio.
@@ -2594,7 +2729,7 @@ class BrokerClient(RESTClient):
         """
         Retrieves all portfolios based on the filter provided.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-portfolios
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-portfolios
 
         Args:
             filter (Optional[GetPortfoliosRequest]): Filter criteria to narrow down portfolio list.
@@ -2644,7 +2779,7 @@ class BrokerClient(RESTClient):
         If weights or conditions are changed, all subscribed accounts will be evaluated for rebalancing at the next opportunity (normal market hours).
         If a cooldown is active on the portfolio, the rebalancing will occur after the cooldown expired.
 
-        ref. https://docs.alpaca.markets/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
+        ref. https://docs.alpaca.markets/us/reference/patch-v1-rebalancing-portfolios-portfolio_id-1
 
         Args:
             portfolio_id (Union[UUID, str]): The ID of the portfolio to be updated.
@@ -2671,7 +2806,7 @@ class BrokerClient(RESTClient):
         Only permitted if there are no active subscriptions to this portfolio and this portfolio is not a listed in the weights of any active portfolios.
         Inactive portfolios cannot be linked in new subscriptions or added as weights to new portfolios.
 
-        ref. https://docs.alpaca.markets/reference/delete-v1-rebalancing-portfolios-portfolio_id-1
+        ref. https://docs.alpaca.markets/us/reference/delete-v1-rebalancing-portfolios-portfolio_id-1
 
         Args:
             portfolio_id (Union[UUID, str]): The ID of the portfolio to be inactivated.
@@ -2720,7 +2855,7 @@ class BrokerClient(RESTClient):
         """
         Retrieves subscriptions based on the filter provided.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
 
         Args:
             filter (Optional[GetSubscriptionsRequest]): Filter criteria to narrow down subscription list.
@@ -2776,7 +2911,7 @@ class BrokerClient(RESTClient):
 
         Retrieves all subscriptions based on the filter provided.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-subscriptions-1
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-subscriptions-1
 
         Args:
             filter (Optional[GetSubscriptionsRequest]): Filter criteria to narrow down subscription list.
@@ -2869,7 +3004,7 @@ class BrokerClient(RESTClient):
         """
         Get rebalancing runs.
 
-        ref. https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+        ref. https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
 
         Args:
             filter (Optional[GetRunsRequest]): Filter criteria to narrow down run list.

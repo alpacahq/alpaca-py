@@ -8,7 +8,7 @@ The market data API allows you to access both live and historical data for equit
 Over 5 years of historical data is available for thousands of equity and cryptocurrency symbols.
 Various data types are available such as bars/candles (OHLCV), trade data (price and sales), and quote data. For
 crypto, there is also orderbook data. For more information on the data types available,
-please look at the `API reference <https://alpaca.markets/docs/about-market-data-api/>`_.
+please look at the `API reference <https://docs.alpaca.markets/us/docs/about-market-data-api>`_.
 
 
 Subscription Plans
@@ -239,10 +239,16 @@ Finally, you will need to call the ``run`` method to start receiving data.
     wss_client.run()
 
 
-.. note::
+.. _websocket-params:
 
-    ``websocket_params`` is forwarded to ``websockets.connect()`` (requires ``websockets >= 15.0``).
-    Environment proxies are honored by default (pass ``proxy=None`` to disable), and legacy
-    ``extra_headers`` is translated to ``additional_headers`` automatically. When migrating from
-    legacy ``websockets`` (< 14), remove ``read_limit``, replace ``create_protocol`` with
-    ``create_connection``, and note that ``write_limit`` now defaults to 32 KiB instead of 64 KiB.
+WebSocket parameters
+^^^^^^^^^^^^^^^^^^^^
+
+``websocket_params`` is forwarded to ``websockets.connect()`` (requires ``websockets >= 15.0``).
+Environment proxies are honored by default (pass ``proxy=None`` to disable), and legacy
+``extra_headers`` is translated to ``additional_headers`` automatically. Header names are matched
+case-insensitively and each header is sent once: a header in ``additional_headers`` replaces the
+same header in ``extra_headers``, and the SDK's own ``User-Agent`` (plus ``Content-Type`` for
+market data streams) always takes precedence. When migrating from legacy ``websockets`` (< 14),
+remove ``read_limit``, replace ``create_protocol`` with ``create_connection``, and note that
+``write_limit`` now defaults to 32 KiB instead of 64 KiB.

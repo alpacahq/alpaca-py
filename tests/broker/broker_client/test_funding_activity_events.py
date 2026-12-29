@@ -127,7 +127,6 @@ def test_yields_stream_events_with_cursor(
 
     assert all(isinstance(e, StreamEvent) for e in events)
     assert [e.cursor for e in events] == [ULID_1, ULID_2]
-    assert [e.event for e in events] == ["message", "message"]
     assert [json.loads(e.data)["event_id"] for e in events] == [ULID_1, ULID_2]
 
 

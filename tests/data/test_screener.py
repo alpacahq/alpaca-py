@@ -1,4 +1,5 @@
 from alpaca.common.enums import BaseURL
+from alpaca.data.enums import MostActivesBy
 from alpaca.data.historical.screener import ScreenerClient
 from alpaca.data.models.screener import MostActives, Movers
 from alpaca.data.requests import MarketMoversRequest, MostActivesRequest
@@ -210,3 +211,22 @@ def test_get_most_actives(reqmock, screener_client: ScreenerClient):
     most_actives = screener_client.get_most_actives(MostActivesRequest(top=num_movers))
     assert isinstance(most_actives, MostActives)
     assert len(most_actives.most_actives) == num_movers
+
+
+def test_most_actives_request_default_by_is_enum():
+    req = MostActivesRequest()
+    assert isinstance(req.by, MostActivesBy)
+    assert req.by is MostActivesBy.VOLUME
+    assert req.by.name == "VOLUME"
+    assert req.by.value == "volume"
+    assert req.to_request_fields() == {"top": 10, "by": MostActivesBy.VOLUME}
+    assert req.model_dump(mode="json") == {"top": 10, "by": "volume"}
+
+
+def test_most_actives_request_explicit_by_values():
+    req_from_enum = MostActivesRequest(top=5, by=MostActivesBy.TRADES)
+    assert req_from_enum.by is MostActivesBy.TRADES
+
+    req_from_str = MostActivesRequest(top=5, by="trades")
+    assert isinstance(req_from_str.by, MostActivesBy)
+    assert req_from_str.by is MostActivesBy.TRADES

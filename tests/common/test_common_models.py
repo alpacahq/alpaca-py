@@ -515,6 +515,13 @@ def test_close_position_request_with_percentage():
     assert close_position_request.percentage == "0.5"
 
 
+@pytest.mark.parametrize("field", ["qty", "percentage"])
+@pytest.mark.parametrize("value", ["", "  "])
+def test_close_position_request_rejects_blank_size(field, value):
+    with pytest.raises(ValueError, match=f"{field} must not be blank"):
+        ClosePositionRequest(**{field: value})
+
+
 def test_close_position_request_with_qty_and_percentage():
     with pytest.raises(ValueError) as e:
         ClosePositionRequest(qty="100", percentage="0.5")

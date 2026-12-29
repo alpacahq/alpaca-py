@@ -37,6 +37,15 @@ class ClosePositionRequest(NonEmptyRequest):
     qty: Optional[str] = None
     percentage: Optional[str] = None
 
+    @field_validator("qty", "percentage")
+    @classmethod
+    def _reject_blank_size(
+        cls, value: Optional[str], info: ValidationInfo
+    ) -> Optional[str]:
+        if value is not None and not value.strip():
+            raise ValueError(f"{info.field_name} must not be blank")
+        return value
+
     @model_validator(mode="before")
     def root_validator(cls, values: dict) -> dict:
         qty = values.get("qty", None)

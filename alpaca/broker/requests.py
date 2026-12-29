@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Self, Union
 from uuid import UUID
 
 from pydantic import Field, field_serializer, field_validator, model_validator
@@ -513,27 +513,23 @@ class GetTradeDocumentsRequest(NonEmptyRequest):
     end: Optional[Union[date, str]] = None
     type: Optional[TradeDocumentType] = None
 
-    def __init__(self, **data) -> None:
-        if "start" in data and isinstance(data["start"], str):
-            data["start"] = date.fromisoformat(data["start"])
+    @field_validator("start", "end", mode="after")
+    @classmethod
+    def _parse_date(cls, value: Optional[Union[date, str]]) -> Optional[date]:
+        if isinstance(value, str):
+            return date.fromisoformat(value)
+        return value
 
-        if "end" in data and isinstance(data["end"], str):
-            data["end"] = date.fromisoformat(data["end"])
-
-        super().__init__(**data)
-
-    @model_validator(mode="before")
-    def root_validator(cls, values: dict) -> dict:
+    @model_validator(mode="after")
+    def _validate_date_range(self) -> Self:
         if (
-            "start" in values
-            and values["start"] is not None
-            and "end" in values
-            and values["end"] is not None
-            and values["start"] > values["end"]
+            isinstance(self.start, date)
+            and isinstance(self.end, date)
+            and self.start > self.end
         ):
             raise ValueError("start must not be after end!!")
 
-        return values
+        return self
 
 
 class UploadDocumentRequest(NonEmptyRequest):

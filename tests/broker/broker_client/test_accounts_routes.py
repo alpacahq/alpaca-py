@@ -5,6 +5,7 @@ Represents tests for all the Account related functions in BrokerClient
 from uuid import UUID
 
 import pytest
+from pydantic import ValidationError
 
 from alpaca.broker.client import BrokerClient
 from alpaca.broker.enums import AccountEntities, AccountSubType, AccountType
@@ -50,6 +51,25 @@ def test_create_account_request_requires_each_disclosure(missing_field: str):
             disclosures=disclosures,
             identity=factory.create_dummy_identity(),
         )
+
+
+@pytest.mark.parametrize("omit", [True, False])
+@pytest.mark.parametrize("model", ["identity", "disclosures"])
+def test_create_account_request_missing_model(model: str, omit: bool):
+    fields = dict(
+        agreements=factory.create_dummy_agreements(),
+        contact=factory.create_dummy_contact(),
+        disclosures=factory.create_dummy_disclosures(),
+        identity=factory.create_dummy_identity(),
+    )
+    if omit:
+        del fields[model]
+    else:
+        fields[model] = None
+
+    with pytest.raises(ValidationError) as exc:
+        CreateAccountRequest(**fields)
+    assert [e["loc"] for e in exc.value.errors()] == [(model,)]
 
 
 def test_create_account(reqmock, client: BrokerClient):

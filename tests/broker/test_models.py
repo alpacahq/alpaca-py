@@ -442,6 +442,36 @@ def test_negative_transfer_amount():
     assert "You must provide an amount > 0." in str(e.value)
 
 
+@pytest.mark.parametrize(
+    "amount",
+    ["NaN", "nan", "-NaN", "inf", "+inf", "-inf", "Infinity", "-Infinity", " inf "],
+)
+def test_non_finite_ach_transfer_amount(amount: str):
+    with pytest.raises(ValueError) as e:
+        CreateACHTransferRequest(
+            relationship_id=uuid4(),
+            amount=amount,
+            direction=TransferDirection.INCOMING,
+        )
+
+    assert "You must provide a finite amount > 0." in str(e.value)
+
+
+@pytest.mark.parametrize(
+    "amount",
+    ["NaN", "nan", "inf", "+inf", "-inf", "Infinity"],
+)
+def test_non_finite_bank_transfer_amount(amount: str):
+    with pytest.raises(ValueError) as e:
+        CreateBankTransferRequest(
+            bank_id=uuid4(),
+            amount=amount,
+            direction=TransferDirection.INCOMING,
+        )
+
+    assert "You must provide a finite amount > 0." in str(e.value)
+
+
 def test_ach_transfer_with_wire_transfer_type():
     with pytest.raises(ValueError) as e:
         CreateACHTransferRequest(

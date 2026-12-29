@@ -1,4 +1,5 @@
 import json
+from functools import cached_property
 
 
 class APIError(Exception):
@@ -12,25 +13,28 @@ class APIError(Exception):
         self._error = error
         self._http_error = http_error
 
+    @cached_property
     def _error_payload(self):
-        if not isinstance(self._error, str):
+        if isinstance(self._error, dict):
+            return self._error
+        if not isinstance(self._error, (str, bytes, bytearray)):
             return None
         try:
             payload = json.loads(self._error)
-        except json.JSONDecodeError:
+        except ValueError:
             return None
         return payload if isinstance(payload, dict) else None
 
     @property
     def code(self):
-        payload = self._error_payload()
+        payload = self._error_payload
         if payload is None:
             return None
         return payload.get("code")
 
     @property
     def message(self):
-        payload = self._error_payload()
+        payload = self._error_payload
         if payload is None:
             if isinstance(self._error, str):
                 return self._error

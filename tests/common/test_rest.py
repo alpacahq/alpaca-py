@@ -105,10 +105,26 @@ def test_request_raises_after_exhausting_retries(
     assert reqmock.call_count == DEFAULT_RETRY_ATTEMPTS + 1
 
 
-def test_api_error_non_json_body_does_not_raise_on_code_or_message():
-    error = APIError("<html><body>502 Bad Gateway</body></html>")
-    assert error.code is None
-    assert error.message == "<html><body>502 Bad Gateway</body></html>"
+@pytest.mark.parametrize(
+    "body, expected_code, expected_message",
+    [
+        ('{"code": 123, "message": "error"}', 123, "error"),
+        ('{"message": "error"}', None, "error"),
+        ('{"code": 123}', 123, None),
+        ("<html>502 Bad Gateway</html>", None, "<html>502 Bad Gateway</html>"),
+        ("Bad Gateway", None, "Bad Gateway"),
+        ("", None, ""),
+        ("null", None, "null"),
+        ("[]", None, "[]"),
+        ({"code": 123, "message": "error"}, 123, "error"),
+        (b'{"code": 123, "message": "error"}', 123, "error"),
+        (bytearray(b'{"code": 123, "message": "error"}'), 123, "error"),
+    ],
+)
+def test_api_error_accessors(body, expected_code, expected_message):
+    error = APIError(body)
+    assert error.code == expected_code
+    assert error.message == expected_message
 
 
 def test_api_error_gateway_html_via_client(

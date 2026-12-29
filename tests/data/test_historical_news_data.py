@@ -162,3 +162,34 @@ def test_get_news_empty_df(reqmock, news_client: NewsClient):
     assert isinstance(newsset, NewsSet)
     assert newsset["news"] == []
     assert newsset.df.empty
+
+
+def test_news_set_none_raw_data():
+    newsset = NewsSet(None)
+
+    assert newsset.data == {"news": []}
+    assert newsset["news"] == []
+    assert newsset.df.empty
+    assert newsset.next_page_token is None
+    assert "next_page_token" not in newsset.model_dump()
+
+
+def test_news_set_null_news_list():
+    newsset = NewsSet({"news": None})
+
+    assert newsset.data == {"news": []}
+    assert newsset["news"] == []
+    assert newsset.df.empty
+    assert newsset.next_page_token is None
+    assert "next_page_token" not in newsset.model_dump()
+
+    paged = NewsSet({"news": None, "next_page_token": "p1"})
+    assert paged["news"] == []
+    assert paged.next_page_token == "p1"
+    assert paged.model_dump()["next_page_token"] == "p1"
+
+    last_page = NewsSet({"news": None, "next_page_token": None})
+    assert last_page["news"] == []
+    dumped = last_page.model_dump()
+    assert "next_page_token" in dumped
+    assert dumped["next_page_token"] is None

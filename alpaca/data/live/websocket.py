@@ -1,6 +1,7 @@
 import asyncio
 import inspect
 import logging
+import math
 import threading
 from collections import defaultdict
 from enum import Enum
@@ -120,8 +121,12 @@ class DataStream:
         self._ws = None
         self._running = False
         self._loop = None
-        if data_timeout is not None and data_timeout <= 0:
-            raise ValueError("data_timeout must be a positive number of seconds")
+        if data_timeout is not None and (
+            isinstance(data_timeout, bool)
+            or not math.isfinite(data_timeout)
+            or data_timeout <= 0
+        ):
+            raise ValueError("data_timeout must be a positive finite number of seconds")
         self._raw_data = raw_data
         self._data_timeout = data_timeout
         self._data_received = False

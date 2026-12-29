@@ -1,6 +1,9 @@
+from datetime import date, datetime
 from typing import List
 
+import pandas as pd
 import pytest
+from pydantic import ValidationError
 
 from alpaca.common.enums import BaseURL
 from alpaca.trading.client import TradingClient
@@ -128,3 +131,57 @@ def test_get_announcement_by_id_is_deprecated(reqmock, trading_client: TradingCl
 
     assert caught[0].filename == __file__
     assert isinstance(response, CorporateActionAnnouncement)
+
+
+@pytest.mark.parametrize("missing, given", [("since", "until"), ("until", "since")])
+def test_announcements_request_reports_missing_date(missing: str, given: str):
+    dates = {given: "2021-01-01"}
+
+    with pytest.raises(ValidationError) as e:
+        GetCorporateAnnouncementsRequest(ca_types=["dividend"], **dates)
+    assert [(error["loc"], error["type"]) for error in e.value.errors()] == [
+        ((missing,), "missing")
+    ]
+
+    with pytest.raises(ValidationError) as e:
+        GetCorporateAnnouncementsRequest(
+            ca_types=["dividend"], **dates, **{missing: None}
+        )
+    assert [error["loc"] for error in e.value.errors()] == [(missing,)]
+
+
+@pytest.mark.parametrize("to_input", [str, date.fromisoformat, datetime.fromisoformat])
+def test_announcements_request_date_range_limit(to_input):
+    # 2021-01-01 to 2021-04-01 is 31 + 28 + 31 = 90 days
+    request = GetCorporateAnnouncementsRequest(
+        ca_types=["dividend"],
+        since=to_input("2021-01-01"),
+        until=to_input("2021-04-01"),
+    )
+    assert request.since == date(2021, 1, 1)
+    assert request.until == date(2021, 4, 1)
+
+    with pytest.raises(ValidationError, match="limited to 90 days"):
+        GetCorporateAnnouncementsRequest(
+            ca_types=["dividend"],
+            since=to_input("2021-01-01"),
+            until=to_input("2021-04-02"),
+        )
+
+
+def test_announcements_request_accepts_pandas_timestamps():
+    request = GetCorporateAnnouncementsRequest(
+        ca_types=["dividend"],
+        since=pd.Timestamp("2021-01-01"),
+        until=pd.Timestamp("2021-02-01"),
+    )
+    assert (request.since, request.until) == (date(2021, 1, 1), date(2021, 2, 1))
+
+
+def test_announcements_request_checks_date_range_on_assignment():
+    request = GetCorporateAnnouncementsRequest(
+        ca_types=["dividend"], since="2021-01-01", until="2021-02-01"
+    )
+    with pytest.raises(ValidationError, match="limited to 90 days"):
+        request.until = date(2021, 4, 2)
+    assert request.until == date(2021, 2, 1)

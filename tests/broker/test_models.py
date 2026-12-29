@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import List, Optional, Union, get_args, get_type_hints
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from alpaca.broker.models.accounts import _TrustedStreetAddressSchema
 from alpaca.broker.requests import (
@@ -45,6 +45,12 @@ from alpaca.broker.requests import (
     CreateBankTransferRequest,
     BatchJournalRequestEntry,
     CreateOptionExerciseRequest,
+    LimitOrderRequest,
+    MarketOrderRequest,
+    OrderRequest,
+    StopLimitOrderRequest,
+    StopOrderRequest,
+    TrailingStopOrderRequest,
     TransferIRA,
 )
 from alpaca.broker.enums import (
@@ -58,14 +64,24 @@ from alpaca.broker.enums import (
     JournalStatus,
 )
 from alpaca.broker.models.funding import BankAdditionalFields
+from alpaca.common.enums import SupportedCurrencies
 from alpaca.trading.enums import (
     ActivityCategory,
     ActivityType,
     AssetClass,
     AssetStatus,
     CalendarDateType,
+    OrderSide,
+    TimeInForce,
 )
-from alpaca.trading.requests import GetCalendarRequest
+from alpaca.trading.requests import (
+    GetCalendarRequest,
+    LimitOrderRequest as BaseLimitOrderRequest,
+    MarketOrderRequest as BaseMarketOrderRequest,
+    StopLimitOrderRequest as BaseStopLimitOrderRequest,
+    StopOrderRequest as BaseStopOrderRequest,
+    TrailingStopOrderRequest as BaseTrailingStopOrderRequest,
+)
 from tests.broker.factories import (
     create_dummy_agreements,
     create_dummy_contact,
@@ -1259,3 +1275,139 @@ def test_transfer_keeps_ira_details():
 
     assert transfer.ira.fed_withholding_pct == "10.25"
     assert transfer.ira.tax_year == "2024"
+
+
+@pytest.mark.parametrize(
+    ("broker_cls", "trading_cls"),
+    [
+        (MarketOrderRequest, BaseMarketOrderRequest),
+        (LimitOrderRequest, BaseLimitOrderRequest),
+        (StopOrderRequest, BaseStopOrderRequest),
+        (StopLimitOrderRequest, BaseStopLimitOrderRequest),
+        (TrailingStopOrderRequest, BaseTrailingStopOrderRequest),
+    ],
+)
+def test_broker_order_request_subclasses_inherit_broker_and_trading_bases(
+    broker_cls, trading_cls
+):
+    assert issubclass(broker_cls, OrderRequest)
+    assert issubclass(broker_cls, trading_cls)
+
+
+@pytest.mark.parametrize("currency", [SupportedCurrencies.EUR, "EUR"])
+def test_broker_market_order_request_preserves_local_currency(currency):
+    req = MarketOrderRequest(
+        symbol="AAPL",
+        qty=1,
+        side=OrderSide.BUY,
+        time_in_force=TimeInForce.DAY,
+        commission=1.25,
+        currency=currency,
+    )
+
+    assert isinstance(req, OrderRequest)
+    assert req.currency == SupportedCurrencies.EUR
+    fields = req.to_request_fields()
+    assert fields["currency"] == SupportedCurrencies.EUR
+    assert fields["commission"] == 1.25
+
+
+def test_broker_market_order_request_rejects_invalid_currency_and_unsupported_price():
+    with pytest.raises(ValidationError):
+        MarketOrderRequest(
+            symbol="AAPL",
+            qty=1,
+            side=OrderSide.BUY,
+            time_in_force=TimeInForce.DAY,
+            currency="INVALID",
+        )
+
+    with pytest.raises(ValidationError, match="limit_price is not supported"):
+        MarketOrderRequest(
+            symbol="AAPL",
+            qty=1,
+            side=OrderSide.BUY,
+            time_in_force=TimeInForce.DAY,
+            limit_price=100.0,
+        )
+
+
+@pytest.mark.parametrize(
+    ("order_cls", "extra_kwargs"),
+    [
+        (LimitOrderRequest, {"limit_price": 100.0}),
+        (StopOrderRequest, {"stop_price": 100.0}),
+        (StopLimitOrderRequest, {"stop_price": 100.0, "limit_price": 105.0}),
+        (TrailingStopOrderRequest, {"trail_price": 2.0}),
+    ],
+)
+@pytest.mark.parametrize("currency", [SupportedCurrencies.EUR, "EUR"])
+def test_broker_non_market_order_requests_reject_local_currency(
+    order_cls, extra_kwargs, currency
+):
+    with pytest.raises(
+        ValidationError,
+        match="Order type must be OrderType.MARKET if the order is in a local currency.",
+    ):
+        order_cls(
+            symbol="AAPL",
+            qty=1,
+            side=OrderSide.BUY,
+            time_in_force=TimeInForce.DAY,
+            currency=currency,
+            **extra_kwargs,
+        )
+
+
+@pytest.mark.parametrize(
+    ("order_cls", "extra_kwargs"),
+    [
+        (MarketOrderRequest, {}),
+        (LimitOrderRequest, {"limit_price": 100.0}),
+        (StopOrderRequest, {"stop_price": 100.0}),
+        (StopLimitOrderRequest, {"stop_price": 100.0, "limit_price": 105.0}),
+        (TrailingStopOrderRequest, {"trail_price": 2.0}),
+    ],
+)
+def test_broker_order_requests_allow_usd_none_and_assignment(order_cls, extra_kwargs):
+    usd_req = order_cls(
+        symbol="AAPL",
+        qty=1,
+        side=OrderSide.BUY,
+        time_in_force=TimeInForce.DAY,
+        currency=SupportedCurrencies.USD,
+        **extra_kwargs,
+    )
+    assert usd_req.currency == SupportedCurrencies.USD
+    assert usd_req.to_request_fields()["currency"] == SupportedCurrencies.USD
+
+    none_req = order_cls(
+        symbol="AAPL",
+        qty=1,
+        side=OrderSide.BUY,
+        time_in_force=TimeInForce.DAY,
+        currency=None,
+        **extra_kwargs,
+    )
+    assert none_req.currency is None
+    assert "currency" not in none_req.to_request_fields()
+
+    default_req = order_cls(
+        symbol="AAPL",
+        qty=1,
+        side=OrderSide.BUY,
+        time_in_force=TimeInForce.DAY,
+        **extra_kwargs,
+    )
+    assert default_req.currency is None
+    assert "currency" not in default_req.to_request_fields()
+
+    default_req.qty = 2
+    assert default_req.qty == 2
+
+    if order_cls is not MarketOrderRequest:
+        with pytest.raises(
+            ValidationError,
+            match="Order type must be OrderType.MARKET if the order is in a local currency.",
+        ):
+            default_req.currency = SupportedCurrencies.EUR

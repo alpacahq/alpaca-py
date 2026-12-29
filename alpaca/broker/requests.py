@@ -799,6 +799,7 @@ class OrderRequest(BaseOrderRequest):
         take_profit (Optional[TakeProfitRequest]): For orders with multiple legs, an order to exit a profitable trade.
         stop_loss (Optional[StopLossRequest]): For orders with multiple legs, an order to exit a losing trade.
         commission (Optional[float]): The dollar value commission you want to charge the end user.
+        currency (Optional[SupportedCurrencies]): The currency the order will be traded in. Defaults to USD when omitted.
     """
 
     commission: Optional[float] = None
@@ -812,19 +813,20 @@ class OrderRequest(BaseOrderRequest):
         Order type must always be market if currency is not USD.
         See https://docs.alpaca.markets/us/docs/local-currency-trading-lct#submit-order
         """
-        if (
-            values.get("type") != OrderType.MARKET
-            and "currency" in values
-            and values.get("currency", SupportedCurrencies.USD)
-            != SupportedCurrencies.USD
-        ):
-            raise ValueError(
-                "Order type must be OrderType.MARKET if the order is in a local currency."
-            )
+        if isinstance(values, dict):
+            currency = values.get("currency")
+            if (
+                values.get("type") != OrderType.MARKET
+                and currency is not None
+                and currency != SupportedCurrencies.USD
+            ):
+                raise ValueError(
+                    "Order type must be OrderType.MARKET if the order is in a local currency."
+                )
         return values
 
 
-class MarketOrderRequest(BaseMarketOrderRequest):
+class MarketOrderRequest(BaseMarketOrderRequest, OrderRequest):
     """
     See base alpaca.trading.requests.MarketOrderRequest model for more information.
 
@@ -842,12 +844,11 @@ class MarketOrderRequest(BaseMarketOrderRequest):
         take_profit (Optional[TakeProfitRequest]): For orders with multiple legs, an order to exit a profitable trade.
         stop_loss (Optional[StopLossRequest]): For orders with multiple legs, an order to exit a losing trade.
         commission (Optional[float]): The dollar value commission you want to charge the end user.
+        currency (Optional[SupportedCurrencies]): The currency the order will be traded in. Defaults to USD when omitted.
     """
 
-    commission: Optional[float] = None
 
-
-class LimitOrderRequest(BaseLimitOrderRequest):
+class LimitOrderRequest(BaseLimitOrderRequest, OrderRequest):
     """
     See base alpaca.trading.requests.LimitOrderRequest model for more information.
 
@@ -866,12 +867,11 @@ class LimitOrderRequest(BaseLimitOrderRequest):
         stop_loss (Optional[StopLossRequest]): For orders with multiple legs, an order to exit a losing trade.
         limit_price (float): The worst fill price for a limit or stop limit order.
         commission (Optional[float]): The dollar value commission you want to charge the end user.
+        currency (Optional[SupportedCurrencies]): The currency the order will be traded in. Defaults to USD when omitted.
     """
 
-    commission: Optional[float] = None
 
-
-class StopOrderRequest(BaseStopOrderRequest):
+class StopOrderRequest(BaseStopOrderRequest, OrderRequest):
     """
     See base alpaca.trading.requests.StopOrderRequest model for more information.
 
@@ -891,12 +891,11 @@ class StopOrderRequest(BaseStopOrderRequest):
         stop_price (float): The price at which the stop order is converted to a market order or a stop limit
             order is converted to a limit order.
         commission (Optional[float]): The dollar value commission you want to charge the end user.
+        currency (Optional[SupportedCurrencies]): The currency the order will be traded in. Defaults to USD when omitted.
     """
 
-    commission: Optional[float] = None
 
-
-class StopLimitOrderRequest(BaseStopLimitOrderRequest):
+class StopLimitOrderRequest(BaseStopLimitOrderRequest, OrderRequest):
     """
     See base alpaca.trading.requests.StopLimitOrderRequest model for more information.
 
@@ -916,13 +915,12 @@ class StopLimitOrderRequest(BaseStopLimitOrderRequest):
         stop_price (float): The price at which the stop order is converted to a market order or a stop limit
             order is converted to a limit order.
         limit_price (float): The worst fill price for a limit or stop limit order.
-        commission (Optional[float]): The dollar value commission you want to charge the end user
+        commission (Optional[float]): The dollar value commission you want to charge the end user.
+        currency (Optional[SupportedCurrencies]): The currency the order will be traded in. Defaults to USD when omitted.
     """
 
-    commission: Optional[float] = None
 
-
-class TrailingStopOrderRequest(BaseTrailingStopOrderRequest):
+class TrailingStopOrderRequest(BaseTrailingStopOrderRequest, OrderRequest):
     """
     See base alpaca.trading.requests.TrailingStopOrderRequest model for more information.
 
@@ -942,9 +940,8 @@ class TrailingStopOrderRequest(BaseTrailingStopOrderRequest):
         trail_price (Optional[float]): The absolute price difference by which the trailing stop will trail.
         trail_percent (Optional[float]): The percent price difference by which the trailing stop will trail.
         commission (Optional[float]): The dollar value commission you want to charge the end user.
+        currency (Optional[SupportedCurrencies]): The currency the order will be traded in. Defaults to USD when omitted.
     """
-
-    commission: Optional[float] = None
 
 
 # ############################## Journals ################################# #

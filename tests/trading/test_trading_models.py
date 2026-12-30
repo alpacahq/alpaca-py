@@ -2,6 +2,7 @@ import uuid
 import warnings
 
 import pytest
+from pydantic import ValidationError
 
 from alpaca.trading.enums import (
     OrderClass,
@@ -18,6 +19,7 @@ from alpaca.trading.requests import (
     LimitOrderRequest,
     MarketOrderRequest,
     OptionLegRequest,
+    ReplaceOrderRequest,
     StopLossRequest,
     StopLimitOrderRequest,
     StopOrderRequest,
@@ -46,6 +48,37 @@ def test_has_qty_or_notional_but_not_both():
         )
 
     assert "Both qty and notional can not be set." in str(e.value)
+
+
+@pytest.mark.parametrize(
+    "request_type, fields, invalid_field",
+    [
+        (
+            MarketOrderRequest,
+            {"symbol": "SPY", "side": "buy", "time_in_force": "day"},
+            "qty",
+        ),
+        (
+            LimitOrderRequest,
+            {"symbol": "SPY", "side": "buy", "time_in_force": "day", "qty": 1},
+            "limit_price",
+        ),
+        (ReplaceOrderRequest, {}, "limit_price"),
+        (TakeProfitRequest, {}, "limit_price"),
+        (StopLossRequest, {}, "stop_price"),
+        (
+            OptionLegRequest,
+            {"symbol": "SPY250117C00500000", "side": "buy"},
+            "ratio_qty",
+        ),
+    ],
+)
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), "-Infinity"])
+def test_order_fields_must_be_finite(request_type, fields, invalid_field, value):
+    with pytest.raises(ValidationError) as exc:
+        request_type(**fields, **{invalid_field: value})
+
+    assert exc.value.errors()[0]["loc"] == (invalid_field,)
 
 
 def test_notional_works():

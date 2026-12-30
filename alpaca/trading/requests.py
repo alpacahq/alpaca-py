@@ -159,7 +159,7 @@ class GetAssetsRequest(NonEmptyRequest):
     attributes: Optional[str] = None
 
 
-class TakeProfitRequest(NonEmptyRequest):
+class TakeProfitRequest(NonEmptyRequest, allow_inf_nan=False):
     """
     Used for providing take profit details for a bracket order.
 
@@ -170,7 +170,7 @@ class TakeProfitRequest(NonEmptyRequest):
     limit_price: float
 
 
-class StopLossRequest(NonEmptyRequest):
+class StopLossRequest(NonEmptyRequest, allow_inf_nan=False):
     """
     Used for providing stop loss details for a bracket order.
 
@@ -184,7 +184,7 @@ class StopLossRequest(NonEmptyRequest):
     limit_price: Optional[float] = None
 
 
-class OptionLegRequest(NonEmptyRequest):
+class OptionLegRequest(NonEmptyRequest, allow_inf_nan=False):
     """
     Used for providing details for a leg of a multi-leg order.
 
@@ -315,8 +315,8 @@ def _reject_non_positive(value: Any, field_name: str) -> None:
         raise ValueError(f"{field_name} must be greater than 0")
 
 
-class ReplaceOrderRequest(NonEmptyRequest):
-    """Contains data for submitting a request to replace an order.
+class ReplaceOrderRequest(NonEmptyRequest, allow_inf_nan=False):
+    """Contains data for submitting a request to replace an order. Numeric fields must be finite.
 
     Attributes:
         qty (Optional[int]): Number of shares to trade
@@ -360,9 +360,10 @@ class CancelOrderResponse(ModelWithID):
     body: Optional[Dict[str, Any]] = None
 
 
-class OrderRequest(NonEmptyRequest):
+class OrderRequest(NonEmptyRequest, allow_inf_nan=False):
     """A base class for requests for creating an order. You probably shouldn't directly use
     this class when submitting an order. Instead, use one of the order type specific classes.
+    Numeric order fields, including those on individual legs, must be finite.
 
     Attributes:
         symbol (str): The symbol identifier for the asset being traded. Required for all order classes other than

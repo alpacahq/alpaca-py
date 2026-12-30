@@ -686,7 +686,7 @@ class TradingClient(RESTClient):
         .. deprecated:: 0.42.1
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns corporate action announcements data given specified search criteria.
 
@@ -718,7 +718,7 @@ class TradingClient(RESTClient):
         .. deprecated:: 0.45.0
             Please use the new corporate actions endpoint instead.
             alpaca.data.historical.corporate_actions.CorporateActionsClient.get_corporate_actions()
-            ref. https://docs.alpaca.markets/reference/corporateactions-1
+            ref. https://docs.alpaca.markets/us/reference/corporateactions-1
 
         Returns a specific corporate action announcement.
         Args:

@@ -9,7 +9,7 @@ authors = [
 readme = "README.md"
 license = "Apache-2.0"
 repository = "https://github.com/alpacahq/alpaca-py"
-documentation = "https://alpaca.markets/docs/python-sdk/"
+documentation = "https://alpaca.markets/sdks/python/"
 packages = [
     { include = "alpaca" }
 ]

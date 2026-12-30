@@ -266,6 +266,36 @@ def test_download_trade_document_for_account_by_id(reqmock, client: BrokerClient
             assert file.read() == fake_dl_text
 
 
+@pytest.mark.parametrize("existing_file", [False, True])
+def test_download_rejects_redirect_without_location(
+    reqmock, client: BrokerClient, tmp_path, existing_file
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+    document_id = "2a87c089-ffb6-472b-a4a3-cd9305c8605d"
+    destination = tmp_path / "statement.pdf"
+    if existing_file:
+        destination.write_bytes(b"original document")
+
+    reqmock.get(
+        BaseURL.BROKER_SANDBOX.value
+        + f"/v1/accounts/{account_id}/documents/{document_id}/download",
+        status_code=301,
+        text="Moved Permanently",
+    )
+
+    with pytest.raises(APIError) as raised:
+        client.download_trade_document_for_account_by_id(
+            account_id, document_id, str(destination)
+        )
+
+    assert raised.value.status_code == 301
+    assert reqmock.called_once
+    if existing_file:
+        assert destination.read_bytes() == b"original document"
+    else:
+        assert not destination.exists()
+
+
 def test_download_trade_document_for_account_by_id_raises_when_retries_exhausted(
     reqmock, client: BrokerClient
 ):

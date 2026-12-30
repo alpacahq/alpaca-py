@@ -30,16 +30,14 @@ providing API keys. However, if you do provide API keys, your rate limit will be
 Historical Data
 ---------------
 
-There are 3 historical data clients: ``StockHistoricalDataClient``, ``CryptoHistoricalDataClient``, and ``OptionHistoricalDataClient``.
-The crypto data client does not require API keys to use.
-
-
 Clients
 ^^^^^^^
 
-Historical Data can be queried by using one of the two historical data clients: ``StockHistoricalDataClient``,
-``CryptoHistoricalDataClient``, and ``OptionHistoricalDataClient``. Historical data is available for Bar, Trade and Quote datatypes.
-For crypto, latest orderbook data is also available.
+Use ``StockHistoricalDataClient`` for stocks, ``CryptoHistoricalDataClient`` for crypto, and
+``OptionHistoricalDataClient`` for options. The crypto client works without authentication.
+
+All three clients provide historical bars and trades. The stock and crypto clients also provide
+historical quotes. For crypto, you can also retrieve the latest orderbook.
 
 .. code-block:: python
 

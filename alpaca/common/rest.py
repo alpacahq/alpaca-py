@@ -436,6 +436,8 @@ class RESTClient(ABC):
             # if we've sent a request with a limit, keep count of the items received
             if actual_limit:
                 for k, v in entries.items():
+                    if v is None:
+                        continue
                     if isinstance(v, list):
                         counts[k] = counts.get(k, 0) + len(v)
                     else:
@@ -467,8 +469,15 @@ class RESTClient(ABC):
             no_sub_key=no_sub_key,
         ):
             for k, v in entries.items():
+                if v is None:
+                    if k not in d:
+                        d[k] = None
+                    continue
                 if isinstance(v, list):
-                    d[k].extend(v)
+                    if d.get(k) is None:
+                        d[k] = list(v)
+                    else:
+                        d[k].extend(v)
                 else:
                     d[k] = v
 

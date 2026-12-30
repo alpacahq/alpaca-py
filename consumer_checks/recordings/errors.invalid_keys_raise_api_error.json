@@ -42,20 +42,21 @@
     "requests": "2.34.2"
   },
   "result": {
-    "code_raises": "KeyError",
+    "code": null,
     "error": {
       "__type__": "APIError",
+      "code": null,
       "status_code": 401
     },
     "message": "unauthorized.",
     "text": "{\"message\": \"unauthorized.\"}"
   },
   "result_from": {
-    "alpaca-py": "0.45.0",
-    "numpy": "2.5.4",
-    "pandas": "3.1.0",
+    "alpaca-py": null,
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
     "pydantic": "2.14.2",
-    "python": "3.14.7",
+    "python": "3.14.5",
     "requests": "2.34.2"
   },
   "scenario": "errors.invalid_keys_raise_api_error",

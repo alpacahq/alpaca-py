@@ -131,7 +131,7 @@ Many Clients
 ^^^^^^^^^^^^
 
 Alpaca-py has a lot of client classes. There is a client for each API and even
-asset class specific clients (``StockHistoricalDataClient``, ``CryptoHistoricalDataClient``, ``OptionHistoricalData``). This requires
+asset class specific clients (``StockHistoricalDataClient``, ``CryptoHistoricalDataClient``, ``OptionHistoricalDataClient``). This requires
 you to pick and choose clients based on your needs.
 
 **Broker API:** ``BrokerClient``

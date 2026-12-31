@@ -138,7 +138,7 @@ class RESTClient(ABC):
         supports_idempotency_key: bool = False,
     ) -> HTTPResult:
         """Prepares and submits HTTP requests to given API endpoint and returns response.
-        Handles retrying if 429 (Rate Limit) error arises.
+        Retries eligible failures up to the configured retry limit.
 
         Args:
             method (str): The API endpoint HTTP method
@@ -151,7 +151,7 @@ class RESTClient(ABC):
              auth and User-Agent headers. A name already set by the defaults is replaced.
             params (Optional[dict]): Query parameters for methods that also send a body.
              GET and DELETE send ``data`` as the query string, so ``params`` is rejected there.
-            supports_idempotency_key (bool): Whether the endpoint documents that it deduplicates
+            supports_idempotency_key (bool): Whether the endpoint deduplicates
              requests by ``Idempotency-Key``. Only then is a write that sends the key retried
              after a 504. Defaults to False.
 
@@ -261,10 +261,7 @@ class RESTClient(ABC):
         retry: int,
         supports_idempotency_key: bool = False,
     ) -> dict:
-        """Perform one request, possibly raising RetryException in the case
-        the response is 429. Otherwise, if error text contain "code" string,
-        then it decodes to json object and returns APIError.
-        Returns the body json in the 200 status.
+        """Perform one request and signal whether the caller should retry.
 
         Args:
             method (str): The HTTP method - GET, POST, etc
@@ -275,8 +272,8 @@ class RESTClient(ABC):
               ``Idempotency-Key``
 
         Raises:
-            RetryException: Raised if request produces 429 error and retry limit has not been reached
-            APIError: Raised if API returns an error
+            RetryException: Raised for a retryable error while retries remain.
+            APIError: Raised for other HTTP errors or when retries are exhausted.
 
         Returns:
             dict: The response data
@@ -286,16 +283,8 @@ class RESTClient(ABC):
         try:
             response.raise_for_status()
         except HTTPError as http_error:
-            # Honour the configured retry codes. A 504 (gateway timeout) can be
-            # returned after the server already committed the request, so only
-            # replay it automatically for read-only methods. Writes are unsafe
-            # even when their HTTP method looks idempotent: DELETE also submits
-            # liquidation orders in the trading API, and a retried partial close
-            # can liquidate twice. The exception is an endpoint that documents
-            # Idempotency-Key support, when the key was sent: every retry reuses
-            # it, so the server returns the first result. Check the prepared
-            # request, since Requests merges header names case-insensitively and
-            # drops None values.
+            # A 504 can follow a committed write. Even DELETE can place a
+            # liquidation order, so replaying it could close a position twice.
             read_only = method.upper() in ("GET", "HEAD", "OPTIONS")
             replay_safe = read_only or (
                 supports_idempotency_key

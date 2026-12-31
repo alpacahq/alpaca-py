@@ -1031,11 +1031,10 @@ class BrokerOperations:
     ) -> Union[TokenizationMintResponse, RawData]:
         """Mint a Tokenized Asset.
 
-        Sends an ``Idempotency-Key`` header. Pass ``idempotency_key`` to choose
-        it; otherwise this call generates a UUID. This endpoint deduplicates on
-        the key, so a 504 is retried with the same key and returns the original
-        mint instead of creating another. The same key with a different body is
-        rejected with 422.
+        Pass ``idempotency_key`` to set the ``Idempotency-Key`` header or omit it
+        to generate a UUID. Retries after a 504 reuse the same key. Repeating
+        the request with the same key and body returns the original response.
+        Reusing the key with a different body returns 422.
 
         Args:
             account_id (Union[UUID, str]): The Authorized Participant's account id.

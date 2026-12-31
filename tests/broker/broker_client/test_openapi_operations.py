@@ -1421,6 +1421,52 @@ def test_tokenization_responses_follow_oas(reqmock, name, raw_data):
         assert "id" not in type(parsed).model_fields
 
 
+def _broker_mint_request() -> TokenizationMintRequest:
+    return TokenizationMintRequest(
+        issuer="xstocks",
+        network="solana",
+        qty="1",
+        underlying_symbol="AAPL",
+        wallet_address="wallet",
+    )
+
+
+def test_create_tokenization_mint_sends_idempotency_key(reqmock):
+    key = "00000000-0000-4000-8000-000000000099"
+    reqmock.post(f"{_BASE}/v1/accounts/{_ACCOUNT}/tokenization/mint", json={})
+    client = BrokerClient("key-id", "secret-key", sandbox=True, raw_data=True)
+
+    client.create_tokenization_mint(
+        _ACCOUNT, _broker_mint_request(), idempotency_key=key
+    )
+
+    sent = reqmock.request_history[0]
+    assert sent.headers["Idempotency-Key"] == key
+    assert sent.headers["Authorization"].startswith("Basic ")
+    assert json.loads(sent.body)["underlying_symbol"] == "AAPL"
+
+
+def test_create_tokenization_mint_retries_a_504_with_one_generated_key(
+    reqmock, monkeypatch
+):
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda _: None)
+    reqmock.post(
+        f"{_BASE}/v1/accounts/{_ACCOUNT}/tokenization/mint",
+        [
+            {"status_code": 504, "text": "gateway timeout"},
+            {"status_code": 200, "json": {}},
+        ],
+    )
+    client = BrokerClient("key-id", "secret-key", sandbox=True, raw_data=True)
+
+    client.create_tokenization_mint(_ACCOUNT, _broker_mint_request())
+
+    assert reqmock.call_count == 2
+    keys = [sent.headers["Idempotency-Key"] for sent in reqmock.request_history]
+    assert keys[0] == keys[1]
+    assert keys[0]
+
+
 def test_get_jit_report_requests_a_download_url(reqmock):
     payload = {
         "expires_at": "2026-04-14T23:55:00Z",

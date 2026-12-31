@@ -235,6 +235,32 @@ def test_post_is_not_retried_after_504(monkeypatch):
     assert calls == ["POST"]
 
 
+@pytest.mark.parametrize("retries", [0, 2])
+def test_keyed_write_raises_after_exhausting_504_retries(
+    reqmock: Mocker, monkeypatch, retries
+):
+    monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)
+    client = RESTClient(
+        "https://example.invalid", "key", "secret", retry_attempts=retries
+    )
+    reqmock.post(
+        "https://example.invalid/v2/test",
+        status_code=504,
+        json={"message": "gateway timeout"},
+    )
+
+    with pytest.raises(APIError) as exc:
+        client._request(
+            "POST",
+            "/test",
+            headers={"Idempotency-Key": "key-1"},
+            supports_idempotency_key=True,
+        )
+
+    assert exc.value.status_code == 504
+    assert reqmock.call_count == retries + 1
+
+
 def _mock_504_then_200(reqmock: Mocker, monkeypatch) -> RESTClient:
     """A client using real Requests header handling, with one 504 before a 200."""
     monkeypatch.setattr("alpaca.common.rest.time.sleep", lambda seconds: None)

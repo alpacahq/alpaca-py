@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData, RequestTimeout
+from alpaca.common.utils import encode_path_symbol, path_segment
 from alpaca.data import Bar, Quote, Snapshot, Trade
 from alpaca.data.enums import StockMetaConditionsTapeParameter
 from alpaca.data._generated.models import (
@@ -451,7 +452,7 @@ class StockHistoricalDataClient(RESTClient):
               every page merged, or an iterator of pages. Raw responses keep the API envelope.
         """
         return self._get_envelope(
-            path=f"/stocks/{request_params.symbol}/bars",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/bars",
             params=request_params.to_request_fields(),
             handle_pagination=handle_pagination,
             parse=_symbol_set(BarSet, "bars"),
@@ -508,7 +509,7 @@ class StockHistoricalDataClient(RESTClient):
               every page merged, or an iterator of pages.
         """
         return self._get_envelope(
-            path=f"/stocks/{request_params.symbol}/quotes",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/quotes",
             params=request_params.to_request_fields(),
             handle_pagination=handle_pagination,
             parse=_symbol_set(QuoteSet, "quotes"),
@@ -565,7 +566,7 @@ class StockHistoricalDataClient(RESTClient):
               every page merged, or an iterator of pages.
         """
         return self._get_envelope(
-            path=f"/stocks/{request_params.symbol}/trades",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/trades",
             params=request_params.to_request_fields(),
             handle_pagination=handle_pagination,
             parse=_symbol_set(TradeSet, "trades"),
@@ -585,7 +586,7 @@ class StockHistoricalDataClient(RESTClient):
             Union[Bar, RawData]: The latest bar, or the JSON object the server sent.
         """
         return self._get_envelope(
-            path=f"/stocks/{request_params.symbol}/bars/latest",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/bars/latest",
             params=request_params.to_request_fields(),
             parse=lambda raw: Bar(raw["symbol"], raw["bar"]),
         )
@@ -604,7 +605,7 @@ class StockHistoricalDataClient(RESTClient):
             Union[Quote, RawData]: The latest quote, or the JSON object the server sent.
         """
         return self._get_envelope(
-            path=f"/stocks/{request_params.symbol}/quotes/latest",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/quotes/latest",
             params=request_params.to_request_fields(),
             parse=lambda raw: Quote(raw["symbol"], raw["quote"]),
         )
@@ -623,7 +624,7 @@ class StockHistoricalDataClient(RESTClient):
             Union[Trade, RawData]: The latest trade, or the JSON object the server sent.
         """
         return self._get_envelope(
-            path=f"/stocks/{request_params.symbol}/trades/latest",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/trades/latest",
             params=request_params.to_request_fields(),
             parse=lambda raw: Trade(raw["symbol"], raw["trade"]),
         )
@@ -642,7 +643,7 @@ class StockHistoricalDataClient(RESTClient):
             Union[Snapshot, RawData]: The snapshot, or the JSON object the server sent.
         """
         return self._get_envelope(
-            path=f"/stocks/{request_params.symbol}/snapshot",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/snapshot",
             params=request_params.to_request_fields(),
             parse=lambda raw: Snapshot(raw["symbol"], raw),
         )
@@ -746,7 +747,7 @@ class StockHistoricalDataClient(RESTClient):
         """
         return self._get_envelope(
             model=StockAuctionsRespSingle,
-            path=f"/stocks/{request_params.symbol}/auctions",
+            path=f"/stocks/{encode_path_symbol(request_params.symbol)}/auctions",
             params=request_params.to_request_fields(),
             handle_pagination=handle_pagination,
         )
@@ -767,7 +768,7 @@ class StockHistoricalDataClient(RESTClient):
             RawData: Condition code map.
         """
         return self.get(
-            path=f"/stocks/meta/conditions/{ticktype}",
+            path=f"/stocks/meta/conditions/{path_segment(ticktype)}",
             data={"tape": tape},
         )
 

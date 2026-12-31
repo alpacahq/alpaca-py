@@ -3,6 +3,7 @@ from typing import Optional
 from alpaca.common.enums import BaseURL
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RequestTimeout
+from alpaca.common.utils import encode_path_symbol
 
 
 class LogoClient(RESTClient):
@@ -68,7 +69,13 @@ class LogoClient(RESTClient):
         if placeholder is not None:
             params = {"placeholder": str(placeholder).lower()}
 
-        url = self._base_url + "/" + self._api_version + "/logos/" + symbol
+        url = (
+            self._base_url
+            + "/"
+            + self._api_version
+            + "/logos/"
+            + encode_path_symbol(symbol)
+        )
         response = self._request_raw("GET", url, params=params)
         try:
             return response.content

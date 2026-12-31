@@ -7,6 +7,7 @@ from alpaca.common._deprecation import (
 from alpaca.common.enums import BaseURL, PaginationType
 from alpaca.common.rest import RESTClient
 from alpaca.common.types import RawData, RequestTimeout
+from alpaca.common.utils import path_segment
 from alpaca.data.historical.utils import (
     parse_obj_as_symbol_dict,
 )
@@ -160,7 +161,7 @@ class OptionHistoricalDataClient(RESTClient):
         Returns:
             RawData: Condition code map.
         """
-        return self.get(path=f"/options/meta/conditions/{ticktype}")
+        return self.get(path=f"/options/meta/conditions/{path_segment(ticktype)}")
 
     def get_option_latest_quote(
         self, request_params: OptionLatestQuoteRequest

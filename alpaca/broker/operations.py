@@ -137,12 +137,15 @@ from alpaca.broker.requests import (
 from alpaca.common import RawData
 from alpaca.common.exceptions import APIError
 from alpaca.common.rest import _convert_timeout_errors
-from alpaca.common.utils import path_segment
+from alpaca.common.utils import encode_path_symbol, path_segment
 
 
 def _symbol_segment(value: Union[UUID, str]) -> str:
-    """Render a symbol path value. Like ``path_segment`` but keeps ``/`` (``BTC/USD``)."""
-    return path_segment(value, allow_slash=True)
+    """Render a symbol or id as one path segment, as the other client methods do.
+
+    ``BTC/USD`` becomes ``BTC%2FUSD``, and an already encoded symbol is left as it is.
+    """
+    return encode_path_symbol(value)
 
 
 def _object_or_list(model: type) -> object:
@@ -806,7 +809,7 @@ class BrokerOperations:
     ) -> Union[PublicCalendarResp, RawData]:
         """Get Market Calendar."""
         response = self.get(
-            f"/calendar/{_symbol_segment(market)}",
+            f"/calendar/{path_segment(market)}",
             self._query(filter),
             api_version="v2",
         )

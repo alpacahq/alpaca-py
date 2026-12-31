@@ -251,8 +251,14 @@ class BrokerOperations:
                 while response.is_redirect:
                     if hops >= 5:
                         raise APIError("too many redirects")
-                    # ``is_redirect`` is only true when ``Location`` is present.
-                    target = urljoin(response.url, response.headers["Location"])
+                    # ``is_redirect`` needs a ``Location`` header, but it may be empty.
+                    # An empty one would resolve to the same URL and loop.
+                    location = response.headers["Location"]
+                    if not location.strip():
+                        raise APIError(
+                            f"unexpected {response.status_code} response with an empty Location"
+                        )
+                    target = urljoin(response.url, location)
                     source_url = urlparse(response.url)
                     target_url = urlparse(target)
                     if source_url.scheme == "https" and target_url.scheme == "http":

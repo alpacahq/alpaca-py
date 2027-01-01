@@ -57,6 +57,30 @@ def test_barset_df_serializes_each_bar_once():
     assert dump.call_count == len(frame)
 
 
+@pytest.mark.parametrize("first_id", [2**53, 2**63 - 2])
+def test_tradeset_df_preserves_distinct_ids_when_another_symbol_has_no_id(first_id):
+    trade = {"t": "2025-01-02T15:00:00Z", "p": 10.0, "s": 1}
+    trades = TradeSet(
+        {
+            "AAA": [dict(trade, i=first_id), dict(trade, i=first_id + 1)],
+            "BBB": [trade],
+        }
+    )
+
+    frame = trades.df
+
+    assert frame.index.names == ["symbol", "timestamp"]
+    assert frame.loc["AAA", "id"].tolist() == [first_id, first_id + 1]
+    assert frame.loc["BBB", "id"].isna().all()
+    assert len(frame.drop_duplicates(subset="id")) == 3
+
+
+def test_tradeset_df_keeps_complete_and_absent_id_columns():
+    trade = {"t": "2025-01-02T15:00:00Z", "p": 10.0, "s": 1}
+    assert "id" not in TradeSet({"AAA": [trade]}).df
+    assert TradeSet({"AAA": [dict(trade, i=42)]}).df["id"].dtype.kind in "iu"
+
+
 def test_get_bars(reqmock, stock_client: StockHistoricalDataClient):
     # Test single symbol request
 

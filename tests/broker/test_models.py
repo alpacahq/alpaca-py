@@ -1265,7 +1265,8 @@ def test_transfer_keeps_ira_details():
     assert transfer.ira.tax_year == "2024"
 
 
-def test_broker_order_request_allows_non_market_orders():
+@pytest.mark.parametrize("currency", ["EUR", None])
+def test_broker_order_request_allows_non_market_orders(currency):
     order = OrderRequest(
         symbol="AAPL",
         qty=2,
@@ -1273,23 +1274,15 @@ def test_broker_order_request_allows_non_market_orders():
         type=OrderType.LIMIT,
         time_in_force=TimeInForce.DAY,
         limit_price=100,
+        currency=currency,
     )
 
     assert order.type == OrderType.LIMIT
-
-
-def test_broker_order_request_ignores_currency_argument():
-    order = OrderRequest(
-        symbol="AAPL",
-        qty=1,
-        side=OrderSide.BUY,
-        type=OrderType.MARKET,
-        time_in_force=TimeInForce.DAY,
-        currency="EUR",
-    )
-
     assert "currency" not in order.model_dump(exclude_none=True)
     with pytest.raises(AttributeError):
         _ = order.currency
     with pytest.raises(ValueError):
         order.currency = "EUR"
+
+    order.qty = 3
+    assert order.qty == 3

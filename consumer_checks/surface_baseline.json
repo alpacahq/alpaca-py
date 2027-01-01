@@ -558,7 +558,6 @@
   "request:alpaca.broker.MarketOrderRequest.type",
   "request:alpaca.broker.OrderRequest.client_order_id",
   "request:alpaca.broker.OrderRequest.commission",
-  "request:alpaca.broker.OrderRequest.currency",
   "request:alpaca.broker.OrderRequest.extended_hours",
   "request:alpaca.broker.OrderRequest.legs",
   "request:alpaca.broker.OrderRequest.notional",

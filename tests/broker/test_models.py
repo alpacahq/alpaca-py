@@ -47,6 +47,7 @@ from alpaca.broker.requests import (
     CreateOptionExerciseRequest,
     TransferIRA,
 )
+from alpaca.broker.requests import OrderRequest
 from alpaca.broker.enums import (
     AgreementType,
     BankAccountType,
@@ -64,6 +65,9 @@ from alpaca.trading.enums import (
     AssetClass,
     AssetStatus,
     CalendarDateType,
+    OrderSide,
+    OrderType,
+    TimeInForce,
 )
 from alpaca.trading.requests import GetCalendarRequest
 from tests.broker.factories import (
@@ -1259,3 +1263,26 @@ def test_transfer_keeps_ira_details():
 
     assert transfer.ira.fed_withholding_pct == "10.25"
     assert transfer.ira.tax_year == "2024"
+
+
+@pytest.mark.parametrize("currency", ["EUR", None])
+def test_broker_order_request_allows_non_market_orders(currency):
+    order = OrderRequest(
+        symbol="AAPL",
+        qty=2,
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        time_in_force=TimeInForce.DAY,
+        limit_price=100,
+        currency=currency,
+    )
+
+    assert order.type == OrderType.LIMIT
+    assert "currency" not in order.model_dump(exclude_none=True)
+    with pytest.raises(AttributeError):
+        _ = order.currency
+    with pytest.raises(ValueError):
+        order.currency = "EUR"
+
+    order.qty = 3
+    assert order.qty == 3

@@ -3,6 +3,7 @@ import warnings
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Union
 
+import pandas as pd
 from pydantic import ValidationInfo, field_validator, model_validator
 
 from alpaca.common.enums import Sort
@@ -703,12 +704,30 @@ class GetCorporateAnnouncementsRequest(NonEmptyRequest):
     cusip: Optional[str] = None
     date_type: Optional[CorporateActionDateType] = None
 
-    @model_validator(mode="after")
-    def root_validator(self) -> "GetCorporateAnnouncementsRequest":
-        if (self.until - self.since) > timedelta(days=90):
+    @model_validator(mode="before")
+    @classmethod
+    def root_validator(cls, values: Any) -> Any:
+        if not isinstance(values, dict):
+            return values
+
+        raw_since = values.get("since")
+        raw_until = values.get("until")
+        if raw_since is None or raw_until is None:
+            return values
+
+        try:
+            since_ts = pd.Timestamp(raw_since)
+            until_ts = pd.Timestamp(raw_until)
+        except (TypeError, ValueError):
+            return values
+
+        if pd.isna(since_ts) or pd.isna(until_ts):
+            return values
+
+        if (until_ts.date() - since_ts.date()) > timedelta(days=90):
             raise ValueError("The date range is limited to 90 days.")
 
-        return self
+        return values
 
 
 def _strike_price_warning_is_internal(frame, model_cls: type) -> bool:

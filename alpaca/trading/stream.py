@@ -9,12 +9,11 @@ import websockets
 from pydantic import BaseModel
 
 from alpaca.common import RawData
-from alpaca.common._streaming import send_subscription
+from alpaca.common._streaming import _build_websocket_connect_kwargs, send_subscription
 from alpaca.common.enums import BaseURL
 from alpaca.common.utils import (
     RunState,
     get_default_user_agent,
-    get_websocket_headers_key,
     reconnect_delay,
 )
 from alpaca.trading import TradeUpdate
@@ -26,7 +25,7 @@ class TradingStream:
     """
     This is a WebSocket client which allows you to streaming data from your trading account.
 
-    Learn more here: https://alpaca.markets/docs/api-references/trading-api/streaming/
+    Learn more here: https://docs.alpaca.markets/us/docs/websocket-streaming#trade-updates
 
     If using paper keys, make sure to set ``paper`` to True when instantiating the client.
     """
@@ -40,6 +39,24 @@ class TradingStream:
         url_override: str = None,
         websocket_params: Optional[Dict] = None,
     ):
+        """Instantiates a WebSocket client for streaming account and trade updates.
+
+        Args:
+            api_key (str): Alpaca API key.
+            secret_key (str): Alpaca API secret key.
+            paper (bool, optional): Whether to connect to paper trading or live. Defaults to True.
+            raw_data (bool, optional): Whether to return raw dicts instead of parsed models. Defaults to False.
+            url_override (Optional[str], optional): Override the stream URL for proxy/testing. Defaults to None.
+            websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
+                passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
+                ``ping_timeout``, ``max_queue``, ``write_limit``, ``create_connection``, and ``proxy``).
+                Environment proxies are honored by default; pass ``proxy=None`` to disable them. Legacy
+                ``extra_headers`` is translated to ``additional_headers``. Header names are
+                case-insensitive: ``additional_headers`` overrides ``extra_headers``, and the SDK's
+                ``User-Agent`` header always takes precedence. When upgrading from ``websockets`` < 14,
+                see the migration notes at
+                https://alpaca.markets/sdks/python/market_data.html#websocket-params. Defaults to None.
+        """
         self._api_key = api_key
         self._secret_key = secret_key
         self._trade_updates_handler = None
@@ -100,18 +117,10 @@ class TradingStream:
         await run.sleep(self._reconnect_delay(retries))
 
     async def _connect(self):
-        params = dict(self._websocket_params or {})
-        extra_headers = {
-            **dict(params.pop("extra_headers", {}) or {}),
-            **dict(params.pop("additional_headers", {}) or {}),
-            "User-Agent": get_default_user_agent(),
-        }
-
-        header_key = get_websocket_headers_key()
-        connect_kwargs = {
-            header_key: extra_headers,
-            **params,
-        }
+        connect_kwargs = _build_websocket_connect_kwargs(
+            self._websocket_params,
+            {"User-Agent": get_default_user_agent()},
+        )
 
         self._ws = await websockets.connect(
             self._endpoint,
@@ -132,7 +141,8 @@ class TradingStream:
         )
         r = await self._ws.recv()
         msg = json.loads(r)
-        if msg.get("data").get("status") != "authorized":
+        data = msg.get("data") if isinstance(msg, dict) else None
+        if not isinstance(data, dict) or data.get("status") != "authorized":
             raise ValueError("failed to authenticate")
 
     async def _dispatch(self, msg: Dict) -> None:

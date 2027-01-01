@@ -27,7 +27,7 @@ from alpaca.common.constants import (
 )
 
 from alpaca.common.exceptions import APIError, RetryException
-from alpaca.common.types import RawData, HTTPResult, Credentials
+from alpaca.common.types import RawData, HTTPResult, Credentials, RequestTimeout
 from alpaca.common.utils import get_default_user_agent
 from .constants import PageItem
 from .enums import PaginationType, BaseURL
@@ -52,6 +52,7 @@ class RESTClient(ABC):
         retry_attempts: Optional[int] = None,
         retry_wait_seconds: Optional[int] = None,
         retry_exception_codes: Optional[List[int]] = None,
+        timeout: Optional[RequestTimeout] = None,
     ) -> None:
         """Abstract base class for REST clients. Handles submitting HTTP requests to
         Alpaca API endpoints.
@@ -70,6 +71,7 @@ class RESTClient(ABC):
               Set to 0 to disable retries.
             retry_wait_seconds (Optional[int]): The number of seconds to wait between requests before retrying.
             retry_exception_codes (Optional[List[int]]): The API exception codes to retry a request on.
+            timeout: Connect and read timeout in seconds, or a pair of separate timeouts.
         """
 
         self._api_key, self._secret_key, self._oauth_token = self._validate_credentials(
@@ -81,6 +83,7 @@ class RESTClient(ABC):
         self._use_basic_auth: bool = use_basic_auth
         self._use_raw_data: bool = raw_data
         self._session: Session = Session()
+        self._timeout = timeout
 
         # setting up request retry configurations
         self._retry: int = DEFAULT_RETRY_ATTEMPTS
@@ -137,6 +140,9 @@ class RESTClient(ABC):
             opts["params"] = data
         else:
             opts["json"] = data
+
+        if self._timeout is not None:
+            opts["timeout"] = self._timeout
 
         retry = self._retry
 
@@ -214,8 +220,17 @@ class RESTClient(ABC):
         try:
             response.raise_for_status()
         except HTTPError as http_error:
-            # retry if we hit Rate Limit
-            if response.status_code in self._retry_codes and retry > 0:
+            # Honour the configured retry codes. A 504 (gateway timeout) can be
+            # returned after the server already committed the request, so only
+            # replay it automatically for read-only methods. Writes are unsafe
+            # even when their HTTP method looks idempotent: DELETE also submits
+            # liquidation orders in the trading API, and a retried partial close
+            # can liquidate twice.
+            read_only = method.upper() in ("GET", "HEAD", "OPTIONS")
+            retryable_status = response.status_code in self._retry_codes and (
+                response.status_code != 504 or read_only
+            )
+            if retryable_status and retry > 0:
                 raise RetryException()
 
             # raise API error for all other errors

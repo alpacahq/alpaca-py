@@ -25,7 +25,7 @@ class OptionHistoricalDataClient(RESTClient):
     """
     The REST client for interacting with Alpaca Market Data API option data endpoints.
 
-    Learn more on https://docs.alpaca.markets/docs/about-market-data-api
+    Learn more on https://docs.alpaca.markets/us/docs/about-market-data-api
     """
 
     def __init__(

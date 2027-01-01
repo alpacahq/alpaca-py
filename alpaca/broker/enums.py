@@ -8,7 +8,7 @@ class AccountSubType(str, Enum):
     The sub type of account
     IRA Account only
 
-    see https://docs.alpaca.markets/reference/createaccount
+    see https://docs.alpaca.markets/us/reference/createaccount
     """
 
     TRADITIONAL = "traditional"
@@ -19,7 +19,7 @@ class AccountType(str, Enum):
     """
     The type of account
 
-    see https://docs.alpaca.markets/reference/createaccount
+    see https://docs.alpaca.markets/us/reference/createaccount
     """
 
     TRADING = "trading"
@@ -36,7 +36,7 @@ class AccountType(str, Enum):
 class TaxIdType(str, Enum):
     """The various country specific tax identification numbers
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#tax-id-type
+    see https://docs.alpaca.markets/us/reference/createaccount
     """
 
     USA_SSN = "USA_SSN"
@@ -93,7 +93,7 @@ class VisaType(str, Enum):
 
     Please feel free to reach out to Alpaca if you need other tax ID types.
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#visa-type
+    see https://docs.alpaca.markets/us/reference/createaccount
     """
 
     B1 = "B1"
@@ -116,7 +116,7 @@ class FundingSource(str, Enum):
     """
     Various sources of funding for brokerage accounts.
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#funding-source
+    see https://docs.alpaca.markets/us/reference/createaccount
     """
 
     EMPLOYMENT_INCOME = "employment_income"
@@ -131,7 +131,7 @@ class EmploymentStatus(str, Enum):
     """
     The possible employment statuses of the user
 
-    see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#employment-status
+    see https://docs.alpaca.markets/us/reference/createaccount
     """
 
     UNEMPLOYED = "UNEMPLOYED"
@@ -170,7 +170,7 @@ class AgreementType(
     """
     The types of agreements that are to be signed by the user
 
-    see https://docs.alpaca.markets/reference/createaccount
+    see https://docs.alpaca.markets/us/reference/createaccount
 
     MARGIN, ACCOUNT, CUSTOMER, CRYPTO, and OPTIONS are deprecated and will be
     removed in the next release. Use MARGIN_AGREEMENT, ACCOUNT_AGREEMENT,
@@ -199,8 +199,8 @@ class DocumentType(str, Enum):
     """
     Represents the kind of document data you're uploading
 
-    please see https://alpaca.markets/docs/broker/api-references/accounts/accounts/#document-type
-    and https://alpaca.markets/docs/api-references/broker-api/documents/#enumuploaddocumenttype
+    please see https://docs.alpaca.markets/us/reference/createaccount
+    and https://docs.alpaca.markets/us/reference/uploaddoctoaccount
     for more info
     """
 
@@ -251,8 +251,6 @@ class ClearingBroker(str, Enum):
 class CIPProvider(str, Enum):
     """
     Enum representing what CIP provider was used.
-
-    see https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#cip-provider for more info
     """
 
     ALLOY = "alloy"
@@ -266,8 +264,6 @@ class CIPProvider(str, Enum):
 class CIPStatus(str, Enum):
     """
     An enum representing the status of the CIPInfo
-
-    see https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#cip-status for more info
     """
 
     COMPLETE = "complete"
@@ -276,7 +272,7 @@ class CIPStatus(str, Enum):
 
 class CIPResult(str, Enum):
     """
-    see https://alpaca.markets/docs/api-references/broker-api/accounts/accounts/#cip-result for more info
+    The result reported by the CIP provider.
     """
 
     CLEAR = "clear"
@@ -303,7 +299,7 @@ class TradeDocumentType(str, Enum):
 
     However, for older accounts with legacy documents the other legacy values might show up.
 
-    please see https://alpaca.markets/docs/api-references/broker-api/documents/#enumdocumenttype for more info
+    please see https://docs.alpaca.markets/us/reference/getdocsforaccount for more info
     """
 
     ACCOUNT_STATEMENT = "account_statement"
@@ -328,7 +324,7 @@ class TradeDocumentSubType(str, Enum):
     """
     Represents additional information for whats inside a TradeDocument in combination with a TradeDocumentType
 
-    please see https://alpaca.markets/docs/api-references/broker-api/documents/#the-document-object for more info
+    please see https://docs.alpaca.markets/us/reference/getdocsforaccount for more info
     """
 
     TYPE_1099_COMP = "1099-Comp"
@@ -341,7 +337,7 @@ class UploadDocumentSubType(str, Enum):
     """
     Represents a sub type for an UploadDocumentRequest
 
-    please see: https://alpaca.markets/docs/api-references/broker-api/documents/#enumuploaddocumentsubtype
+    please see: https://docs.alpaca.markets/us/reference/uploaddoctoaccount
     for more info
     """
 
@@ -354,7 +350,7 @@ class UploadDocumentMimeType(str, Enum):
     """
     specifies the mime type of the base64 data you're uploading as part of a UploadDocumentRequest
 
-    please see https://alpaca.markets/docs/api-references/broker-api/documents/#parameters for more info
+    please see https://docs.alpaca.markets/us/reference/uploaddoctoaccount for more info
     """
 
     PDF = "application/pdf"
@@ -375,7 +371,7 @@ class ACHRelationshipStatus(str, Enum):
     """
     Represents the state that an ACHRelationship is in.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/ach/#attributes for more details
+    Please see https://docs.alpaca.markets/us/reference/getaccountachrelationships for more details
     """
 
     QUEUED = "QUEUED"
@@ -394,7 +390,7 @@ class BankAccountType(
     """
     Represents a kind of bank account.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/ach/#attributes
+    Please see https://docs.alpaca.markets/us/reference/getaccountachrelationships
 
     NONE is deprecated and will be removed in the next release. It is no
     longer a valid bank account type.
@@ -409,7 +405,7 @@ class IdentifierType(str, Enum):
     """
     Represents a type of bank account.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/bank/#creating-a-new-bank-relationship for
+    Please see https://docs.alpaca.markets/us/reference/createrecipientbank for
     more details.
     """
 
@@ -421,7 +417,7 @@ class BankStatus(str, Enum):
     """
     Represents the states a Bank instance can be in.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/bank/#enumbankstatus for more details.
+    Please see https://docs.alpaca.markets/us/reference/getrecipientbanks for more details.
     """
 
     QUEUED = "QUEUED"
@@ -447,7 +443,7 @@ class TransferType(str, Enum):
     """
     Represents the types of transfers that can be made.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/transfers/#enumtransfertype for more
+    Please see https://docs.alpaca.markets/us/reference/createtransferforaccount for more
     details.
     """
 
@@ -472,7 +468,7 @@ class TransferStatus(
     """
     Represents the states a Transfer instance can be in.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/transfers/#enumtransferstatus for more
+    Please see https://docs.alpaca.markets/us/reference/gettransfersforaccount for more
     details.
 
     SETTLED is deprecated and will be removed in the next release. It is no
@@ -495,7 +491,7 @@ class TransferDirection(str, Enum):
     """
     Represents the direction of the transfer.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/transfers/#enumtransferdirection for more
+    Please see https://docs.alpaca.markets/us/reference/gettransfersforaccount for more
     details.
     """
 
@@ -507,7 +503,7 @@ class FeePaymentMethod(str, Enum):
     """
     Represents who is responsible for paying fees associated with the transfer.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/funding/transfers/#enumfeepaymentmethod for more
+    Please see https://docs.alpaca.markets/us/reference/createtransferforaccount for more
     details.
     """
 
@@ -520,7 +516,7 @@ class JournalEntryType(str, Enum):
     Represents the types of journals. Cash journals are transfers of cash.
     Security journals are transfers of securities like stocks.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/journals/ for more details.
+    Please see https://docs.alpaca.markets/us/docs/funding-via-journals for more details.
     """
 
     CASH = "JNLC"
@@ -531,7 +527,7 @@ class JournalStatus(str, Enum):
     """
     The various states a journal can be in during its lifecycle.
 
-    Please see https://alpaca.markets/docs/api-references/broker-api/journals/#enumjournalstatus for more details.
+    Please see https://docs.alpaca.markets/us/docs/funding-via-journals#journals-status for more details.
     """
 
     QUEUED = "queued"
@@ -550,7 +546,7 @@ class PortfolioStatus(str, Enum):
     """
     The possible values of the Portfolio status.
 
-    See https://docs.alpaca.markets/reference/get-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/get-v1-rebalancing-portfolios
     """
 
     ACTIVE = "active"
@@ -562,7 +558,7 @@ class WeightType(str, Enum):
     """
     The possible values of the Weight type.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     CASH = "cash"
@@ -573,7 +569,7 @@ class RebalancingConditionsType(str, Enum):
     """
     The possible values of the Rebalancing Conditions type.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     DRIFT_BAND = "drift_band"
@@ -584,7 +580,7 @@ class DriftBandSubType(str, Enum):
     """
     The possible values of the Rebalancing Conditions subtype for drift_band.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     ABSOLUTE = "absolute"
@@ -595,7 +591,7 @@ class CalendarSubType(str, Enum):
     """
     The possible values of the Rebalancing Conditions subtype for drift_band.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-portfolios
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-portfolios
     """
 
     WEEKLY = "weekly"
@@ -608,7 +604,7 @@ class RunType(str, Enum):
     """
     The possible values of the Run type.
 
-    See https://docs.alpaca.markets/reference/post-v1-rebalancing-runs
+    See https://docs.alpaca.markets/us/reference/post-v1-rebalancing-runs
     """
 
     FULL_REBALANCE = "full_rebalance"
@@ -619,7 +615,7 @@ class RunInitiatedFrom(str, Enum):
     """
     The possible values of the initiated_from field.
 
-    See https://docs.alpaca.markets/docs/portfolio-rebalancing
+    See https://docs.alpaca.markets/us/docs/portfolio-rebalancing
     """
 
     SYSTEM = "system"
@@ -630,7 +626,7 @@ class RunStatus(str, Enum):
     """
     The possible values of the Run status.
 
-    See https://docs.alpaca.markets/reference/get-v1-rebalancing-runs
+    See https://docs.alpaca.markets/us/reference/get-v1-rebalancing-runs
     """
 
     QUEUED = "QUEUED"

@@ -3,6 +3,7 @@ import random
 import threading
 from dataclasses import dataclass, field
 from typing import Union, Optional
+from urllib.parse import quote
 from uuid import UUID
 from datetime import datetime
 import platform
@@ -23,25 +24,11 @@ def get_default_user_agent() -> str:
     return f"APCA-PY/{__version__} Python/{platform.python_version()}"
 
 
-_WS_HEADERS_KEY: Optional[str] = None
-
-
 def get_websocket_headers_key() -> str:
-    """Returns the header keyword argument name ('additional_headers' or 'extra_headers')
-    accepted by the installed version of websockets.connect."""
-    global _WS_HEADERS_KEY
-    if _WS_HEADERS_KEY is None:
-        try:
-            import inspect
-            import websockets
-
-            if "additional_headers" in inspect.signature(websockets.connect).parameters:
-                _WS_HEADERS_KEY = "additional_headers"
-            else:
-                _WS_HEADERS_KEY = "extra_headers"
-        except Exception:
-            _WS_HEADERS_KEY = "extra_headers"
-    return _WS_HEADERS_KEY
+    """Returns the header keyword argument name ('additional_headers')
+    accepted by websockets.connect. Retained for backward compatibility.
+    """
+    return "additional_headers"
 
 
 def reconnect_delay(
@@ -206,6 +193,21 @@ def validate_symbol_or_contract_id(
     raise ValueError(
         "symbol_or_contract_id must be a UUID of a contract id or a string of a symbol."
     )
+
+
+def encode_path_symbol(symbol: Union[UUID, str]) -> str:
+    """
+    Encodes a symbol or id so it stays a single segment of a URL path. Crypto symbols
+    contain a slash, so BTC/USD becomes BTC%2FUSD. Symbols that are already encoded
+    are left as they are.
+
+    Args:
+        symbol: The symbol name or id to place in a URL path.
+
+    Returns:
+        The encoded symbol or id.
+    """
+    return quote(str(symbol), safe="%")
 
 
 def tz_aware(dt: datetime) -> bool:

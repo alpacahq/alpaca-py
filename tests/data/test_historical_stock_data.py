@@ -1,6 +1,9 @@
 import urllib.parse
 from datetime import datetime, timezone
 from typing import Dict
+from unittest.mock import patch
+
+import pytest
 
 from alpaca.common.enums import Sort
 from alpaca.data import Bar, Quote, Snapshot, Trade
@@ -17,6 +20,41 @@ from alpaca.data.requests import (
     StockTradesRequest,
 )
 from alpaca.data.timeframe import TimeFrame
+
+
+@pytest.mark.parametrize("timeout", [2.5, (1.0, 3.0)])
+def test_stock_bars_request_timeout(reqmock, timeout):
+    configured = StockHistoricalDataClient("key-id", "secret-key", timeout=timeout)
+    default = StockHistoricalDataClient("key-id", "secret-key")
+    reqmock.get("https://data.alpaca.markets/v2/stocks/bars", json={"bars": {}})
+    request = StockBarsRequest(symbol_or_symbols="AAPL", timeframe=TimeFrame.Day)
+
+    configured.get_stock_bars(request)
+    default.get_stock_bars(request)
+
+    assert [call.timeout for call in reqmock.request_history] == [timeout, None]
+
+
+def test_barset_df_serializes_each_bar_once():
+    bar = {
+        "t": "2022-02-01T05:00:00Z",
+        "o": 10,
+        "h": 12,
+        "l": 9,
+        "c": 11,
+        "v": 100,
+        "n": 5,
+        "vw": 10.5,
+    }
+    bars = BarSet({"AAA": [bar], "BBB": [bar]})
+    with patch.object(
+        Bar, "model_dump", autospec=True, side_effect=Bar.model_dump
+    ) as dump:
+        frame = bars.df
+
+    assert frame.index.names == ["symbol", "timestamp"]
+    assert frame.index.get_level_values("symbol").tolist() == ["AAA", "BBB"]
+    assert dump.call_count == len(frame)
 
 
 def test_get_bars(reqmock, stock_client: StockHistoricalDataClient):

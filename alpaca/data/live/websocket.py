@@ -10,12 +10,11 @@ import msgpack
 import websockets
 from pydantic import BaseModel
 
-from alpaca.common._streaming import send_subscription
+from alpaca.common._streaming import _build_websocket_connect_kwargs, send_subscription
 from alpaca.common.types import RawData
 from alpaca.common.utils import (
     RunState,
     get_default_user_agent,
-    get_websocket_headers_key,
     reconnect_delay,
 )
 from alpaca.data.models import (
@@ -98,7 +97,15 @@ class DataStream:
             api_key (str): Alpaca API key.
             secret_key (str): Alpaca API secret key.
             raw_data (bool, optional): Whether to return raw API data or parsed data. Defaults to False.
-            websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters. Defaults to None.
+            websocket_params (Optional[Dict], optional): Any websocket connection configuration parameters
+                passed to ``websockets.connect()`` (e.g. ``additional_headers``, ``ping_interval``,
+                ``ping_timeout``, ``max_queue``, ``write_limit``, ``create_connection``, and ``proxy``).
+                Environment proxies are honored by default; pass ``proxy=None`` to disable them. Legacy
+                ``extra_headers`` is translated to ``additional_headers``. Header names are
+                case-insensitive: ``additional_headers`` overrides ``extra_headers``, and the SDK's
+                ``User-Agent`` and ``Content-Type`` headers always take precedence. When upgrading from
+                ``websockets`` < 14, see the migration notes at
+                https://alpaca.markets/sdks/python/market_data.html#websocket-params. Defaults to None.
             data_timeout (Optional[float], optional): Maximum number of seconds to wait without
                 receiving market data before treating the connection as stale and forcing a
                 reconnect. This detects "connected-but-mute" sockets that the transport-level
@@ -176,20 +183,14 @@ class DataStream:
             ValueError: Raised if there is an unsuccessful connection
         """
 
-        params = dict(self._websocket_params or {})
-        extra_headers = {
-            **dict(params.pop("extra_headers", {}) or {}),
-            **dict(params.pop("additional_headers", {}) or {}),
-            # Protocol/SDK headers always win over caller-supplied values.
-            "Content-Type": "application/msgpack",
-            "User-Agent": get_default_user_agent(),
-        }
-
-        header_key = get_websocket_headers_key()
-        connect_kwargs = {
-            header_key: extra_headers,
-            **params,
-        }
+        # Protocol/SDK headers always win over caller-supplied values.
+        connect_kwargs = _build_websocket_connect_kwargs(
+            self._websocket_params,
+            {
+                "Content-Type": "application/msgpack",
+                "User-Agent": get_default_user_agent(),
+            },
+        )
 
         log.info(f"connecting to {self._endpoint}")
         self._ws = await websockets.connect(

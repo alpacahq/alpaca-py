@@ -1,9 +1,12 @@
 import uuid
 import warnings
+from datetime import date
 
 import pytest
+from pydantic import ValidationError
 
 from alpaca.trading.enums import (
+    CorporateActionType,
     OrderClass,
     OrderGroupRole,
     OrderSide,
@@ -13,6 +16,7 @@ from alpaca.trading.enums import (
 )
 from alpaca.trading.models import Order, TradeUpdate
 from alpaca.trading.requests import (
+    GetCorporateAnnouncementsRequest,
     GetOrderByIdRequest,
     GetOrdersRequest,
     LimitOrderRequest,
@@ -493,3 +497,62 @@ def test_get_order_by_id_request_requires_nested_flag():
     assert GetOrderByIdRequest(nested=True).to_request_fields() == {"nested": True}
     with pytest.raises(ValidationError):
         GetOrderByIdRequest()
+
+
+@pytest.mark.parametrize(
+    ("since", "until"),
+    [
+        (None, date(2026, 1, 10)),
+        (date(2026, 1, 1), None),
+        (None, None),
+    ],
+)
+def test_get_corporate_announcements_request_rejects_none_dates(since, until):
+    with pytest.raises(ValidationError):
+        GetCorporateAnnouncementsRequest(
+            ca_types=[CorporateActionType.DIVIDEND],
+            since=since,
+            until=until,
+        )
+
+
+def test_get_corporate_announcements_request_date_range_validation():
+    req = GetCorporateAnnouncementsRequest(
+        ca_types=[CorporateActionType.DIVIDEND],
+        since="2026-01-01",
+        until="2026-04-01",
+    )
+    assert req.since == date(2026, 1, 1)
+    assert req.until == date(2026, 4, 1)
+
+    with pytest.raises(ValidationError, match="The date range is limited to 90 days."):
+        GetCorporateAnnouncementsRequest(
+            ca_types=[CorporateActionType.DIVIDEND],
+            since=date(2026, 1, 1),
+            until=date(2026, 4, 2),
+        )
+
+
+def test_get_corporate_announcements_request_rejects_non_mapping_input():
+    with pytest.raises(ValidationError):
+        GetCorporateAnnouncementsRequest.model_validate("invalid")
+
+
+def test_get_corporate_announcements_request_preserves_dates_on_invalid_assignment():
+    req = GetCorporateAnnouncementsRequest(
+        ca_types=[CorporateActionType.DIVIDEND],
+        since=date(2026, 1, 1),
+        until=date(2026, 4, 1),
+    )
+
+    with pytest.raises(ValidationError, match="The date range is limited to 90 days."):
+        req.until = date(2026, 4, 2)
+
+    assert req.since == date(2026, 1, 1)
+    assert req.until == date(2026, 4, 1)
+
+    with pytest.raises(ValidationError, match="The date range is limited to 90 days."):
+        req.since = date(2025, 12, 31)
+
+    assert req.since == date(2026, 1, 1)
+    assert req.until == date(2026, 4, 1)

@@ -705,15 +705,26 @@ class GetCorporateAnnouncementsRequest(NonEmptyRequest):
     date_type: Optional[CorporateActionDateType] = None
 
     @model_validator(mode="before")
-    def root_validator(cls, values: dict) -> dict:
-        since = pd.Timestamp(values.get("since")).date()
-        until = pd.Timestamp(values.get("until")).date()
+    @classmethod
+    def root_validator(cls, values: Any) -> Any:
+        if not isinstance(values, dict):
+            return values
 
-        if (
-            since is not None
-            and until is not None
-            and (until - since) > timedelta(days=90)
-        ):
+        raw_since = values.get("since")
+        raw_until = values.get("until")
+        if raw_since is None or raw_until is None:
+            return values
+
+        try:
+            since_ts = pd.Timestamp(raw_since)
+            until_ts = pd.Timestamp(raw_until)
+        except (TypeError, ValueError):
+            return values
+
+        if pd.isna(since_ts) or pd.isna(until_ts):
+            return values
+
+        if (until_ts.date() - since_ts.date()) > timedelta(days=90):
             raise ValueError("The date range is limited to 90 days.")
 
         return values

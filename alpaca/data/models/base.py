@@ -25,6 +25,16 @@ class TimeSeriesMixin:
         df = pd.DataFrame(data_list)
         columns = df.columns
 
+        # A missing trade ID can make pandas infer float64 for the column.
+        # Adjacent integers can then collide, so recover the original values
+        # before indexing. A rounded ID can land exactly on the 2**53 boundary.
+        if (
+            "id" in columns
+            and pd.api.types.is_float_dtype(df["id"])
+            and df["id"].abs().max() >= 2**53
+        ):
+            df["id"] = pd.Series([row.get("id") for row in data_list], dtype=object)
+
         # set multi-level index
         if "news" in data and "id" in columns:
             # level=0 - id

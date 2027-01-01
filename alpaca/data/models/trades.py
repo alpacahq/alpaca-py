@@ -56,6 +56,9 @@ class Trade(BaseModel):
 class TradeSet(BaseDataSet, TimeSeriesMixin):
     """A collection of Trade objects.
 
+    When some trades lack IDs and large IDs could lose precision as floats,
+    the ``df`` property preserves the original integers in an object column.
+
     Attributes:
         data (Dict[str, List[Trade]]]): The collection of Trades keyed by symbol.
     """

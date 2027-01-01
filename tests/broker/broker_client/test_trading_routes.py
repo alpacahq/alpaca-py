@@ -2,6 +2,7 @@ import datetime
 import pytest
 from alpaca.broker.client import BrokerClient
 from alpaca.common.enums import BaseURL
+from alpaca.common.exceptions import APIError
 from alpaca.trading.requests import (
     CancelOrderResponse,
     ClosePositionRequest,
@@ -10,6 +11,7 @@ from alpaca.trading.requests import (
 from alpaca.trading.models import (
     Position,
     ClosePositionResponse,
+    FailedClosePositionDetails,
     PortfolioHistory,
     AllAccountsPositions,
 )
@@ -673,3 +675,38 @@ def test_cancel_orders_for_account(reqmock, client: BrokerClient):
     assert res[1].body is not None
     assert res[1].body["code"] == 40410000
     assert res[1].body["message"] == "order not found"
+
+
+def test_close_position_for_account_nonexistent_position_returns_failed_details(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+
+    reqmock.delete(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/trading/accounts/{account_id}/positions/AAPL",
+        status_code=404,
+        text='{"code": 40410000, "message": "position does not exist"}',
+    )
+
+    result = client.close_position_for_account(account_id, "AAPL")
+
+    assert reqmock.called_once
+    assert isinstance(result, FailedClosePositionDetails)
+    assert result.code == 40410000
+    assert result.message == "position does not exist"
+    assert result.symbol == "AAPL"
+
+
+def test_close_position_for_account_non_404_error_still_raises(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+
+    reqmock.delete(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/trading/accounts/{account_id}/positions/AAPL",
+        status_code=500,
+        text='{"code": 50010000, "message": "internal server error"}',
+    )
+
+    with pytest.raises(APIError):
+        client.close_position_for_account(account_id, "AAPL")

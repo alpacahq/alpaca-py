@@ -18,7 +18,12 @@ from alpaca.trading.enums import (
     QueryOrderStatus,
     TimeInForce,
 )
-from alpaca.trading.models import ClosePositionResponse, PortfolioHistory, Position
+from alpaca.trading.models import (
+    ClosePositionResponse,
+    FailedClosePositionDetails,
+    PortfolioHistory,
+    Position,
+)
 from alpaca.trading.requests import (
     CancelOrderResponse,
     ClosePositionRequest,
@@ -156,11 +161,10 @@ def order_and_position_lifecycle(ctx: Context) -> Dict[str, Any]:
             )
             assert isinstance(closed_all, list)
             assert all(isinstance(item, ClosePositionResponse) for item in closed_all)
-            missing_close = expect_client_error(
-                lambda: ctx.broker.close_position_for_account(
-                    account_id, "AAPL", ClosePositionRequest(qty="1")
-                )
+            missing_close = ctx.broker.close_position_for_account(
+                account_id, "AAPL", ClosePositionRequest(qty="1")
             )
+            assert isinstance(missing_close, FailedClosePositionDetails)
 
             history = ctx.broker.get_portfolio_history_for_account(
                 account_id, GetPortfolioHistoryRequest(period="1W", timeframe="1D")
@@ -190,6 +194,6 @@ def order_and_position_lifecycle(ctx: Context) -> Dict[str, Any]:
         "closed_all": closed_all,
         "history": history,
         "missing_position": error_details(missing_position),
-        "missing_close": error_details(missing_close),
+        "missing_close": missing_close,
         "exercise": error_details(exercise),
     }

@@ -1,3 +1,4 @@
+from alpaca.common.exceptions import APIError
 from alpaca.common.models import ModelWithID, ValidateBaseModel as BaseModel
 from uuid import UUID
 from datetime import datetime, date
@@ -344,6 +345,21 @@ class FailedClosePositionDetails(BaseModel):
     existing_qty: Optional[float] = None
     held_for_orders: Optional[float] = None
     symbol: Optional[str] = None
+
+
+def _failed_close_position_details(
+    error: APIError, symbol_or_asset_id: Union[UUID, str]
+) -> Optional[FailedClosePositionDetails]:
+    """Builds a FailedClosePositionDetails from an APIError raised by a close
+    position request, or None when the error body lacks the expected fields."""
+    try:
+        return FailedClosePositionDetails(
+            code=error.code,
+            message=error.message,
+            symbol=str(symbol_or_asset_id),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 class ClosePositionResponse(BaseModel):

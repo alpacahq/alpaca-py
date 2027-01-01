@@ -28,8 +28,9 @@ class APIError(Exception):
     @property
     def status_code(self):
         http_error = self._http_error
-        if http_error is not None and hasattr(http_error, "response"):
-            return http_error.response.status_code
+        response = getattr(http_error, "response", None)
+        if response is not None:
+            return response.status_code
 
     @property
     def request(self):

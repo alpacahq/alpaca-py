@@ -1316,7 +1316,7 @@ class BrokerClient(RESTClient):
         account_id = validate_uuid_id_param(account_id)
         response = self.delete(
             f"/trading/accounts/{account_id}/positions",
-            {"cancel_orders": cancel_orders} if cancel_orders else None,
+            {"cancel_orders": cancel_orders} if cancel_orders is not None else None,
         )
 
         if self._use_raw_data:

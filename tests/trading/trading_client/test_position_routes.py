@@ -225,6 +225,36 @@ def test_close_all_positions(reqmock, trading_client: TradingClient):
     assert isinstance(close_orders[0], ClosePositionResponse)
 
 
+def test_close_all_positions_cancel_orders_false(
+    reqmock, trading_client: TradingClient
+):
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions",
+        text="[]",
+    )
+
+    close_orders = trading_client.close_all_positions(False)
+
+    assert reqmock.called_once
+    assert reqmock.request_history[0].qs == {"cancel_orders": ["false"]}
+    assert close_orders == []
+
+
+def test_close_all_positions_cancel_orders_omitted(
+    reqmock, trading_client: TradingClient
+):
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/positions",
+        text="[]",
+    )
+
+    close_orders = trading_client.close_all_positions()
+
+    assert reqmock.called_once
+    assert reqmock.request_history[0].qs == {}
+    assert close_orders == []
+
+
 def test_close_position_with_id(reqmock, trading_client: TradingClient):
     asset_id = UUID("904837e3-3b76-47ec-b432-046db621571b")
 

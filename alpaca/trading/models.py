@@ -201,6 +201,23 @@ class Position(BaseModel):
     qty_available: Optional[str] = None
 
 
+class ClosedPosition(BaseModel):
+    """
+    Represents the profit or loss realized on a symbol by closing all or part of a position.
+
+    Attributes:
+        symbol (str): Symbol of the asset.
+        realized_pl (float): Realized profit/loss in dollars, before fees and dividends.
+        is_complete (bool): False when shares moved in or out of the account without an order, such as a
+          transfer, merger or symbol change. The API does not say what those shares cost, so they are not
+          part of realized_pl.
+    """
+
+    symbol: str
+    realized_pl: float
+    is_complete: bool
+
+
 class AllAccountsPositions(BaseModel):
     """
     Represents the positions of every account as of last market close.

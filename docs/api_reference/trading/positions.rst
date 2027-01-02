@@ -14,6 +14,11 @@ Get Open Position
 
 .. automethod:: alpaca.trading.client.TradingClient.get_open_position
 
+Get All Closed Positions
+------------------------
+
+.. automethod:: alpaca.trading.client.TradingClient.get_all_closed_positions
+
 Close All Positions
 -------------------
 

@@ -63,6 +63,19 @@ class ClosePositionRequest(NonEmptyRequest):
         return values
 
 
+class GetClosedPositionsRequest(NonEmptyRequest):
+    """
+    Attributes:
+        symbols (Optional[List[str]]): Only return these symbols. Defaults to every symbol.
+        after (Optional[datetime]): Only count profit/loss realized after this time. Defaults to the first trade.
+        until (Optional[datetime]): Only count profit/loss realized before this time. Defaults to now.
+    """
+
+    symbols: Optional[List[str]] = None
+    after: Optional[datetime] = None
+    until: Optional[datetime] = None
+
+
 class GetPortfolioHistoryRequest(NonEmptyRequest):
     """
     Attributes:

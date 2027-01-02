@@ -1,0 +1,152 @@
+{
+  "format": 2,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "accept": "*/*",
+          "apca-api-key-id": "<redacted>",
+          "apca-api-secret-key": "<redacted>",
+          "user-agent": "APCA-PY/<version> Python/<version>"
+        },
+        "method": "GET",
+        "query": [
+          [
+            "activity_types",
+            "FILL,SPLIT,ACATS,FOPT,JNLS,MA,NC,OPTRD,REO,REORG,SPIN"
+          ],
+          [
+            "direction",
+            "asc"
+          ],
+          [
+            "page_size",
+            "100"
+          ],
+          [
+            "until",
+            "2024-03-09T00:00:00+00:00"
+          ]
+        ],
+        "url": "https://paper-api.alpaca.markets/v2/account/activities"
+      },
+      "response": {
+        "body": {
+          "json": [
+            {
+              "activity_type": "FILL",
+              "cum_qty": "10",
+              "id": "20240301150000000::00000000-0000-4000-8000-000000000001",
+              "leaves_qty": "0",
+              "order_id": "00000000-0000-4000-9000-000000000001",
+              "order_status": "filled",
+              "price": "400",
+              "qty": "10",
+              "side": "buy",
+              "symbol": "AAPL",
+              "transaction_time": "2024-03-01T15:00:00Z",
+              "type": "fill"
+            },
+            {
+              "activity_type": "FILL",
+              "cum_qty": "10",
+              "id": "20240302150000000::00000000-0000-4000-8000-000000000002",
+              "leaves_qty": "0",
+              "order_id": "00000000-0000-4000-9000-000000000002",
+              "order_status": "filled",
+              "price": "20",
+              "qty": "10",
+              "side": "buy",
+              "symbol": "AMC",
+              "transaction_time": "2024-03-02T15:00:00Z",
+              "type": "fill"
+            },
+            {
+              "activity_type": "SPLIT",
+              "date": "2024-03-03",
+              "id": "20240303050000000::00000000-0000-4000-8000-000000000003",
+              "net_amount": "0",
+              "qty": "30",
+              "status": "executed",
+              "symbol": "AAPL"
+            },
+            {
+              "activity_type": "FILL",
+              "cum_qty": "40",
+              "id": "20240304150000000::00000000-0000-4000-8000-000000000004",
+              "leaves_qty": "0",
+              "order_id": "00000000-0000-4000-9000-000000000004",
+              "order_status": "filled",
+              "price": "122.5",
+              "qty": "40",
+              "side": "sell",
+              "symbol": "AAPL",
+              "transaction_time": "2024-03-04T15:00:00Z",
+              "type": "fill"
+            },
+            {
+              "activity_type": "FILL",
+              "cum_qty": "10",
+              "id": "20240305150000000::00000000-0000-4000-8000-000000000005",
+              "leaves_qty": "0",
+              "order_id": "00000000-0000-4000-9000-000000000005",
+              "order_status": "filled",
+              "price": "10",
+              "qty": "10",
+              "side": "sell",
+              "symbol": "AMC",
+              "transaction_time": "2024-03-05T15:00:00Z",
+              "type": "fill"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "reason": "",
+        "status": 200
+      }
+    }
+  ],
+  "recorded_against": "checkout",
+  "recorded_with": {
+    "alpaca-py": null,
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.15.3",
+    "requests": "2.34.2"
+  },
+  "result": {
+    "closed": [
+      {
+        "__type__": "ClosedPosition",
+        "fields": {
+          "is_complete": true,
+          "realized_pl": 900.0,
+          "symbol": "AAPL"
+        }
+      },
+      {
+        "__type__": "ClosedPosition",
+        "fields": {
+          "is_complete": true,
+          "realized_pl": -100.0,
+          "symbol": "AMC"
+        }
+      }
+    ]
+  },
+  "result_from": {
+    "alpaca-py": null,
+    "numpy": "2.5.4",
+    "pandas": "3.1.2",
+    "pydantic": "2.14.4",
+    "python": "3.15.3",
+    "requests": "2.34.2"
+  },
+  "scenario": "trading_closed_positions.realized_pl_by_symbol",
+  "scenario_sha256": "b494a549c1184a241a80b6ec81bdfd18e5a0c135d48c71cdb39f40cada3d0b7e",
+  "vars": {}
+}

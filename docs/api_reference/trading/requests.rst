@@ -126,3 +126,9 @@ GetCorporateAnnouncementsRequest
 --------------------------------
 
 .. autoclass:: alpaca.trading.requests.GetCorporateAnnouncementsRequest
+
+
+GetClosedPositionsRequest
+-------------------------
+
+.. autoclass:: alpaca.trading.requests.GetClosedPositionsRequest

@@ -286,7 +286,7 @@ class TradingClient(RESTClient):
         """
         response = self.delete(
             "/positions",
-            {"cancel_orders": cancel_orders} if cancel_orders else None,
+            {"cancel_orders": cancel_orders} if cancel_orders is not None else None,
         )
 
         if self._use_raw_data:

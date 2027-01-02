@@ -311,6 +311,40 @@ def test_close_all_positions_for_account(reqmock, client: BrokerClient):
     assert isinstance(close_orders[0], ClosePositionResponse)
 
 
+def test_close_all_positions_for_account_cancel_orders_false(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+
+    reqmock.delete(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/trading/accounts/{account_id}/positions",
+        text="[]",
+    )
+
+    close_orders = client.close_all_positions_for_account(account_id, False)
+
+    assert reqmock.called_once
+    assert reqmock.request_history[0].qs == {"cancel_orders": ["false"]}
+    assert close_orders == []
+
+
+def test_close_all_positions_for_account_cancel_orders_omitted(
+    reqmock, client: BrokerClient
+):
+    account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
+
+    reqmock.delete(
+        f"{BaseURL.BROKER_SANDBOX.value}/v1/trading/accounts/{account_id}/positions",
+        text="[]",
+    )
+
+    close_orders = client.close_all_positions_for_account(account_id)
+
+    assert reqmock.called_once
+    assert reqmock.request_history[0].qs == {}
+    assert close_orders == []
+
+
 def test_close_position_for_account_with_id(reqmock, client: BrokerClient):
     account_id = "2a87c088-ffb6-472b-a4a3-cd9305c8605c"
     asset_id = UUID("904837e3-3b76-47ec-b432-046db621571b")

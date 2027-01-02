@@ -238,6 +238,14 @@ class RESTClient(ABC):
 
             raise APIError(error, http_error)
 
+        # Redirects are not followed, and raise_for_status() accepts them, so an
+        # empty 3xx would otherwise look like a successful request.
+        if 300 <= response.status_code < 400:
+            raise APIError(
+                f"Unexpected HTTP {response.status_code}: redirects are not followed",
+                HTTPError(response=response),
+            )
+
         if response.text != "":
             return response.json()
 

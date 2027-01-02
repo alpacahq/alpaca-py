@@ -287,3 +287,25 @@ def test_custom_retry_codes_are_preserved(monkeypatch):
     with pytest.raises(APIError):
         client.get("/v2/clock")
     assert calls == ["GET"]
+
+
+@pytest.mark.parametrize("status_code", [300, 301, 302, 303, 307, 308, 399])
+@pytest.mark.parametrize("body", ["", "<html>Moved</html>", '{"message": "moved"}'])
+def test_redirect_is_raised_instead_of_returned(
+    reqmock: Mocker, trading_client: TradingClient, status_code: int, body: str
+):
+    """Redirects are not followed, so a 3xx means the request was not carried out."""
+    order_id = "61e69015-8549-4bfd-b9c3-01e75843f47d"
+    reqmock.delete(
+        f"{BaseURL.TRADING_PAPER.value}/v2/orders/{order_id}",
+        status_code=status_code,
+        headers={"Location": "https://example.invalid/moved"},
+        text=body,
+    )
+
+    with pytest.raises(APIError) as raised:
+        trading_client.cancel_order_by_id(order_id)
+
+    assert raised.value.status_code == status_code
+    assert raised.value.response.headers["Location"] == "https://example.invalid/moved"
+    assert reqmock.call_count == 1

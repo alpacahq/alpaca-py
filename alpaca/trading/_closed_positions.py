@@ -2,7 +2,7 @@ import re
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Deque, Dict, Iterable, List, Optional, Set
+from typing import Deque, Dict, Iterable, List, Optional, Set, Tuple
 
 from pydantic import TypeAdapter
 
@@ -32,12 +32,13 @@ _DUST = Decimal("1e-12")
 
 
 class _Lot:
-    """Shares opened by one fill. Short lots have a negative qty."""
+    """Shares that were opened together. Short lots have a negative qty."""
 
     __slots__ = ("qty", "price")
 
-    def __init__(self, qty: Decimal, price: Decimal) -> None:
+    def __init__(self, qty: Decimal, price: Optional[Decimal]) -> None:
         self.qty = qty
+        # None when the API does not say what the shares cost
         self.price = price
 
 
@@ -46,23 +47,29 @@ class _SymbolLedger:
 
     def __init__(self) -> None:
         self.lots: Deque[_Lot] = deque()
-        self.split_qty = Decimal(0)
-        self.moved_qty = Decimal(0)
+        self.pending_key: Optional[tuple] = None
+        self.pending_qty = Decimal(0)
         self.realized_pl = Decimal(0)
         self.is_closed = False
         self.is_complete = True
 
-    def add_share_change(self, activity_type: str, qty: Decimal) -> None:
+    def add_share_change(self, activity: dict, qty: Decimal) -> None:
+        activity_type = activity["activity_type"]
+        if activity_type not in (ActivityType.SPLIT, ActivityType.NC):
+            self.apply_pending()
+            self._move_shares(qty)
+            return
+
         # Splits and name changes come as two rows, one that removes the old
-        # shares and one that adds the new ones. Only their sum matters, so
-        # they are applied together before the next fill.
-        if activity_type == ActivityType.SPLIT:
-            self.split_qty += qty
-        else:
-            self.moved_qty += qty
+        # shares and one that adds the new ones. Only the sum of both matters.
+        key = (activity_type, activity.get("group_id"), activity.get("date"))
+        if key != self.pending_key:
+            self.apply_pending()
+            self.pending_key = key
+        self.pending_qty += qty
 
     def add_fill(self, side: str, qty: Decimal, price: Decimal, counts: bool) -> None:
-        self._apply_share_changes()
+        self.apply_pending()
 
         if side.startswith("sell_short"):
             self.lots.append(_Lot(-qty, price))
@@ -70,7 +77,7 @@ class _SymbolLedger:
 
         is_buy = side.startswith("buy")
         # A buy closes short lots, a sell closes long lots.
-        is_closing = not is_buy or bool(self.lots and self.lots[0].qty < 0)
+        is_closing = not is_buy or self._is_short()
         unmatched, profit = self._take(qty, price, closes_short=is_buy)
 
         if is_closing and counts:
@@ -84,41 +91,58 @@ class _SymbolLedger:
                 # These shares were not bought in this account.
                 self.is_complete = False
 
-    def _take(self, qty: Decimal, price: Decimal, closes_short: bool):
+    def apply_pending(self) -> None:
+        """Applies the split or name change that was being added up, if any."""
+        key, qty = self.pending_key, self.pending_qty
+        self.pending_key, self.pending_qty = None, Decimal(0)
+        if key is None or abs(qty) <= _DUST:
+            return
+
+        if key[0] == ActivityType.SPLIT:
+            held = sum((lot.qty for lot in self.lots), Decimal(0))
+            ratio = (held + qty) / held if held else Decimal(0)
+            if ratio > _DUST:
+                for lot in self.lots:
+                    lot.qty *= ratio
+                    if lot.price is not None:
+                        lot.price /= ratio
+                return
+
+        # The shares became another symbol, or came from one.
+        self._move_shares(qty)
+
+    def _is_short(self) -> bool:
+        return bool(self.lots) and self.lots[0].qty < 0
+
+    def _move_shares(self, qty: Decimal) -> None:
+        """Adds or removes shares that were not traded, so without a P/L."""
+        if abs(qty) <= _DUST:
+            return
+
+        self.is_complete = False
+        is_incoming = qty > 0
+        left, _ = self._take(abs(qty), None, closes_short=is_incoming)
+        if left > _DUST and (is_incoming or self._is_short()):
+            # Keep them in line, so that later sales still close the oldest
+            # shares first and splits see the right share count.
+            self.lots.append(_Lot(left if is_incoming else -left, None))
+
+    def _take(
+        self, qty: Decimal, price: Optional[Decimal], closes_short: bool
+    ) -> Tuple[Decimal, Decimal]:
         """Removes the oldest lots. Returns the qty left over and the profit."""
         profit = Decimal(0)
-        while qty > _DUST and self.lots and (self.lots[0].qty < 0) == closes_short:
+        while qty > _DUST and self.lots and self._is_short() == closes_short:
             lot = self.lots[0]
             taken = min(qty, abs(lot.qty))
             signed = -taken if closes_short else taken
-            profit += signed * (price - lot.price)
+            if price is not None and lot.price is not None:
+                profit += signed * (price - lot.price)
             lot.qty -= signed
             qty -= taken
             if abs(lot.qty) <= _DUST:
                 self.lots.popleft()
         return qty, profit
-
-    def _apply_share_changes(self) -> None:
-        if self.split_qty:
-            held = sum((lot.qty for lot in self.lots), Decimal(0))
-            ratio = (held + self.split_qty) / held if held else Decimal(0)
-            if ratio > 0:
-                for lot in self.lots:
-                    lot.qty *= ratio
-                    lot.price /= ratio
-            else:
-                # A unit split can turn the shares into another symbol.
-                self.moved_qty += self.split_qty
-            self.split_qty = Decimal(0)
-
-        if abs(self.moved_qty) > _DUST:
-            # The API gives no cost for shares that arrive this way, so they
-            # are left out. Shares that leave are dropped without a P/L.
-            self.is_complete = False
-            is_short = bool(self.lots and self.lots[0].qty < 0)
-            if self.lots and (self.moved_qty > 0) == is_short:
-                self._take(abs(self.moved_qty), Decimal(0), closes_short=is_short)
-        self.moved_qty = Decimal(0)
 
 
 def calculate_closed_positions(
@@ -165,7 +189,10 @@ def calculate_closed_positions(
                 counts,
             )
         else:
-            ledger.add_share_change(activity["activity_type"], Decimal(str(qty)))
+            ledger.add_share_change(activity, Decimal(str(qty)))
+
+    for ledger in ledgers.values():
+        ledger.apply_pending()
 
     return [
         ClosedPosition(

@@ -22,14 +22,15 @@ def fill(side, qty, price, symbol="AAPL", time="2024-03-04T15:00:00Z"):
     }
 
 
-def share_change(activity_type, qty, symbol="AAPL"):
+def share_change(activity_type, qty, symbol="AAPL", date="2024-03-05", **extra):
     return {
         "id": f"{activity_type}::{qty}",
         "activity_type": activity_type,
-        "date": "2024-03-05",
+        "date": date,
         "net_amount": "0",
         "symbol": symbol,
         "qty": str(qty),
+        **extra,
     }
 
 
@@ -163,6 +164,80 @@ def test_shares_moved_out_are_not_sold_later(closed):
         fill("buy", 5, 20),
         fill("sell", 5, 21),
     ) == {"AAPL": (5.0, False)}
+
+
+def test_separate_transfers_do_not_cancel_each_other(closed):
+    assert closed(
+        fill("buy", 10, 10),
+        share_change("ACATS", -10),
+        share_change("ACATS", 10, date="2024-04-05"),
+        fill("sell", 10, 12),
+    ) == {"AAPL": (0.0, False)}
+
+
+@pytest.mark.parametrize(
+    "first, second",
+    [({"group_id": "a"}, {"group_id": "b"}), ({}, {"date": "2024-04-05"})],
+    ids=["group_id", "date"],
+)
+def test_separate_symbol_changes_do_not_cancel_each_other(closed, first, second):
+    assert closed(
+        fill("buy", 10, 10),
+        share_change("NC", -10, **first),
+        share_change("NC", 10, **second),
+        fill("sell", 10, 12),
+    ) == {"AAPL": (0.0, False)}
+
+
+def test_transferred_shares_are_sold_in_order(closed):
+    # The transferred shares are the oldest, so the first sale has no known cost
+    activities = [
+        share_change("ACATS", 10),
+        fill("buy", 10, 100),
+        fill("sell", 10, 110),
+    ]
+    assert closed(*activities) == {"AAPL": (0.0, False)}
+    assert closed(*activities, fill("sell", 10, 130)) == {"AAPL": (300.0, False)}
+
+
+def test_split_counts_transferred_shares(closed):
+    # 10 bought and 10 transferred, then 2:1
+    assert closed(
+        fill("buy", 10, 100),
+        share_change("ACATS", 10),
+        share_change("SPLIT", 20),
+        fill("sell", 20, 60),
+    ) == {"AAPL": (200.0, False)}
+
+
+def test_transfer_after_the_last_fill_is_incomplete(closed):
+    assert closed(
+        fill("buy", 10, 10), fill("sell", 10, 12), share_change("ACATS", 5)
+    ) == {"AAPL": (20.0, False)}
+
+
+def test_symbol_change_after_the_last_fill_is_incomplete(closed):
+    assert closed(fill("buy", 10, 10), fill("sell", 5, 12), share_change("NC", -5)) == {
+        "AAPL": (10.0, False)
+    }
+
+
+def test_merger_with_cash_does_not_keep_the_cost(closed):
+    assert closed(
+        fill("buy", 10, 10),
+        share_change("MA", 0),
+        share_change("MA", -10),
+        share_change("MA", 10),
+        fill("sell", 10, 12),
+    ) == {"AAPL": (0.0, False)}
+
+
+def test_short_covered_by_a_transfer(closed):
+    assert closed(
+        fill("sell_short", 10, 50),
+        share_change("JNLS", 15),
+        fill("sell", 5, 60),
+    ) == {"AAPL": (0.0, False)}
 
 
 def test_sale_without_a_known_purchase_is_not_a_short(closed):

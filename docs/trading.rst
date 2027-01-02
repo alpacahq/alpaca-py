@@ -209,6 +209,37 @@ return a list of ``Position`` objects.
 
 
 
+Getting Profit/Loss By Symbol
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+This method returns the realized profit/loss of every symbol you have sold, since your first trade.
+Stock splits are taken into account. Fees, dividends and option contracts are not included.
+
+.. code-block:: python
+
+    from alpaca.trading.client import TradingClient
+
+    trading_client = TradingClient('api-key', 'secret-key', paper=True)
+
+    for position in trading_client.get_all_closed_positions():
+        print(position.symbol, position.realized_pl)
+
+To look at some symbols or dates only, pass a ``GetClosedPositionsRequest``.
+
+.. code-block:: python
+
+    from datetime import datetime
+
+    from alpaca.trading.requests import GetClosedPositionsRequest
+
+    trading_client.get_all_closed_positions(
+        GetClosedPositionsRequest(symbols=["AAPL"], after=datetime(2024, 1, 1))
+    )
+
+If ``is_complete`` is ``False``, some shares came from a transfer, merger or symbol change. The API does not
+say what they cost, so they are not part of ``realized_pl``.
+
+
 Close All Positions
 ^^^^^^^^^^^^^^^^^^^
 

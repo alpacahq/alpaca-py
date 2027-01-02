@@ -1,12 +1,14 @@
 import json
-from typing import List, Optional, Union
+from datetime import datetime
+from typing import Iterator, List, Optional, Union
 from uuid import UUID
 
 from pydantic import TypeAdapter
 from typing_extensions import deprecated as _deprecated
 
 from alpaca.common import RawData
-from alpaca.common.enums import BaseURL
+from alpaca.common.constants import ACCOUNT_ACTIVITIES_DEFAULT_PAGE_SIZE
+from alpaca.common.enums import BaseURL, Sort
 from alpaca.common.rest import RESTClient
 from alpaca.common.utils import (
     encode_path_symbol,
@@ -14,11 +16,16 @@ from alpaca.common.utils import (
     validate_symbol_or_contract_id,
     validate_uuid_id_param,
 )
+from alpaca.trading._closed_positions import (
+    CLOSED_POSITION_ACTIVITY_TYPES,
+    calculate_closed_positions,
+)
 from alpaca.trading.models import (
     AccountConfiguration,
     Asset,
     Calendar,
     Clock,
+    ClosedPosition,
     ClosePositionResponse,
     CorporateActionAnnouncement,
     OptionContract,
@@ -35,6 +42,7 @@ from alpaca.trading.requests import (
     CreateWatchlistRequest,
     GetAssetsRequest,
     GetCalendarRequest,
+    GetClosedPositionsRequest,
     GetCorporateAnnouncementsRequest,
     GetOptionContractsRequest,
     GetOrderByIdRequest,
@@ -268,6 +276,56 @@ class TradingClient(RESTClient):
             return response
 
         return Position(**response)
+
+    def get_all_closed_positions(
+        self, filter: Optional[GetClosedPositionsRequest] = None
+    ) -> Union[List[ClosedPosition], RawData]:
+        """
+        Gets the realized profit/loss of each symbol, including symbols that are only partly closed.
+
+        Sales are matched with the oldest shares first (FIFO) and stock splits are taken into account.
+        Fees, dividends and option contracts are not included. For the profit/loss of shares you still hold,
+        see ``unrealized_pl`` in ``get_all_positions``.
+
+        Alpaca has no endpoint for this, so it is calculated from the account activities. They are read from
+        the first trade, 100 per request, even when ``symbols`` or ``after`` is set.
+
+        Args:
+            filter (Optional[GetClosedPositionsRequest]): The symbols and dates to include.
+
+        Returns:
+            List[ClosedPosition]: The realized profit/loss of each symbol, sorted by symbol.
+        """
+        filter = filter or GetClosedPositionsRequest()
+
+        closed_positions = calculate_closed_positions(
+            self._iter_share_activities(filter.until),
+            symbols=filter.symbols,
+            after=filter.after,
+        )
+
+        if self._use_raw_data:
+            return [position.model_dump() for position in closed_positions]
+
+        return closed_positions
+
+    def _iter_share_activities(self, until: Optional[datetime]) -> Iterator[dict]:
+        """Yields every activity that changes a share count, oldest first."""
+        params = {
+            "activity_types": ",".join(t.value for t in CLOSED_POSITION_ACTIVITY_TYPES),
+            "direction": Sort.ASC.value,
+            "page_size": ACCOUNT_ACTIVITIES_DEFAULT_PAGE_SIZE,
+        }
+        if until is not None:
+            params.update(GetClosedPositionsRequest(until=until).to_request_fields())
+
+        while True:
+            page = self.get("/account/activities", params) or []
+            yield from page
+
+            if len(page) < ACCOUNT_ACTIVITIES_DEFAULT_PAGE_SIZE:
+                return
+            params["page_token"] = page[-1]["id"]
 
     def close_all_positions(
         self, cancel_orders: Optional[bool] = None

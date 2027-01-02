@@ -15,6 +15,12 @@ Position
 .. autoclass:: alpaca.trading.models.Position
 
 
+ClosedPosition
+--------------
+
+.. autoclass:: alpaca.trading.models.ClosedPosition
+
+
 Order
 -----
 
